@@ -949,6 +949,8 @@ MonoBehaviour:
   fruitDropdownButton: {fileID: 2030873485742054902}
   fruitDropdownText: {fileID: 8403535553214480292}
   fruitComingSoon: {fileID: 7130836238111304858}
+  customDifficultyLabel: {fileID: 7961880528932113247}
+  customStartButton: {fileID: 7093508135791399800}
   showCurrentBlockToggle: {fileID: 65276186717702538}
   moves: {fileID: 3468746847937615022}
   captured: {fileID: 5525356284939614170}
@@ -4301,6 +4303,11 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 6591987036890524103, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
   m_PrefabInstance: {fileID: 367976213269817508}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7093508135791399800 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7451879015306836956, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
+  m_PrefabInstance: {fileID: 367976213269817508}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &7130836238111304858 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7489065812702446654, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
@@ -4334,6 +4341,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!1 &7961880528932113247 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7738618209315890171, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
+  m_PrefabInstance: {fileID: 367976213269817508}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &8108319339297456077 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8475168737295374185, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
@@ -4938,6 +4950,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: AchievementNotification
       objectReference: {fileID: 0}
+    - target: {fileID: 3759299129972120568, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4029637378001614837, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294957312
@@ -5008,12 +5024,20 @@ PrefabInstance:
       value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 2276845851775221879, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
+      propertyPath: m_text
+      value: 99
+      objectReference: {fileID: 0}
+    - target: {fileID: 2276845851775221879, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_fontSize
-      value: 36
+      value: 31.15
       objectReference: {fileID: 0}
     - target: {fileID: 2276845851775221879, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_fontSizeBase
       value: 36
+      objectReference: {fileID: 0}
+    - target: {fileID: 2276845851775221879, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2276845851775221879, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_fontColor32.rgba

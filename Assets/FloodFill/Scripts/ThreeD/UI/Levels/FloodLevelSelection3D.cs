@@ -22,6 +22,10 @@ namespace FloodFill.ThreeD
         public Button restartContinue, restartBack;
         public CanvasGroup navigationContent;
         public RectTransform restartCard;
+        [Header("Items Coming Soon")]
+        public GameObject itemsComingSoon;
+        public GameObject[] itemsLevelContent;
+        private bool[] authoredContentActive;
         private int pendingMode, pendingDifficulty, pendingLevel;
         public int Mode { get; private set; }
         public int Difficulty { get; private set; }
@@ -32,6 +36,7 @@ namespace FloodFill.ThreeD
         private void Awake()
         {
             owner = GetComponentInParent<FloodFillMobileUI3D>();
+            if(itemsLevelContent!=null){authoredContentActive=new bool[itemsLevelContent.Length];for(int i=0;i<itemsLevelContent.Length;i++)authoredContentActive[i]=itemsLevelContent[i]!=null&&itemsLevelContent[i].activeSelf;}
             for (int i = 0; i < pages.Length; i++) pages[i] = -1;
             Mode = rules != null ? rules.defaultMode : 0; Difficulty = rules != null ? rules.defaultDifficulty : 0;
             if (restartContinue != null) restartContinue.onClick.AddListener(ConfirmRestart);
@@ -64,11 +69,13 @@ namespace FloodFill.ThreeD
         }
         public void SetPage(int page)
         {
+            if(Mode==2)return;
             Page = Mathf.Clamp(page,0,3); pages[Mode*4+Difficulty] = Page; Refresh();
             FloodTouchInput3D.ShowFeedback(grid);
         }
         public void StartLevel(int level)
         {
+            if(Mode==2)return;
             if (pendingLevel != 0 || !FloodLevelProgression3D.Unlocked(Mode,Difficulty,level)) return;
             if (owner.WouldRestartSavedLevel(Mode,Difficulty,level))
             {
@@ -104,6 +111,11 @@ namespace FloodFill.ThreeD
         public void Refresh()
         {
             for (int i=0;i<3;i++) modeBackgrounds[i].sprite = i==Mode ? tabSelected : tabNormal;
+            bool unavailable=Mode==2;
+            if(itemsComingSoon!=null)itemsComingSoon.SetActive(unavailable);
+            if(itemsLevelContent!=null)for(int i=0;i<itemsLevelContent.Length;i++)
+                if(itemsLevelContent[i]!=null)itemsLevelContent[i].SetActive(!unavailable&&(authoredContentActive==null||authoredContentActive[i]));
+            if(unavailable){fill.DOKill();return;}
             for (int i=0;i<4;i++)
             {
                 difficultyBackgrounds[i].sprite = i==Difficulty ? tabSelected : tabNormal;
