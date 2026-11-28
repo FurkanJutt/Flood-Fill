@@ -76,7 +76,7 @@ namespace FloodFill.EditorTools
         public override void OnInspectorGUI()
         {
             var ui = (FloodFillMobileUI3D)target;
-            EditorGUILayout.HelpBox("Edit the screen prefabs or RectTransforms directly. Preview switches below work outside Play Mode; runtime binds the saved controls and never rebuilds their layout.", MessageType.Info);
+            EditorGUILayout.HelpBox("Edit the screen prefabs or RectTransforms directly. Screen previews follow the canvas Hierarchy order and work outside Play Mode. The notification preview also works in Play Mode.", MessageType.Info);
             using (new EditorGUI.DisabledScope(Application.isPlaying))
             {
                 foreach (GameObject screen in ui.EditorScreens)
@@ -90,10 +90,15 @@ namespace FloodFill.EditorTools
                         }
                         SceneView.RepaintAll();
                     }
-                var notification = ui.GetComponentInChildren<FloodAchievementNotifications>(true);
-                using (new EditorGUI.DisabledScope(notification == null || notification.panel == null))
+            }
+            EditorGUILayout.Space(16);
+            var notification = ui.GetComponentInChildren<FloodAchievementNotifications>(true);
+            using (new EditorGUI.DisabledScope(notification == null || notification.panel == null))
+            {
+                if (GUILayout.Button("Preview Achievement Notification"))
                 {
-                    if (GUILayout.Button("Preview Achievement Notification"))
+                    if (Application.isPlaying) notification.Preview();
+                    else
                     {
                         var panel = notification.panel;
                         Undo.RecordObjects(new UnityEngine.Object[] { panel, panel.gameObject }, "Preview Achievement Notification");

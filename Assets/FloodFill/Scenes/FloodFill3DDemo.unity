@@ -873,6 +873,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2844471473493112613, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
+      objectReference: {fileID: 0}
     - target: {fileID: 2897846904213061161, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_Name
       value: FloodFillCanvas
