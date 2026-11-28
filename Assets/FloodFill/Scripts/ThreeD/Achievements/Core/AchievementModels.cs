@@ -71,7 +71,7 @@ namespace FloodFill.ThreeD.Achievements
             if(minimumFailures>0&&a.previousFailures<minimumFailures)return false;
             if(noZeroMoves&&(!a.historyComplete||a.zeroMoves>0||a.moves<1)||normalFinish&&(a.lastAction==null||a.lastAction.kind!=-1))return false;
             if(improvedMoves&&!a.improvedMoves||improvedTime&&!a.improvedTime||improvedScore&&!a.improvedScore||improvedGoals&&!a.improvedGoals||oneToThreeStars&&!a.oneToThreeStars)return false;
-            if(powerKinds>0&&BitCount(a.powerMask)<powerKinds)return false;
+            if(powerKinds>0&&BitCount(a.powerMask&7)<powerKinds)return false;
             if(minPowerUses>0){int uses=0;if(powerKind>=0)uses=a.powerUses[powerKind];else foreach(int n in a.powerUses)uses+=n;if(uses<minPowerUses)return false;}
             return true;
         }
@@ -154,8 +154,8 @@ namespace FloodFill.ThreeD.Achievements
         public string key;
         public int mode,difficulty,size;public bool custom;
         public long attempts,wins,failures,abandons,restarts,replayWins,normalMoves,capturedCubes,score,savedMoves,hintsFollowed,maxMultiplierUses,swapMerge3Uses;
-        public int[] powerUses=new int[3];
-        public long[] powerDirectCubes=new long[3],powerConnectedCubes=new long[3],powerMergedRegions=new long[3];
+        public int[] powerUses=new int[4];
+        public long[] powerDirectCubes=new long[4],powerConnectedCubes=new long[4],powerMergedRegions=new long[4];
         public int peakRawCapture,peakRawMerge,peakComponentSize;
         public long zeroCaptureMoves;
         public int peakCapture,peakMerge,peakScore,peakCaptureChain,peakMultiplierChain;
@@ -193,7 +193,7 @@ namespace FloodFill.ThreeD.Achievements
         public bool improvedMoves,improvedTime,improvedScore,improvedGoals,oneToThreeStars;
         public string capturedBits,connectionHistory;
         public string[] assignedGoalIds=Array.Empty<string>(),earnedGoalIds=Array.Empty<string>();
-        public int[] powerUses=new int[3];
+        public int[] powerUses=new int[4];
         public AchievementAction lastAction;
         public List<AchievementAction> pendingActions=new List<AchievementAction>();
         public int sequence,hintColor=-1;

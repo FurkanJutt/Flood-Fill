@@ -36,7 +36,7 @@ namespace FloodFill.ThreeD.Achievements
             foreach(var r in data.levels){if(r.earnedGoals==null)r.earnedGoals=new System.Collections.Generic.List<string>();if(r.assignedGoals==null)r.assignedGoals=new System.Collections.Generic.List<string>();}
             foreach(var s in data.statistics)
             {
-                if(s.powerUses==null||s.powerUses.Length!=3)s.powerUses=new int[3];if(s.powerDirectCubes==null||s.powerDirectCubes.Length!=3)s.powerDirectCubes=new long[3];if(s.powerConnectedCubes==null||s.powerConnectedCubes.Length!=3)s.powerConnectedCubes=new long[3];if(s.powerMergedRegions==null||s.powerMergedRegions.Length!=3)s.powerMergedRegions=new long[3];
+                if(s.powerUses==null||s.powerUses.Length<4)Array.Resize(ref s.powerUses,4);if(s.powerDirectCubes==null||s.powerDirectCubes.Length<4)Array.Resize(ref s.powerDirectCubes,4);if(s.powerConnectedCubes==null||s.powerConnectedCubes.Length<4)Array.Resize(ref s.powerConnectedCubes,4);if(s.powerMergedRegions==null||s.powerMergedRegions.Length<4)Array.Resize(ref s.powerMergedRegions,4);
             }
         }
         public bool Save(AchievementSaveData data)

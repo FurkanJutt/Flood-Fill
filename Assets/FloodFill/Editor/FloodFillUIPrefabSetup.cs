@@ -73,9 +73,37 @@ namespace FloodFill.EditorTools
     [CustomEditor(typeof(FloodFillMobileUI3D))]
     public sealed class FloodFillMobileUIAuthoringInspector : UnityEditor.Editor
     {
+        private bool refreshApplyState=true,canApplyChanges;
+        private void OnEnable()
+        {
+            Undo.postprocessModifications+=OnModified;Undo.undoRedoPerformed+=InvalidateApplyState;
+            EditorApplication.projectChanged+=InvalidateApplyState;PrefabUtility.prefabInstanceUpdated+=OnPrefabUpdated;
+        }
+        private void OnDisable()
+        {
+            Undo.postprocessModifications-=OnModified;Undo.undoRedoPerformed-=InvalidateApplyState;
+            EditorApplication.projectChanged-=InvalidateApplyState;PrefabUtility.prefabInstanceUpdated-=OnPrefabUpdated;
+        }
+        private UndoPropertyModification[] OnModified(UndoPropertyModification[] changes){InvalidateApplyState();return changes;}
+        private void OnPrefabUpdated(GameObject root)
+        {
+            var ui=target as FloodFillMobileUI3D;
+            if(ui!=null&&root!=null&&(root.transform.IsChildOf(ui.transform)||ui.transform.IsChildOf(root.transform)))InvalidateApplyState();
+        }
+        private void InvalidateApplyState(){refreshApplyState=true;Repaint();}
         public override void OnInspectorGUI()
         {
             var ui = (FloodFillMobileUI3D)target;
+            if(refreshApplyState&&!Application.isPlaying){canApplyChanges=FloodUILayoutApply3D.HasChanges(ui);refreshApplyState=false;}
+            using(new EditorGUI.DisabledScope(Application.isPlaying||!canApplyChanges))
+            {
+                if(GUILayout.Button("Apply Changes"))
+                {
+                    FloodUILayoutApply3D.Apply(ui);InvalidateApplyState();
+                }
+            }
+            EditorGUILayout.HelpBox("Apply Changes saves edited layout properties to each object's owning prefab, including nested screens. Screen-preview visibility is excluded.",MessageType.Info);
+
             EditorGUILayout.HelpBox("Edit the screen prefabs or RectTransforms directly. Screen previews follow the canvas Hierarchy order and work outside Play Mode. The notification preview also works in Play Mode.", MessageType.Info);
             using (new EditorGUI.DisabledScope(Application.isPlaying))
             {

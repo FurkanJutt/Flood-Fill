@@ -49,6 +49,18 @@ MonoBehaviour:
     highlightColor: {r: 0.2, g: 0.9, b: 1, a: 1}
     highlightIntensity: 1
     activationSound: {fileID: 8300000, guid: 8aee5c9220d3042cda7d1881506acc47, type: 3}
+  undo:
+    enabled: 1
+    startingQuantity: 3
+    maximumQuantity: 99
+    moveCost: 0
+    animationDuration: 0.35
+    animationEasing: 9
+    enableScalePop: 1
+    scalePopIntensity: 0.06
+    highlightColor: {r: 0.2, g: 0.9, b: 1, a: 1}
+    highlightIntensity: 1
+    activationSound: {fileID: 0}
   unlimitedPowerUpsDevelopmentMode: 0
   saveInventory: 1
   allowPowerUpsInCustomGames: 1

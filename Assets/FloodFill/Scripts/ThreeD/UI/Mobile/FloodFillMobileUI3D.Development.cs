@@ -51,7 +51,7 @@ namespace FloodFill.ThreeD
             var config = Resources.Load<FloodPowerUpSettings3D>("FloodPowerUps");
             if (config == null) { developmentMessage = "Power-up settings are unavailable."; RefreshDevelopmentStatus(); return; }
             bool saved = true;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < FloodPowerUpSettings3D.KindCount; i++)
             {
                 var kind = (FloodPowerUpKind)i;
                 int amount = Mathf.Max(0, config.Definition(kind).maximumQuantity - FloodPowerUpInventory3D.Quantity(kind));
@@ -142,7 +142,7 @@ namespace FloodFill.ThreeD
             developmentStatus.text = (manager.NumberedLevel > 0 ? "LEVEL " + manager.NumberedLevel : "CUSTOM LEVEL") +
                 "\nMoves: " + manager.MoveCount + " / " + manager.CurrentMoveBudget + "   Time: " + FloodFillGameManager3D.FormatElapsedTime(manager.ElapsedSeconds) +
                 "\n" + developmentMessage + "\nSwap: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.ColorSwap) +
-                "   Hint: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.SmartHint) + "   Blast: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.ColorBlast);
+                "   Hint: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.SmartHint) + "   Blast: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.ColorBlast) + "   Undo: " + FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.Undo);
         }
 #if UNITY_EDITOR
         public void BuildDevelopmentToolsForEditor()

@@ -4,7 +4,7 @@ using UnityEngine;
 using TMPro;
 namespace FloodFill.ThreeD.PowerUps
 {
-    public enum FloodPowerUpKind { ColorSwap, SmartHint, ColorBlast }
+    public enum FloodPowerUpKind { ColorSwap, SmartHint, ColorBlast, Undo }
     public enum FloodPowerUpState { Idle, SwapTargeting, BlastTargeting, Calculating, FocusingHint, HintDisplayed, Executing }
     [Serializable] public sealed class FloodPowerUpDefinition3D
     {
@@ -23,11 +23,13 @@ namespace FloodFill.ThreeD.PowerUps
     [CreateAssetMenu(menuName="Flood Fill/Power-Up Settings")]
     public sealed class FloodPowerUpSettings3D : ScriptableObject
     {
+        public const int KindCount=4;
         [Header("General")]
         public bool enablePowerUpSystem=true;
         public FloodPowerUpDefinition3D colorSwap=new FloodPowerUpDefinition3D();
         public FloodPowerUpDefinition3D smartHint=new FloodPowerUpDefinition3D();
         public FloodPowerUpDefinition3D colorBlast=new FloodPowerUpDefinition3D {animationDuration=.32f};
+        public FloodPowerUpDefinition3D undo=new FloodPowerUpDefinition3D {animationDuration=.35f};
         [Tooltip("Only honored in Editor and development builds.")] public bool unlimitedPowerUpsDevelopmentMode;
         public bool saveInventory=true,allowPowerUpsInCustomGames=true,trackPowerUpUsage=true,debugLogging;
         [Header("Color Blast")]
@@ -72,7 +74,7 @@ namespace FloodFill.ThreeD.PowerUps
         [Header("Optional Sound Effects")]
         public AudioClip selectionSound,cancellationSound,hintActivationSound,invalidActionSound,unavailableSound;
         public Material outlineMaterial;
-        public FloodPowerUpDefinition3D Definition(FloodPowerUpKind kind)=>kind==FloodPowerUpKind.ColorSwap?colorSwap:kind==FloodPowerUpKind.SmartHint?smartHint:colorBlast;
+        public FloodPowerUpDefinition3D Definition(FloodPowerUpKind kind)=>kind==FloodPowerUpKind.ColorSwap?colorSwap:kind==FloodPowerUpKind.SmartHint?smartHint:kind==FloodPowerUpKind.ColorBlast?colorBlast:kind==FloodPowerUpKind.Undo?(undo??(undo=new FloodPowerUpDefinition3D())):throw new ArgumentOutOfRangeException(nameof(kind));
         public bool Unlimited
         {
             get {
@@ -86,7 +88,7 @@ namespace FloodFill.ThreeD.PowerUps
     }
     [Serializable] public sealed class FloodPowerUpAttempt3D
     {
-        public int[] used=new int[3];
+        public int[] used=new int[FloodPowerUpSettings3D.KindCount];
         public bool scoreGuardActive;
         public int[] rewardedCubeIndices=Array.Empty<int>();
     }

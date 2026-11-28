@@ -121,6 +121,7 @@ namespace FloodFill.ThreeD
                 pendingAchievementAbandonId=pendingAchievementAbandonKey=null;pendingAchievementRestart=false;
             }
             achievementAttempt=saved.achievementAttempt;
+            if(achievementAttempt!=null&&(achievementAttempt.powerUses==null||achievementAttempt.powerUses.Length<4))Array.Resize(ref achievementAttempt.powerUses,4);
             if(achievementAttempt!=null&&!achievementAttempt.eligible&&achievementAttempt.ineligibleReason=="Development auto solver")
             {
                 // Earlier mobile builds excluded in-game solver play. Resume its reliable outcome,

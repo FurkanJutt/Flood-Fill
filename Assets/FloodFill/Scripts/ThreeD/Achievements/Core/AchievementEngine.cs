@@ -28,7 +28,14 @@ namespace FloodFill.ThreeD.Achievements
             foreach(var p in Data.tiers)if(p!=null&&!string.IsNullOrEmpty(p.tierId))progress[p.tierId]=p;
             foreach(var l in Data.levels)if(l!=null&&!string.IsNullOrEmpty(l.key))levels[l.key]=l;
             foreach(var r in Data.receipts)if(r!=null&&!string.IsNullOrEmpty(r.attemptId))receipts[r.attemptId]=r;
-            foreach(var stat in Data.statistics)if(stat!=null&&!string.IsNullOrEmpty(stat.key))statistics[stat.key]=stat;
+            foreach(var stat in Data.statistics)if(stat!=null&&!string.IsNullOrEmpty(stat.key))
+            {
+                if(stat.powerUses==null||stat.powerUses.Length<4)Array.Resize(ref stat.powerUses,4);
+                if(stat.powerDirectCubes==null||stat.powerDirectCubes.Length<4)Array.Resize(ref stat.powerDirectCubes,4);
+                if(stat.powerConnectedCubes==null||stat.powerConnectedCubes.Length<4)Array.Resize(ref stat.powerConnectedCubes,4);
+                if(stat.powerMergedRegions==null||stat.powerMergedRegions.Length<4)Array.Resize(ref stat.powerMergedRegions,4);
+                statistics[stat.key]=stat;
+            }
             foreach(string day in Data.activeDays)activeDateSet.Add(day);
             Reload(catalog);
             if(DateTime.TryParse(Data.lastActivityUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out var last)&&this.clock.UtcNow>=last.AddDays(7))Data.returnPending=true;
@@ -144,7 +151,7 @@ namespace FloodFill.ThreeD.Achievements
                 var p=Progress(d,t);var f=d.Filters(t);
                 if(!p.completed&&f.powerKind==0&&f.minimumMerged==3&&f.minimumDirect==0&&f.minimumConnected==0&&f.minimumCapturePercent==0&&!f.requireWin){Set(d,t,p,Statistics(f).swapMerge3Uses,false);continue;}
                 if(p.completed||!f.allowPowerUps||f.minimumOccupied>0||f.minimumDirect>0||f.minimumMerged>0||f.minimumConnected>0||f.minimumCapturePercent>0||f.requireWin)continue;
-                var s=Statistics(f);double value=f.hintFollowed?s.hintsFollowed:f.powerKind>=0?s.powerUses[f.powerKind]:f.powerKind==-2?(long)s.powerUses[0]+s.powerUses[1]+s.powerUses[2]:s.normalMoves+(long)s.powerUses[0]+s.powerUses[1]+s.powerUses[2];Set(d,t,p,value,false);
+                var s=Statistics(f);double value=f.hintFollowed?s.hintsFollowed:f.powerKind>=0?s.powerUses[f.powerKind]:f.powerKind==-2?(long)s.powerUses[0]+s.powerUses[1]+s.powerUses[2]+s.powerUses[3]:s.normalMoves+(long)s.powerUses[0]+s.powerUses[1]+s.powerUses[2]+s.powerUses[3];Set(d,t,p,value,false);
             }
             EvaluateMeta();
         }
@@ -172,6 +179,7 @@ namespace FloodFill.ThreeD.Achievements
         public void Commit(AchievementAttempt a,bool won,bool lost)
         {
             if(a==null||!a.eligible||string.IsNullOrEmpty(a.id))return;
+            if(a.powerUses==null||a.powerUses.Length<4)Array.Resize(ref a.powerUses,4);
             var receipt=Receipt(a);if(receipt.terminal)return;
             ObserveTime(a,a.seconds);var record=Level(a.key);
             var action=a.lastAction;
@@ -206,7 +214,7 @@ namespace FloodFill.ThreeD.Achievements
             if(action==null||action.sequence<=receipt.sequence)return;
             int unique=CreditCubes(record,action.freshCubeIds);receipt.sequence=action.sequence;
             var stats=Bucket(a);stats.capturedCubes+=unique;stats.score+=Math.Max(0,action.scoreDelta);stats.peakScore=Math.Max(stats.peakScore,action.scoreAfter>0?action.scoreAfter:a.score);
-            if(action.kind>=0&&action.kind<3){stats.powerUses[action.kind]++;stats.powerDirectCubes[action.kind]+=action.direct;stats.powerConnectedCubes[action.kind]+=action.connected;stats.powerMergedRegions[action.kind]+=action.merged;}
+            if(action.kind>=0&&action.kind<4){stats.powerUses[action.kind]++;stats.powerDirectCubes[action.kind]+=action.direct;stats.powerConnectedCubes[action.kind]+=action.connected;stats.powerMergedRegions[action.kind]+=action.merged;}
             stats.peakRawCapture=Math.Max(stats.peakRawCapture,action.rawConnected);stats.peakRawMerge=Math.Max(stats.peakRawMerge,action.rawMerged);stats.peakComponentSize=Math.Max(stats.peakComponentSize,action.resultingComponent);if(action.kind==-1&&action.connected==0)stats.zeroCaptureMoves++;
             if(action.kind==0&&action.merged>=3)stats.swapMerge3Uses++;
             if(action.kind==-1){stats.normalMoves++;if(action.hintFollowed)stats.hintsFollowed++;if(action.multiplier==7)stats.maxMultiplierUses++;stats.peakCapture=Math.Max(stats.peakCapture,action.connected);stats.peakMerge=Math.Max(stats.peakMerge,action.merged);stats.peakCapturePercent=Math.Max(stats.peakCapturePercent,action.capturePercent);stats.peakCaptureChain=Math.Max(stats.peakCaptureChain,a.captureChain);stats.peakMultiplierChain=Math.Max(stats.peakMultiplierChain,a.multiplierChain);}
@@ -239,7 +247,7 @@ namespace FloodFill.ThreeD.Achievements
             {
                 if(f!=null&&(f.mode>=0&&f.mode!=s.mode||f.difficulty>=0&&f.difficulty!=s.difficulty||f.custom>=0&&f.custom!=(s.custom?1:0)||f.size>0&&f.size!=s.size))continue;
                 result.attempts+=s.attempts;result.wins+=s.wins;result.failures+=s.failures;result.abandons+=s.abandons;result.restarts+=s.restarts;result.replayWins+=s.replayWins;result.normalMoves+=s.normalMoves;result.capturedCubes+=s.capturedCubes;result.score+=s.score;result.savedMoves+=s.savedMoves;result.hintsFollowed+=s.hintsFollowed;result.swapMerge3Uses+=s.swapMerge3Uses;result.maxMultiplierUses+=s.maxMultiplierUses;result.activeSeconds+=s.activeSeconds;
-                for(int k=0;k<3;k++){result.powerUses[k]+=s.powerUses[k];result.powerDirectCubes[k]+=s.powerDirectCubes[k];result.powerConnectedCubes[k]+=s.powerConnectedCubes[k];result.powerMergedRegions[k]+=s.powerMergedRegions[k];}
+                for(int k=0;k<4;k++){result.powerUses[k]+=s.powerUses[k];result.powerDirectCubes[k]+=s.powerDirectCubes[k];result.powerConnectedCubes[k]+=s.powerConnectedCubes[k];result.powerMergedRegions[k]+=s.powerMergedRegions[k];}
                 result.peakRawCapture=Math.Max(result.peakRawCapture,s.peakRawCapture);result.peakRawMerge=Math.Max(result.peakRawMerge,s.peakRawMerge);result.peakComponentSize=Math.Max(result.peakComponentSize,s.peakComponentSize);result.zeroCaptureMoves+=s.zeroCaptureMoves;
                 result.peakCapture=Math.Max(result.peakCapture,s.peakCapture);result.peakMerge=Math.Max(result.peakMerge,s.peakMerge);result.peakScore=Math.Max(result.peakScore,s.peakScore);result.peakCaptureChain=Math.Max(result.peakCaptureChain,s.peakCaptureChain);result.peakMultiplierChain=Math.Max(result.peakMultiplierChain,s.peakMultiplierChain);result.peakCapturePercent=Math.Max(result.peakCapturePercent,s.peakCapturePercent);
             }
@@ -344,8 +352,8 @@ namespace FloodFill.ThreeD.Achievements
                     case AchievementMetric.ActionCount:
                         if(f.hintFollowed)value=totals.hintsFollowed;
                         else if(f.powerKind>=0)value=totals.powerUses[f.powerKind];
-                        else if(f.powerKind==-2)value=(long)totals.powerUses[0]+totals.powerUses[1]+totals.powerUses[2];
-                        else value=totals.normalMoves+(long)totals.powerUses[0]+totals.powerUses[1]+totals.powerUses[2];
+                        else if(f.powerKind==-2)value=(long)totals.powerUses[0]+totals.powerUses[1]+totals.powerUses[2]+totals.powerUses[3];
+                        else value=totals.normalMoves+(long)totals.powerUses[0]+totals.powerUses[1]+totals.powerUses[2]+totals.powerUses[3];
                         Set(d,t,p,value,false);return;
                     case AchievementMetric.CapturedCubes:Set(d,t,p,totals.capturedCubes,false);return;
                     case AchievementMetric.ScoreTotal:Set(d,t,p,totals.score,false);return;

@@ -29,28 +29,21 @@ namespace FloodFill.ThreeD.PowerUps
         private void OnDisable()
         {
             if(owner!=null&&bound){owner.Changed-=Refresh;owner.CancelActivePowerUp();}bound=false;
-            foreach(var b in buttons)if(b!=null){b.transform.DOKill();b.transform.localScale=Vector3.one;}
+            foreach(var b in buttons)if(b!=null){b.transform.DOKill();}
         }
         public void Refresh()
         {
             if(owner==null||owner.settings==null)return;var settings=owner.settings;
-            var layout=GetComponent<HorizontalLayoutGroup>();layout.spacing=settings.buttonSpacing;
-            var rect=(RectTransform)transform;
-            if(Mathf.Abs(rect.sizeDelta.y-settings.buttonSize.y)>.01f)
-            {
-                var palette=transform.parent.Find("ColorDock") as RectTransform;
-                if(palette!=null){rect.sizeDelta=new Vector2(palette.rect.width,settings.buttonSize.y);rect.anchoredPosition=new Vector2(palette.anchoredPosition.x,palette.anchoredPosition.y+palette.rect.height*(1-palette.pivot.y)+18+settings.buttonSize.y*.5f);owner.ui?.ReflowPowerUpInstruction(rect);}
-            }
+            // Layout is authored in the prefab; refresh only live power-up state.
             for(int i=0;i<3;i++)
             {
                 var kind=(FloodPowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
-                var element=buttons[i].GetComponent<LayoutElement>();if(element!=null){element.preferredWidth=settings.buttonSize.x;element.flexibleWidth=1;}
                 bool usable=owner.Available(kind);buttons[i].interactable=settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected);
                 bool disabled=!buttons[i].interactable&&!selected;
                 backgroundStates[i].ApplyState(selected,disabled);
                 iconStates[i].ApplyState(selected,disabled);
-                quantities[i].gameObject.SetActive(settings.showQuantityIndicators);quantities[i].color=settings.quantityTextColor;
-                if(settings.quantityFont!=null)quantities[i].font=settings.quantityFont;quantities[i].fontSize=settings.quantityFontSize;quantities[i].fontStyle=settings.quantityFontStyle;
+                quantities[i].gameObject.SetActive(settings.showQuantityIndicators);
+                if(settings.quantityFont!=null)quantities[i].font=settings.quantityFont;quantities[i].fontStyle=settings.quantityFontStyle;
                 quantities[i].text=settings.Unlimited?"∞":FloodPowerUpInventory3D.Quantity(kind).ToString();
                 names[i].gameObject.SetActive(settings.showPowerUpNames);names[i].text=owner.State==FloodPowerUpState.Calculating&&i==1?"CALCULATING…":Labels[i];
                 if(owner.State!=FloodPowerUpState.Calculating)icons[i].rectTransform.localRotation=Quaternion.identity;

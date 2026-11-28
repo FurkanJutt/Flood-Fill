@@ -9,7 +9,7 @@ namespace FloodFill.ThreeD.PowerUps
         [Serializable] private sealed class Store
         {
             public int version=1;
-            public int[] quantities=new int[3];
+            public int[] quantities=new int[FloodPowerUpSettings3D.KindCount];
             public long revision;
             public FloodFillSessionSaveData3D pendingSession;
             public bool hasPendingSession;
@@ -27,7 +27,7 @@ namespace FloodFill.ThreeD.PowerUps
         public static void Configure(FloodPowerUpSettings3D value)
         {
             settings=value;Ensure();bool changed=false;
-            for(int i=0;i<3;i++){int n=Mathf.Clamp(data.quantities[i],0,Mathf.Max(1,Settings.Definition((FloodPowerUpKind)i).maximumQuantity));changed|=n!=data.quantities[i];data.quantities[i]=n;}
+            for(int i=0;i<FloodPowerUpSettings3D.KindCount;i++){int n=Mathf.Clamp(data.quantities[i],0,Mathf.Max(1,Settings.Definition((FloodPowerUpKind)i).maximumQuantity));changed|=n!=data.quantities[i];data.quantities[i]=n;}
             if(changed)Write();
         }
         private static void Ensure()
@@ -37,13 +37,20 @@ namespace FloodFill.ThreeD.PowerUps
             foreach(string path in new[]{StorePath,StorePath+".bak"})
             {
                 if(!File.Exists(path))continue;
-                try{var loaded=JsonUtility.FromJson<Store>(File.ReadAllText(path));if(loaded!=null&&loaded.version==1&&loaded.quantities?.Length==3&&Array.TrueForAll(loaded.quantities,q=>q>=0)&&loaded.revision>=0){data=loaded;break;}}
+                try{var loaded=JsonUtility.FromJson<Store>(File.ReadAllText(path));if(loaded!=null&&loaded.version==1&&(loaded.quantities?.Length==3||loaded.quantities?.Length==FloodPowerUpSettings3D.KindCount)&&Array.TrueForAll(loaded.quantities,q=>q>=0)&&loaded.revision>=0){data=loaded;break;}}
                 catch(Exception e){Debug.LogWarning("Power-up inventory recovery: "+e.Message);}
+            }
+            if(data!=null&&data.quantities.Length==3)
+            {
+                // Append Undo once while retaining all existing stock and pending transaction data.
+                Array.Resize(ref data.quantities,FloodPowerUpSettings3D.KindCount);
+                data.quantities[(int)FloodPowerUpKind.Undo]=Mathf.Clamp(Settings.Definition(FloodPowerUpKind.Undo).startingQuantity,0,Settings.Definition(FloodPowerUpKind.Undo).maximumQuantity);
+                Write();
             }
             if(data==null)
             {
                 data=new Store();
-                for(int i=0;i<3;i++)data.quantities[i]=existed?0:Mathf.Clamp(Settings.Definition((FloodPowerUpKind)i).startingQuantity,0,Settings.Definition((FloodPowerUpKind)i).maximumQuantity);
+                for(int i=0;i<FloodPowerUpSettings3D.KindCount;i++)data.quantities[i]=existed?0:Mathf.Clamp(Settings.Definition((FloodPowerUpKind)i).startingQuantity,0,Settings.Definition((FloodPowerUpKind)i).maximumQuantity);
                 if(existed)LastError="Damaged inventory could not be recovered; quantities are unavailable rather than refunded.";
                 Write();
             }

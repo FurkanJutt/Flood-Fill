@@ -86,6 +86,13 @@ static class Program
   Check(recoveredMobile.Level(unfinished.key).failures==2&&recoveredMobile.Level(unfinished.key).capturedBits=="AQ==","backfill preserves failures and capture deduplication");
   Check(recoveredMobile.Statistics().wins==0,"backfill does not invent historical attempt counters");
   recoveredMobile.Import(mobileRecords);Check(P(recoveredMobile,7).value==7&&oldMobile.importVersion==2,"mobile completion migration is idempotent");
+  var oldPowerStats=new AchievementStatistics{key="legacy:power",powerUses=new[]{2,3,4},powerDirectCubes=new long[]{5,6,7}};
+  var upgradedPowerEngine=new AchievementEngine(Catalog(),new AchievementSaveData{statistics=new List<AchievementStatistics>{oldPowerStats}},clock);
+  Check(upgradedPowerEngine.Statistics().powerUses.SequenceEqual(new[]{2,3,4,0}),"three-power-up lifetime stock migration preserves counters");
+  Check(upgradedPowerEngine.Statistics().powerDirectCubes.SequenceEqual(new long[]{5,6,7,0}),"three-power-up capture migration preserves counters");
+  var undoAction=Attempt(99);undoAction.assisted=true;undoAction.powerMask=8;undoAction.powerUses=new[]{0,0,0,1};undoAction.lastAction=Action(1,3);upgradedPowerEngine.Commit(undoAction,false,false);
+  Check(upgradedPowerEngine.Statistics().powerUses.SequenceEqual(new[]{2,3,4,1}),"Undo is tracked as fourth power-up without changing other counters");
+  var originalTrio=new AchievementFilters{powerKinds=3};undoAction.powerMask=1|2|8;Check(!originalTrio.Matches(undoAction),"Undo cannot substitute for Blast in original three-power-up achievement");
   Console.WriteLine("PASS: "+checks+" achievement assertions; 112 definitions / 242 tiers verified.");
  }
 }

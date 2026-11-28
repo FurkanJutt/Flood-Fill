@@ -111,7 +111,7 @@ namespace FloodFill.ThreeD
         private bool isCampaignGame;
         private int activeCampaignLevel = 1;
 
-        public bool CanChooseColor => !IsLoading && string.IsNullOrEmpty(LoadingError) && State == GameState.Playing && !audioPaused && boardManager != null && boardManager.HasActiveBoard && !boardManager.IsStartAnimationPlaying;
+        public bool CanChooseColor => !undoInProgress && !IsLoading && string.IsNullOrEmpty(LoadingError) && State == GameState.Playing && !audioPaused && boardManager != null && boardManager.HasActiveBoard && !boardManager.IsStartAnimationPlaying;
         public bool CanInteract => CanChooseColor && (PowerUps == null || !PowerUps.IsExecuting);
         public int MoveCount { get; private set; }
         public int Score { get; private set; }
@@ -277,6 +277,7 @@ namespace FloodFill.ThreeD
 
         public bool ContinueSavedGame()
         {
+            CompleteUndoImmediately();
             if (IsLoading && loadingSavedSession) return boardManager != null && boardManager.HasActiveBoard;
             if (!RefreshContinueAvailability() || !TryRestoreSavedSession())
             {
@@ -296,6 +297,7 @@ namespace FloodFill.ThreeD
 
         public void ReturnToMenu()
         {
+            CompleteUndoImmediately();
             elapsedTimerActive = false;
             if (IsLoading || !string.IsNullOrEmpty(LoadingError))
             {
@@ -351,6 +353,7 @@ namespace FloodFill.ThreeD
             if (PowerUps != null && PowerUps.HandleCube(voxel)) return;
             if (SelectedColorIndex < 0) return;
 
+            var moveUndo = CaptureMoveUndo(voxel);
             var achievementProbe = BeforeAchievementAction(voxel, SelectedColorIndex, false);
             if (!boardManager.RecolorConnectedRegion(voxel, SelectedColorIndex))
             {
@@ -358,6 +361,7 @@ namespace FloodFill.ThreeD
             }
 
             MoveCount++;
+            CommitMoveUndo(moveUndo);
             SecondaryGoals?.Move(MoveCount, boardManager.LastNewlyCapturedCount, boardManager.CapturedVoxelCount);
             AwardScore(PowerUpScoreCount(boardManager.LastNewlyCapturedCount));
             RecordAchievementAction(achievementProbe, -1);
@@ -378,6 +382,7 @@ namespace FloodFill.ThreeD
 
         public void RestartGame()
         {
+            CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
             elapsedTimerActive = false; ElapsedSeconds = 0;
@@ -1223,6 +1228,7 @@ namespace FloodFill.ThreeD
             orbitCamera.FrameBounds(bounds);
             orbitCamera.RestorePersistentState(saved.camera);
             RestoreAchievementAttempt(saved);
+            undoMove=saved.hasUndoMove?saved.undoMove:null;
             RefreshUI();
             if (State == GameState.Calculating) BeginMoveBudgetCalculation(solverGenerationId);
 
@@ -1271,7 +1277,7 @@ namespace FloodFill.ThreeD
         private bool SaveSession()
         {
             selectionSavePending=false;
-            if (!gameSessionActive || !string.IsNullOrEmpty(LoadingError) || (IsLoading && State == GameState.Calculating) || boardManager == null || orbitCamera == null || colors == null ||
+            if (undoInProgress || !gameSessionActive || !string.IsNullOrEmpty(LoadingError) || (IsLoading && State == GameState.Calculating) || boardManager == null || orbitCamera == null || colors == null ||
                 !boardManager.TryCapturePersistentState(out VoxelBoardSaveData3D boardState))
             {
                 return false;
@@ -1306,6 +1312,8 @@ namespace FloodFill.ThreeD
                 powerUpRevision = FloodFill.ThreeD.PowerUps.FloodPowerUpInventory3D.Revision,
                 powerUpAttempt = CapturePowerUpAttempt(),
                 achievementAttempt = AchievementCheckpoint(),
+                undoMove = undoMove,
+                hasUndoMove = undoMove != null,
                 abandonedAchievementAttemptId = pendingAchievementAbandonId,
                 abandonedAchievementWasRestart = pendingAchievementRestart,
                 elapsedSeconds = ElapsedSeconds,
@@ -1386,6 +1394,7 @@ namespace FloodFill.ThreeD
 
         private void OnDestroy()
         {
+            CompleteUndoImmediately();
             if (boardManager != null)
             {
                 boardManager.VoxelClicked -= HandleVoxelClicked;
@@ -1422,6 +1431,7 @@ namespace FloodFill.ThreeD
             if (!paused) skipElapsedTick = true;
             if (paused)
             {
+                CompleteUndoImmediately();
                 SaveSession();
             }
         }
@@ -1430,12 +1440,14 @@ namespace FloodFill.ThreeD
         {
             if (!hasFocus)
             {
+                CompleteUndoImmediately();
                 SaveSession();
             }
         }
 
         private void OnApplicationQuit()
         {
+            CompleteUndoImmediately();
             SaveSession();
         }
     }

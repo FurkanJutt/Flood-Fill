@@ -12,6 +12,8 @@ namespace FloodFill.ThreeD
 
         public int version = CurrentVersion;
         public Achievements.AchievementAttempt achievementAttempt;
+        public FloodUndoMove3D undoMove;
+        public bool hasUndoMove;
         public string abandonedAchievementAttemptId;
         public bool abandonedAchievementWasRestart;
         public int selectedBoardMode;

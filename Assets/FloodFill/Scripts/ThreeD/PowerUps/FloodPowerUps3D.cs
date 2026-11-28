@@ -85,13 +85,20 @@ namespace FloodFill.ThreeD.PowerUps
             if(cameraRig!=null)cameraRig.HintFocusInterrupted-=OnManualFocusInterrupt;FloodPowerUpInventory3D.Changed-=Refresh;
         }
         private void OnDisable(){UnbindEvents();CancelActivePowerUp();}
-        public bool Available(FloodPowerUpKind kind)=>settings!=null&&settings.Definition(kind).enabled&&FloodPowerUpInventory3D.Available(kind)&&(kind==FloodPowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
+        public bool Available(FloodPowerUpKind kind)=>settings!=null&&settings.Definition(kind).enabled&&FloodPowerUpInventory3D.Available(kind)&&(kind==FloodPowerUpKind.Undo?game!=null&&game.CanUndoLastMove:kind==FloodPowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
         private void Trace(string text){if(settings!=null&&settings.debugLogging)Debug.Log("[Power-Ups] "+text,this);}
         private void Sound(AudioClip clip)=>FloodAudioManager.Instance?.PlayPowerUpClip(clip);
         private void Refresh(){Changed?.Invoke();}
         private void Message(string text){ui?.SetPowerUpInstruction(text);}
+        public bool TryUndo()
+        {
+            if(game==null||!game.UndoLastMove())return false;
+            Sound(settings.Definition(FloodPowerUpKind.Undo).activationSound);Refresh();return true;
+        }
+        [Button("Use Undo")] public void UseUndo(){if(Application.isPlaying)TryUndo();}
         public void Select(FloodPowerUpKind kind)
         {
+            if(kind==FloodPowerUpKind.Undo){TryUndo();return;}
             if(SelectedKind==kind){CancelActivePowerUp();return;}
             if(!CanSelect||!Available(kind)){Sound(settings.unavailableSound);return;}
             CancelActivePowerUp();SelectedKind=kind;TargetColor=-1;Trace("Selected "+kind);
@@ -258,16 +265,21 @@ if(Application.isPlaying)FloodPowerUpInventory3D.Add(FloodPowerUpKind.SmartHint,
             Achievements.FloodAchievementService.MarkDevelopment("Development inventory operation");
 #endif
 if(Application.isPlaying)FloodPowerUpInventory3D.Add(FloodPowerUpKind.ColorBlast,1);}
+        [Button("Add Undo")] public void AddUndo(){
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Achievements.FloodAchievementService.MarkDevelopment("Development inventory operation");
+#endif
+if(Application.isPlaying)FloodPowerUpInventory3D.Add(FloodPowerUpKind.Undo,1);}
         [Button("Refill All Power-Ups")] public void RefillAll(){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Achievements.FloodAchievementService.MarkDevelopment("Development inventory operation");
 #endif
-if(!Application.isPlaying)return;for(int i=0;i<3;i++){var k=(FloodPowerUpKind)i;FloodPowerUpInventory3D.Add(k,settings.Definition(k).startingQuantity-FloodPowerUpInventory3D.Quantity(k));}}
+if(!Application.isPlaying)return;for(int i=0;i<FloodPowerUpSettings3D.KindCount;i++){var k=(FloodPowerUpKind)i;FloodPowerUpInventory3D.Add(k,settings.Definition(k).startingQuantity-FloodPowerUpInventory3D.Quantity(k));}}
         [Button("Clear Power-Up Inventory")] public void ClearInventory(){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Achievements.FloodAchievementService.MarkDevelopment("Development inventory operation");
 #endif
-if(!Application.isPlaying)return;for(int i=0;i<3;i++){var k=(FloodPowerUpKind)i;FloodPowerUpInventory3D.Add(k,-FloodPowerUpInventory3D.Quantity(k));}}
+if(!Application.isPlaying)return;for(int i=0;i<FloodPowerUpSettings3D.KindCount;i++){var k=(FloodPowerUpKind)i;FloodPowerUpInventory3D.Add(k,-FloodPowerUpInventory3D.Quantity(k));}}
         [Button("Calculate Smart Hint")] public void CalculateHintPreview(){if(Application.isPlaying&&Ready){CancelActivePowerUp();BeginHint(true);}}
         [Button("Preview Smart Hint Camera")] public void PreviewHintCamera(){if(Application.isPlaying&&CurrentHint!=null&&cameraRig.TryFindHintView(board,primary,settings,out var view))cameraRig.FocusHint(view,settings);}
         [Button("Preview Color Swap")] public void PreviewSwap(){Preview(false);}
