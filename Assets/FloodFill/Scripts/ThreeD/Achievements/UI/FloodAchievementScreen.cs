@@ -124,7 +124,7 @@ namespace FloodFill.ThreeD.Achievements
             for(int i=0;i<detail.tiers.Count;i++)
             {
                 var t=detail.tiers[i];var p=service.Engine.Progress(detail,t);text.Append("TIER ").Append(i+1).Append(" — ").AppendLine(p.completed?"COMPLETED":i==activeIndex?"CURRENT TIER":"LOCKED TIER");text.AppendLine(t.description);
-                if(!p.completed)text.Append("Progress: ").Append(p.hasValue?p.value.ToString("0.##"):"—").Append(" / ").Append(t.target.ToString("0.##")).AppendLine();
+                if(!p.completed)text.Append("Progress: ").Append(p.hasValue?p.value.ToString("0.##"):"—").Append(" / ").Append(service.Engine.Target(detail,t).ToString("0.##")).AppendLine();
                 bool configured=AchievementValidation.HasRewards(t),available=false;
                 if(!configured)text.AppendLine("No Reward Configured");
                 else foreach(var r in t.rewards)if(r.Valid){bool claimed=p.claimedRewardIds.Contains(r.id);available|=!claimed;text.Append(claimed?"CLAIMED: ":"REWARD: ").Append(r.displayName??r.identifier).Append(" × ").Append(r.quantity).AppendLine();}

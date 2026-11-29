@@ -405,8 +405,16 @@ namespace FloodFill.ThreeD.Achievements
             if(d.metric==AchievementMetric.FullCategories||d.metric==AchievementMetric.TouchedCategories)denominator=(f.mode<0?Catalog.modes:1)*(f.difficulty<0?Catalog.difficulties:1);
             else
             {
-                int[] sizes={6,8,10,12,15,18,20};for(int level=1;level<=Catalog.levelsPerCategory;level++)if(f.size==0||f.size==sizes[Math.Min(sizes.Length-1,(level-1)/15)])denominator++;
-                denominator*= (f.mode<0?Catalog.modes:1)*(f.difficulty<0?Catalog.difficulties:1);
+                for(int m=0;m<Catalog.modes;m++)for(int k=0;k<Catalog.difficulties;k++)
+                {
+                    if(f.mode>=0&&m!=f.mode||f.difficulty>=0&&k!=f.difficulty)continue;
+                    var schedule=Catalog.sizeSchedules[k];
+                    for(int level=1;level<=Catalog.levelsPerCategory;level++)
+                    {
+                        int size=levels.TryGetValue(NumberedKey(m,k,level),out var r)&&r.size>0?r.size:schedule.sizes[Math.Min(schedule.sizes.Length-1,(level-1)/Math.Max(1,schedule.interval))];
+                        if(f.size==0||size==f.size)denominator++;
+                    }
+                }
             }
             return denominator>0?count*100/denominator:0;
         }
@@ -420,7 +428,7 @@ namespace FloodFill.ThreeD.Achievements
                 if(!filters.Matches(a)||!filters.allowPowerUps&&r.legacy)continue;
                 if(metric==AchievementMetric.AllGoalLevels&&!AllGoals(r))continue;
                 if(metric==AchievementMetric.StarLevels&&r.stars<filters.stars)continue;
-                if(metric==AchievementMetric.SizeCollection){if(Array.IndexOf(new[]{6,8,10,12,15,18,20},r.size)>=0)sizes.Add(r.size);continue;}
+                if(metric==AchievementMetric.SizeCollection){if(Array.IndexOf(Catalog.supportedSizes,r.size)>=0)sizes.Add(r.size);continue;}
                 // Numbered catalog metrics never include custom games.
                 if(r.level<=0)continue;
                 count++;stars+=r.stars;goals+=r.earnedGoals.Count;
@@ -443,11 +451,12 @@ namespace FloodFill.ThreeD.Achievements
         }
         private static bool AllGoals(AchievementLevelRecord r){if(!r.goalsKnown||r.assignedGoals.Count==0)return false;foreach(string id in r.assignedGoals)if(!r.earnedGoals.Contains(id))return false;return true;}
         public static string NumberedKey(int mode,int difficulty,int level)=>mode+":"+difficulty+":"+level;
+        public double Target(AchievementDefinition d,AchievementTier t)=>d.metric==AchievementMetric.SizeCollection?Catalog.supportedSizes.Length:t.target;
         private void Set(AchievementDefinition d,AchievementTier t,AchievementTierProgress p,double value,bool historical)
         {
             if(double.IsNaN(value)||double.IsInfinity(value))return;
             bool changed=!p.hasValue||Math.Abs(p.value-value)>1e-8;p.value=value;p.hasValue=true;
-            bool complete=d.metric==AchievementMetric.FastestSeconds?value<=t.target:value+1e-7>=t.target;
+            bool complete=d.metric==AchievementMetric.FastestSeconds?value<=Target(d,t):value+1e-7>=Target(d,t);
             if(complete&&!p.completed)
             {
                 p.completed=true;p.completedUtc=Now;p.definitionVersion=d.version;if(!IsMeta(d.metric))metaDirty=true;p.seen=importing||historical;changed=true;

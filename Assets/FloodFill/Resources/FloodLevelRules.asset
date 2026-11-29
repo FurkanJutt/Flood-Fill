@@ -12,8 +12,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5662e215f2bb421cb782f9e940c76c06, type: 3}
   m_Name: FloodLevelRules
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelRules3D
+  configurationVersion: 2
+  levelsPerDifficulty: 100
+  levelsBeforeSizeIncrease: 15
   defaultMode: 0
   defaultDifficulty: 0
+  defaultUnlockedDifficulty: 0
+  restrictDifficulties: 1
+  restrictCustomGames: 1
+  difficulties:
+  - minimumSize: 4
+    maximumSize: 12
+    orderedSizes: 0400000006000000080000000a0000000c000000
+    levelsPerIncrement: 0
+    prerequisiteDifficulty: 0
+    requiredCompletions: 25
+    allowCustomSizeFour: 1
+  - minimumSize: 6
+    maximumSize: 15
+    orderedSizes: 06000000080000000a0000000c0000000f000000
+    levelsPerIncrement: 0
+    prerequisiteDifficulty: 0
+    requiredCompletions: 25
+    allowCustomSizeFour: 0
+  - minimumSize: 8
+    maximumSize: 18
+    orderedSizes: 080000000a0000000c0000000f00000012000000
+    levelsPerIncrement: 0
+    prerequisiteDifficulty: 1
+    requiredCompletions: 25
+    allowCustomSizeFour: 0
+  - minimumSize: 8
+    maximumSize: 20
+    orderedSizes: 080000000a0000000c0000000f0000001200000014000000
+    levelsPerIncrement: 0
+    prerequisiteDifficulty: 2
+    requiredCompletions: 25
+    allowCustomSizeFour: 0
+  customRequiredDifficulty: 1
+  customRequiredCompletions: 15
+  independentCustomModes: 1
+  customDifficultyFollowsNumbered: 1
+  eligibleCustomModes: 010100
   threeStarBudgetRatio: 0.7
   twoStarBudgetRatio: 0.9
   progressColor: {r: 0, g: 0.85, b: 1, a: 1}

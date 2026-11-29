@@ -1,0 +1,6 @@
+PASS: 2593 checks. Fresh campaign and all schedule boundaries; per-mode 24/25 and 14/15 gates; unique replay counts; persistence and legacy records; actual scene UI and generic notifications; locked start transaction protection; three generated four-voxel modes solved to victory using the runtime solver and recorded by achievements; four-board Undo; custom four-board failure and Play Again; trusted Continue and restart for a formerly allowed custom difficulty; Custom UI fallback and four-size selection; original six-size immutable board replay and Continue under new schedule; actual level-25 difficulty unlock notification deferred through victory and persisted.
+PASS: 4 existing production numbered definition files (6, 8, 10 and 12 sizes) validated through the real board-hash, region-graph and witness/goal loader in an isolated profile. Original files and restored dimensions unchanged.
+PASS: Android production player scripts: 70 assemblies; no UNITY_EDITOR. This is compilation, not device testing.
+PASS: iOS production player scripts: 70 assemblies; no UNITY_EDITOR. This is compilation, not device testing.
+PASS: 32 production save/definition JSON files remained byte-for-byte unchanged during the final isolated test and integration runs.
+PASS: 251 pure achievement assertions; 112 definitions / 242 tiers verified.

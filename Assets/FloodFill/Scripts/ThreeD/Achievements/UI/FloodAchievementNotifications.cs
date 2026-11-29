@@ -24,8 +24,39 @@ namespace FloodFill.ThreeD.Achievements
         private bool currentIsPreview;
         private Vector3[] starScales;
         private int shownFrame;
-        private bool bound;
+        private bool bound,progressionBound;
+        private readonly Queue<KeyValuePair<string,string>> contentNotices=new Queue<KeyValuePair<string,string>>();
+        private readonly HashSet<string> queuedNoticeIds=new HashSet<string>();
+        private float contentNoticeAfter;
+        private string currentMessage;
+        private float lastMessageTime;
+        private void ProgressionChanged(){contentNoticeAfter=Time.unscaledTime+4f;QueueContentNotices();}
+        private void QueueContentNotices()
+        {
+            foreach(var pair in FloodLevelProgression3D.PendingNotices())
+                if(queuedNoticeIds.Add(pair.Key))contentNotices.Enqueue(pair);
+        }
+        private void ShowContentMessage(string message)
+        {
+            if(panel==null)return;
+            if(currentMessage==message&&showing!=null&&Time.unscaledTime-lastMessageTime<.4f)return;
+            lastMessageTime=Time.unscaledTime;
+            DismissCurrent();showing=StartCoroutine(DisplayContent(message,null));
+        }
+        private IEnumerator DisplayContent(string message,string noticeId)
+        {
+            currentMessage=message;currentUnlock=null;currentIsPreview=false;shownFrame=Time.frameCount;
+            title.text=noticeId==null?"CONTENT LOCKED":"CONTENT UNLOCKED";body.text=message;
+            icon.gameObject.SetActive(false);foreach(var star in stars)star.gameObject.SetActive(false);
+            panel.gameObject.SetActive(true);panel.alpha=0;panel.blocksRaycasts=false;panel.interactable=false;panel.transform.SetAsLastSibling();
+            float fade=service!=null?service.settings.notificationAnimationDuration:.2f;
+            panel.DOFade(1,fade).SetUpdate(true);
+            if(noticeId!=null)FloodLevelProgression3D.NoticeShown(noticeId);
+            yield return new WaitForSecondsRealtime(service!=null?service.settings.notificationDuration:4f);
+            yield return panel.DOFade(0,fade).SetUpdate(true).WaitForCompletion();CompleteCurrent();
+        }
         private FloodFillGameManager3D game;
+        private FloodVictoryPopup3D victory;
         public void ConfigureOverlay()
         {
             var parentCanvas=transform.parent!=null?transform.parent.GetComponentInParent<Canvas>():null;
@@ -36,14 +67,26 @@ namespace FloodFill.ThreeD.Achievements
             // TMP dropdowns use 30000; notifications must also stay above their lists.
             overlay.sortingOrder=32767;
         }
-        private void Awake()=>ConfigureOverlay();
+        private void Awake()
+        {
+            ConfigureOverlay();BindProgression();
+        }
+        private void BindProgression()
+        {
+            if(progressionBound)return;progressionBound=true;
+            victory=GetComponentInParent<FloodFillMobileUI3D>()?.GetComponentInChildren<FloodVictoryPopup3D>(true);
+            FloodLevelProgression3D.MessageRequested+=ShowContentMessage;
+            FloodLevelProgression3D.Changed+=ProgressionChanged;QueueContentNotices();
+        }
         public void Initialize()
         {
+            if(!gameObject.activeSelf)gameObject.SetActive(true);
+            BindProgression();
             if(bound)return;service=FloodAchievementService.Instance;if(service==null)return;bound=true;game=FindAnyObjectByType<FloodFillGameManager3D>();
             service.Unlocked+=Enqueue;service.Changed+=OnChanged;panel.gameObject.SetActive(false);RefreshIndicator();
         }
         private void Start()=>Initialize();
-        private void OnDestroy(){if(service!=null){service.Unlocked-=Enqueue;service.Changed-=OnChanged;}}
+        private void OnDestroy(){FloodLevelProgression3D.MessageRequested-=ShowContentMessage;FloodLevelProgression3D.Changed-=ProgressionChanged;if(service!=null){service.Unlocked-=Enqueue;service.Changed-=OnChanged;}}
         private void OnChanged(string id)=>RefreshIndicator();
         private void RefreshIndicator(){if(menuIndicator!=null)menuIndicator.SetActive(service!=null&&service.HasAttention());}
         private void Enqueue(AchievementUnlock unlock)
@@ -60,9 +103,15 @@ namespace FloodFill.ThreeD.Achievements
                 if(Time.frameCount>shownFrame&&PointerPressed())DismissCurrent();
                 return;
             }
-            if(queue.Count==0||service==null||!service.Ready)return;
-            if(game==null)game=FindAnyObjectByType<FloodFillGameManager3D>();if(game!=null&&(game.State==FloodFillGameManager3D.GameState.Won||game.State==FloodFillGameManager3D.GameState.Lost)&&game.BoardManager.PowerUpBoardRoot.gameObject.activeInHierarchy)return;
-            showing=StartCoroutine(Display(queue.Dequeue()));
+            if(queue.Count==0&&contentNotices.Count==0)return;
+            if(game==null)game=FindAnyObjectByType<FloodFillGameManager3D>();
+            bool victoryVisible=victory!=null&&victory.gameObject.activeInHierarchy;
+            // The board remains active behind the popup. Wait for its reveal/intro, not for board deactivation.
+            if(game!=null&&(game.State==FloodFillGameManager3D.GameState.Won||game.State==FloodFillGameManager3D.GameState.Lost)&&game.BoardManager.PowerUpBoardRoot.gameObject.activeInHierarchy&&!victoryVisible)return;
+            if(victoryVisible&&victory.IsAnimating)return;
+            if(contentNotices.Count>0&&Time.unscaledTime>=contentNoticeAfter)
+            {var notice=contentNotices.Dequeue();showing=StartCoroutine(DisplayContent(notice.Value,notice.Key));return;}
+            if(queue.Count>0&&service!=null&&service.Ready)showing=StartCoroutine(Display(queue.Dequeue()));
         }
         private static bool PointerPressed()
         {
@@ -106,11 +155,12 @@ namespace FloodFill.ThreeD.Achievements
             }
             var unlock=currentUnlock;currentUnlock=null;showing=null;
             if(unlock.HasValue&&!currentIsPreview)service.Engine.MarkTierSeen(unlock.Value.definition,unlock.Value.tier);
-            currentIsPreview=false;
+            currentIsPreview=false;currentMessage=null;
             RefreshIndicator();
         }
         private IEnumerator Display(AchievementUnlock unlock,bool preview=false)
         {
+            currentMessage=null;icon.gameObject.SetActive(true);foreach(var star in stars)star.gameObject.SetActive(true);
             currentUnlock=unlock;currentIsPreview=preview;shownFrame=Time.frameCount;
             var d=unlock.definition;title.text=d.tiers.Count==1?"ACHIEVEMENT COMPLETED":"ACHIEVEMENT UNLOCKED";
             body.text=d.name+"  ·  TIER "+(d.tiers.IndexOf(unlock.tier)+1);icon.sprite=service.Icon(d);

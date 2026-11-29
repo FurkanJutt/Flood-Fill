@@ -6,9 +6,10 @@ namespace FloodFill.ThreeD
     public static class FloodItemShape3D
     {
         private static readonly Vector3Int[] Directions = {Vector3Int.left,Vector3Int.right,Vector3Int.up,Vector3Int.down,new Vector3Int(0,0,1),new Vector3Int(0,0,-1)};
+        public static string Identifier(int seed,int size)=>new[]{"Apple","Pear","Orange","Banana"}[size<6?2:(int)((uint)seed%4)];
         public static bool[,,] Generate(int width,int height,int depth,int seed,out VoxelShapeBounds bounds)
         {
-            var solid=new bool[width,height,depth];int kind=(int)((uint)seed%4);
+            var solid=new bool[width,height,depth];int kind=Mathf.Min(width,height,depth)<6?2:(int)((uint)seed%4); // Orange retains a connected silhouette at four voxels.
             for(int x=0;x<width;x++)for(int y=0;y<height;y++)for(int z=0;z<depth;z++)
             {
                 float px=(x-(width-1)*.5f)/(width*.47f), py=(y-(height-1)*.5f)/(height*.47f), pz=(z-(depth-1)*.5f)/(depth*.47f);

@@ -1,0 +1,215 @@
+Flood Fill 3D — Campaign implementation report
+Date: 29 November 2026
+
+1. Delivered system
+
+The existing FloodLevelProgression3D catalog is the sole authority for numbered access and Custom eligibility. Its 1,200 identities, mode/difficulty enum values, unique completion records, seeds, ratings and goal records are preserved. Full Grid, Random Shape and numbered Items each have Easy/Medium/Hard/Expert categories with 100 levels. Custom Item remains COMING SOON.
+
+Locked difficulty tabs remain selectable; every page remains browsable. Locked tiles retain the existing grey appearance and lock sprite, and their Buttons accept taps to explain the requirement. Main Menu Custom and locked Custom mode/difficulty options use a dim state plus the existing lock image. No graphics are generated. Selected Custom difficulty does not change when a locked option is tapped.
+
+2. Files created
+
+  Assets/FloodFill/Editor/FloodCampaignSetup3D.cs
+  Assets/FloodFill/Editor/Campaign/FloodCampaignVerification3D.cs
+  Assets/FloodFill/Editor/Campaign/FloodCampaignPlayerCompilation3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/FloodContentLockState3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/FloodFillMobileUI3D.Progression.cs
+
+  Documentation/Campaign/ImplementationReport.txt
+  Documentation/Campaign/VerificationResults.txt
+
+Associated Unity .meta files and the Editor/Campaign folder .meta are included. The test utilities live in Editor and are excluded from players.
+
+3. Files modified
+
+  Assets/FloodFill/Editor/FloodItemsComingSoonSetup3D.cs
+  Assets/FloodFill/Prefabs/UI/Achievements/AchievementNotification.prefab
+  Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+  Assets/FloodFill/Prefabs/UI/GameSetup.prefab
+  Assets/FloodFill/Prefabs/UI/MainMenu.prefab
+  Assets/FloodFill/Resources/FloodLevelRules.asset
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementEngine.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementModels.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementValidation.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/FloodAchievementDatabase.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/FloodAchievementService.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/UI/FloodAchievementCard.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/UI/FloodAchievementNotifications.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/UI/FloodAchievementScreen.cs
+  Assets/FloodFill/Scripts/ThreeD/Gameplay/FloodFillGameManager3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Generation/FloodItemShape3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Goals/FloodFillGameManager3D.Goals.cs
+  Assets/FloodFill/Scripts/ThreeD/Goals/FloodNumberedLevelPersistence3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Goals/FloodSecondaryGoalModels3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Progression/FloodLevelProgression3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Progression/FloodLevelRules3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Levels/FloodLevelButton3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Levels/FloodLevelSelection3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/FloodFillMobileUI3D.Development.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/FloodFillMobileUI3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/FloodFillMobileUIBindings3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Results/FloodVictoryPopup3D.cs
+  Tools/FloodAchievements.Tests/Program.cs
+
+4. Scenes and prefab integration
+
+Modified assets:
+  Assets/FloodFill/Resources/FloodLevelRules.asset
+  Assets/FloodFill/Prefabs/UI/MainMenu.prefab
+  Assets/FloodFill/Prefabs/UI/GameSetup.prefab
+  Assets/FloodFill/Prefabs/UI/LevelSelectionPanel.prefab
+  Assets/FloodFill/Prefabs/UI/Achievements/AchievementNotification.prefab
+  Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+
+FloodFill3DDemo.unity already references FloodFillCanvas; it inherits these changes. No scene rewrite was needed. The Canvas now references all eight size buttons. GameSetup contains an authored 4 button, ordered visually before 6, and Medium/Expert labels. Only the size row was resized/repositioned to accommodate eight choices. Existing Full Grid/Random Shape ordering is preserved. GameplayHUD, PowerUpBar and their designer placements were not changed.
+
+The existing notification host is now active in the Canvas, with only its notification card hidden while idle. This fixes a stale inactive-host override that prevented general messages from receiving events. Its existing overlay canvas, animation, sprites and placement are retained.
+
+Tools > Flood Fill > Campaign > Install Campaign UI is an idempotent repair/install command; the assets have already been installed. It does not rebuild the entire canvas. The previous numbered Items coming-soon utility now repairs the playable numbered Items screen.
+
+5. Final board schedule
+
+Levels        Easy   Medium   Hard   Expert
+1–15             4        6      8        8
+16–30            6        8     10       10
+31–45            8       10     12       12
+46–60           10       12     15       15
+61–75           12       15     18       18
+76–100          12       15     18       20
+
+These are cubic dimensions and apply identically to all three numbered modes. New definitions use this schedule; existing definitions use their original dimensions. Difficulty-based move budgets, scoring, star thresholds and secondary goal rules have not been changed.
+
+Supported sizes: 4, 6, 8, 10, 12, 15, 18, 20. Size 4 is appended to internal selection arrays so old saved size indices 0–6 keep their meanings. Its button is placed first visually. The old endless-campaign fallback retains its original seven-size sequence.
+
+Four-size Items deliberately uses the existing Orange silhouette for all seeds. Apple dimples/pear necks/banana curvature cannot be represented reliably at four voxels. The generated definition records Orange as the actual item identifier. Dimensions remain 4; the implementation does not silently generate a larger object. At sizes 6 and above the original item selection and generation remain unchanged. The visual recognizability of a four-voxel fruit is necessarily limited.
+
+6. Difficulty and sequential unlock rules
+
+Easy is available initially. In each mode independently:
+  25 unique Easy wins unlock Medium Level 1.
+  25 unique Medium wins unlock Hard Level 1.
+  25 unique Hard wins unlock Expert Level 1.
+
+Within an unlocked difficulty, completing n unlocks n+1. Previously completed levels remain replayable. Replays do not add unique completion counts. Power-up-assisted victories count normally. Custom outcomes do not contribute to numbered progression. Next Level stays in the same category; the final level routes to Levels rather than requesting level 101.
+
+Completion counts and next-level pointers are cached from the authoritative records. Unlock flags are permanent once earned, including if requirements are subsequently raised. There is no frame-by-frame catalog scan or progression file read.
+
+7. Custom unlocking and selection
+
+Main Menu Custom unlocks after 15 unique Medium wins in either Full Grid or Random Shape individually. Counts are never combined. Custom Full Grid and Custom Random Shape unlock separately. Items is not eligible by default and its Custom placeholder is preserved.
+
+Within an unlocked Custom mode, Easy and Medium are available. Hard/Expert follow that mode’s corresponding numbered difficulty unlocks. Mode changes retain that mode’s previously valid difficulty, otherwise choose the highest allowed difficulty no higher than the previous selection. First use selects Easy and an available mode. If only Random Shape is available, it is selected automatically.
+
+All eight custom sizes remain manually selectable; no numbered size schedule is applied to Custom. Four is available only on Easy unless the configuration explicitly enables it for another difficulty. Leaving Easy with four selected falls back to six. Invalid/locked options cannot become active selections or begin generation. Custom Play Again now restarts the configured game rather than entering the legacy endless campaign.
+
+8. Inspector configuration
+
+Select Assets/FloodFill/Resources/FloodLevelRules.asset.
+
+General:
+  configurationVersion: shipped as 2, for additive progression metadata.
+  levelsPerDifficulty: shipped as 100; configurable from 1 to 100 within the existing save identity capacity. Category UI, final-level navigation and achievement denominators follow it. Increasing beyond 100 would require an explicit save/catalog migration; this task retains the 1,200-level campaign.
+  levelsBeforeSizeIncrease: 15.
+  defaultUnlockedDifficulty: 0 (Easy). Higher values also grant lower difficulties.
+  restrictDifficulties / restrictCustomGames: enable the corresponding access gates.
+
+Difficulty entries are indices 0 Easy, 1 Medium (internal Normal), 2 Hard, 3 Expert (internal Perfect). Each exposes minimumSize, maximumSize, orderedSizes, levelsPerIncrement, prerequisiteDifficulty, requiredCompletions and allowCustomSizeFour. Zero levelsPerIncrement uses the general interval. The minimum/maximum filter the ordered supported sizes, which then advance by the interval and stop at the last entry.
+
+Custom:
+  customRequiredDifficulty: 1 (Medium).
+  customRequiredCompletions: 15.
+  independentCustomModes: true.
+  customDifficultyFollowsNumbered: true.
+  eligibleCustomModes: Full Grid=true, Random Shape=true, Items=false (indices 0,1,2). Keep Items false until the Custom Item feature is implemented; the configuration leaves room for its future eligibility rule.
+
+Default mode/difficulty tab selections, progress color and the original .7/.9 rating ratios remain available. Enum values have not been renamed. After changing configuration during Play Mode, call FloodLevelProgression3D.Reload() to refresh derived caches; normal player loads and scene navigation do not need manual calls.
+
+9. Notifications
+
+The existing FloodAchievementNotifications component now also presents gameplay messages, using the same card and nonblocking topmost canvas. General notices hide achievement icons/stars and never call achievement completion or reward APIs.
+
+Difficulty lock reasons take priority over the previous-level rule:
+  Clear the previous level to unlock this level.
+  Clear 25 levels in Easy/Medium/Hard mode to unlock this mode.
+
+Custom reasons use the configured counts, difficulty and selected mode, including the Main Menu requirement, mode-specific requirement and difficulty-specific requirement. Repeated locked taps reuse one card with a short repeat guard rather than creating overlapping objects.
+
+Earned difficulty, Custom access and individual Custom mode notices are queued once. They wait for the board victory sequence and active victory-popup animations to finish. Delivery is acknowledged when the notice is shown, persisted in the catalog, and does not repeat after reload. Clicking/tapping continues to dismiss an active notification as before. Existing achievement notifications and preview behavior remain supported.
+
+10. Save compatibility and development reset
+
+The PlayerPrefs catalog key remains FloodFill3D.LevelCatalog.v1, with additive configuration version, permanent unlock arrays, Custom access and shown-notice IDs. Existing records are retained. Existing categories containing completed levels are grandfathered as available; newly qualified unlocks are recalculated from unique saved records. No unrelated achievement or inventory data is cleared.
+
+Definition schema/generator/goal versions stay at 1. New definitions receive progressionVersion=2; older definitions default to 0 and remain valid. Existing files are loaded before generation and are never rewritten merely because the schedule changed. Restoring a definition also restores SelectedBoardSize from its actual saved dimensions, preventing replay from writing mismatched Continue metadata.
+
+An unfinished valid session can Continue and restart its exact configuration even if it would now be locked for a new game. Starting a different level/configuration still requires access validation. Invalid starts return before resetting the board, saving over the checkpoint, consuming inventory or changing the active identity.
+
+Unsupported/corrupt catalog JSON is retained in FloodFill3D.LevelCatalog.v1.UnreadableBackup before recovering with an empty catalog; this is not a recovery of its unknown records. Unreadable numbered definitions retain the existing explicit recovery/confirmation flow.
+
+Optional editor-only reset:
+  Tools > Flood Fill > Campaign > Reset Numbered Progress (With Backup)
+
+This requires Stop Play Mode and a confirmation dialog. It backs up the catalog, moves numbered definitions into a timestamped backup directory under persistentDataPath, clears definition caches and the numbered Continue checkpoint, and resets numbered unlocks. It preserves achievement data, power-up inventory and Custom Continue sessions. No production reset was executed for this task.
+
+If an old completion has no surviving board definition, its exact original puzzle cannot be reconstructed from stars alone. Its historical records remain, and a newly generated missing definition follows the new schedule, as requested for levels without persisted definitions. Missing geometry cannot be certified as the original board; this is a compatibility limitation rather than an automatic deletion or replacement of an existing definition file.
+
+11. Achievement compatibility
+
+Player-facing labels use Medium/Expert while serialized Normal=1 and Perfect=3 remain unchanged. Live records use actual board dimensions, including four. Historical metadata import reads actual saved dimensions instead of assuming the previous universal size schedule; absent metadata keeps the legacy inference and does not invent a four-size completion. Percentage denominators use the configured per-difficulty schedules and saved actual dimensions when known.
+
+Two existing achievements mean “every supported size”:
+  ff3d.072 Size Doesn't Matter.
+  ff3d.100 Experimental Mind (Custom).
+
+Their effective requirement is now eight distinct sizes, including four. The authored original target 7 and original names/descriptions/rewards remain unchanged; the engine and UI use the supported collection length for this metric. This is the intentional semantic update requested by the new size collection, not a new achievement. Already completed tiers and claimed reward receipts remain completed/preserved even without a four-size record. Other thresholds and rewards are unchanged.
+
+All original size-dependent achievements remain attainable: e.g. numbered size 20 now occurs in Expert levels 76–100, and manually selected Custom size 20 remains available. Unlocking content itself does not generate achievement completions.
+
+12. Validation and reproducibility
+
+Tests run in /tmp/FloodLevelVerify, an isolated copy using unique player profiles. No batch process opened the production Unity workspace and no production saves were reset. The actual scene and integrated prefab references were used.
+
+Passed checks:
+  - 2,593 isolated Unity checks: all 1,200 fresh access decisions; 168 boundary schedule combinations (14 boundaries × four difficulties × three modes); per-mode 24/25 and 14/15 gates; replay deduplication; mixed-count rejection; permanent unlock persistence; configuration overrides; legacy catalog stars/goal preservation.
+  - Actual authored scene navigation: every mode, difficulty and page; locked button callbacks and dynamic notification priority; one notification host after repeated taps; eight size references; preserved selection on a locked Custom option; valid fallback on mode/difficulty changes; Custom Item placeholder.
+  - Actual generated 4×4 Full Grid, Random Shape and Items boards: validated witnesses and budgets, goals initialized, real moves/scoring, Undo where the solution has multiple moves, runtime solver victories, actual size-four achievement records. Custom Easy four-board failure and Play Again were also exercised.
+  - Save protection: invalid starts during an active game left its checkpoint bytes, active identity and inventory unchanged.
+  - Legacy replay/Continue: an original six-size immutable definition stayed byte-for-byte identical under the new four-size schedule, with correct selected-size/session metadata. A valid unfinished Custom Expert session remained resumable/restartable when new access gates would prevent starting a new one.
+  - Real Items Easy level 25: runtime solver victory unlocked Medium; its general notice waited until victory animations finished, hid achievement stars/icons, and remained acknowledged after progression reload.
+  - 251 pure achievement assertions, covering 112 definitions and 242 tiers, the expanded size matrix, seven-versus-eight collection completion, and preservation of completed tiers/claim receipts.
+  - Four existing production board definition files, sized 6, 8, 10 and 12, were copied into a unique isolated profile and accepted by the real hash/graph/witness/goal loader without changing original bytes or restored dimensions.
+  - Production Android and iOS script compilation without UNITY_EDITOR: 70 assemblies for each target. These are script builds, not installed device builds.
+  - Rendered previews of Main Menu Custom lock/message, locked Medium levels, and the eight-size Custom setup were visually inspected.
+  - The prefab installer was run twice and checked for identical size-row positions; it does not accumulate layout drift or duplicate the new control.
+  - Production JSON fingerprints remained unchanged in the final isolated runs (32 files, including session, achievements, inventory and numbered definitions).
+
+Reproduce the Unity integration test in an isolated project copy only:
+  Unity -batchmode -nographics -projectPath /tmp/FloodLevelVerify -executeMethod FloodFill.EditorTools.FloodCampaignVerification3D.BeginBatch -logFile /tmp/FloodCampaignFinalPlay.log
+
+Omit -nographics to produce the temporary rendered UI previews. The harness exits with status 0 on success and writes /tmp/FloodCampaignVerification.txt. It creates a unique test profile and refuses to run outside an isolated /tmp batch project.
+
+Compile the players in that isolated copy:
+  Unity -batchmode -nographics -projectPath /tmp/FloodLevelVerify -executeMethod FloodFill.EditorTools.FloodCampaignPlayerCompilation3D.Run -quit -logFile /tmp/FloodCampaignFinalPlayerCompile.log
+
+The compilation helper optionally accepts /tmp/FloodCampaignExistingSources.json with a paths array of existing definition files. It copies them into its isolated profile and validates them; it never edits those source files. Without the manifest, it only runs compilation.
+
+Pure achievement suite, from the repository root:
+  dotnet run --project Tools/FloodAchievements.Tests/FloodAchievements.Tests.csproj --artifacts-path /tmp/FloodCampaignDotnetArtifacts
+
+The isolated cached Unity project logged a UnityEditor.Search.SearchDatabase startup index exception. It did not prevent the harness checks or player compilation from completing. No production search database was rebuilt.
+
+13. Limitations and implementation decisions
+
+No Android/iOS device was used. Touch latency, physical pinch/orbit controls, platform storage behavior, IL2CPP/AOT linking, installed builds, audio perception, memory and frame-rate performance on hardware still need device QA. Mobile script compilation is not a substitute for those checks.
+
+The boundary matrix tests rule results at every requested boundary; it does not generate and play every one of the 1,200 boards. The smaller-board gameplay checks use real generated representative seeds. No claim is made that the bounded auto solver proves optimality for every board.
+
+At size four, Items uses Orange; finer fruit features are a stated limitation. Custom Item remains unfinished and was not implemented. No new mechanics, particles, sprites, currencies, rewards, Firebase, monetization or packages were introduced.
+
+The shipped campaign remains 100 levels per category, 1,200 total. The Inspector can configure a shorter category within the existing 100-identity reservation. Expanding that reservation beyond 100 is deliberately not allowed without a separate migration. Achievement definitions authored for the full campaign have not been reduced for optional shorter development configurations.
+
+Previously completed categories are grandfathered on migration. Existing valid unfinished sessions are trusted for Continue/restart, not as authorization to start unrelated locked content. Historical completion records without surviving geometry cannot certify their original board; surviving definitions are immutable and retain their original sizes.
+
+The only achievement meaning changed is the requested expansion from seven to eight supported sizes for the two every-size achievements. Existing awards and claim states remain intact. Custom Play Again was corrected to keep the configured Custom game, and the inactive notification host/timing issue was repaired as necessary for the requested progression notices.
+
+The optional destructive reset command was implemented with confirmation and backup but was not run against production data.

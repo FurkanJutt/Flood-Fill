@@ -52,6 +52,7 @@ namespace FloodFill.ThreeD
         private void OnEnable()
         {
             CloseRestartPrompt();
+            FloodLevelProgression3D.Changed+=ProgressionChanged;
             if (tiles == null) return;
             foreach (Button b in GetComponentsInChildren<Button>(true)) FloodAudioManager.Instance?.BindControl(b, b.name);
             Select(Mode, Difficulty);
@@ -64,19 +65,21 @@ namespace FloodFill.ThreeD
         {
             Mode = Mathf.Clamp(mode,0,2); Difficulty = Mathf.Clamp(difficulty,0,3);
             int saved = pages[Mode * 4 + Difficulty];
-            Page = saved >= 0 ? saved : (FloodLevelProgression3D.Next(Mode,Difficulty)-1)/30;
+            Page = Mathf.Clamp(saved >= 0 ? saved : (FloodLevelProgression3D.Next(Mode,Difficulty)-1)/30,0,FloodLevelProgression3D.ConfiguredPageCount-1);
             Refresh();
         }
         public void SetPage(int page)
         {
-            if(Mode==2)return;
-            Page = Mathf.Clamp(page,0,3); pages[Mode*4+Difficulty] = Page; Refresh();
+
+            Page = Mathf.Clamp(page,0,FloodLevelProgression3D.ConfiguredPageCount-1); pages[Mode*4+Difficulty] = Page; Refresh();
             FloodTouchInput3D.ShowFeedback(grid);
         }
         public void StartLevel(int level)
         {
-            if(Mode==2)return;
-            if (pendingLevel != 0 || !FloodLevelProgression3D.Unlocked(Mode,Difficulty,level)) return;
+
+            if(pendingLevel!=0)return;
+            var denied=FloodLevelProgression3D.LevelLockMessage(Mode,Difficulty,level);
+            if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
             if (owner.WouldRestartSavedLevel(Mode,Difficulty,level))
             {
                 if (restartPrompt == null) { Debug.LogError("Install the level restart confirmation UI before restarting a saved level.", this); return; }
@@ -107,11 +110,12 @@ namespace FloodFill.ThreeD
             if (wasOpen) FloodAudioSignals.Popup(false);
             EventSystem.current?.SetSelectedGameObject(null);
         }
-        private void OnDisable() => CloseRestartPrompt();
+        private void OnDisable(){FloodLevelProgression3D.Changed-=ProgressionChanged;CloseRestartPrompt();}
+        private void ProgressionChanged(){if(tiles!=null)Refresh();}
         public void Refresh()
         {
             for (int i=0;i<3;i++) modeBackgrounds[i].sprite = i==Mode ? tabSelected : tabNormal;
-            bool unavailable=Mode==2;
+            bool unavailable=false; // Numbered Items participates in the complete campaign.
             if(itemsComingSoon!=null)itemsComingSoon.SetActive(unavailable);
             if(itemsLevelContent!=null)for(int i=0;i<itemsLevelContent.Length;i++)
                 if(itemsLevelContent[i]!=null)itemsLevelContent[i].SetActive(!unavailable&&(authoredContentActive==null||authoredContentActive[i]));
@@ -120,15 +124,16 @@ namespace FloodFill.ThreeD
             {
                 difficultyBackgrounds[i].sprite = i==Difficulty ? tabSelected : tabNormal;
                 bool activePage = i == Page;
+                dots[i].gameObject.SetActive(i<FloodLevelProgression3D.ConfiguredPageCount);
                 dotImages[i].sprite = activePage ? dotSelected : dotNormal;
                 dotImages[i].rectTransform.sizeDelta = Vector2.one * (activePage ? 44.0521f : 22f);
             }
             int count = FloodLevelProgression3D.Completed(Mode,Difficulty);
-            completed.text = count + " / 100 COMPLETED"; percentage.text = count + "%";
+            completed.text=count+" / "+FloodLevelProgression3D.LevelCount+" COMPLETED";percentage.text=Mathf.RoundToInt(count*100f/FloodLevelProgression3D.LevelCount)+"%";
             fill.DOKill(); fill.color = rules != null ? rules.progressColor : Color.cyan;
-            fill.DOFillAmount(count/100f,.3f).SetUpdate(true);
-            previous.interactable = Page>0; next.interactable = Page<3;
-            for (int i=0;i<30;i++) { int level=Page*30+i+1; tiles[i].gameObject.SetActive(level<=100); if(level<=100) tiles[i].Bind(this,level); }
+            fill.DOFillAmount(count/(float)FloodLevelProgression3D.LevelCount,.3f).SetUpdate(true);
+            previous.interactable = Page>0; next.interactable = Page<FloodLevelProgression3D.ConfiguredPageCount-1;
+            for (int i=0;i<30;i++) { int level=Page*30+i+1; tiles[i].gameObject.SetActive(level<=FloodLevelProgression3D.LevelCount); if(level<=FloodLevelProgression3D.LevelCount) tiles[i].Bind(this,level); }
         }
         private void OnDestroy() { fill.DOKill(); grid.DOKill(); }
     }

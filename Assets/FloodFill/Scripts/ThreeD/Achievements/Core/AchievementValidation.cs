@@ -31,7 +31,7 @@ namespace FloodFill.ThreeD.Achievements
                     if(f==null){issues.Add("ERROR: "+at+"missing filters.");continue;}
                     if(d.calculation==AchievementCalculation.Percentage&&(f.custom==1||f.minimumOccupied>0))issues.Add("ERROR: "+at+"percentage denominator is unavailable for custom/occupied-cube filters.");
                     if(f.mode< -1||f.mode>2||f.difficulty< -1||f.difficulty>3||f.custom< -1||f.custom>1||f.powerKind< -2||f.powerKind>3||f.finalColor< -1||f.finalColor>5)issues.Add("ERROR: "+at+"unsupported mode, difficulty, power, color or game kind.");
-                    if(f.size!=0&&Array.IndexOf(new[]{6,8,10,12,15,18,20},f.size)<0)issues.Add("ERROR: "+at+"unsupported player board size.");
+                    if(f.size!=0&&Array.IndexOf(catalog.supportedSizes,f.size)<0)issues.Add("ERROR: "+at+"unsupported player board size.");
                     if(f.maxMoveRatio<0||f.maxMoveRatio>1||f.minimumCapturePercent<0||f.minimumCapturePercent>100||f.maxSeconds<0||f.stars<0||f.stars>3||f.goals<0||f.goals>3||f.minimumDirect<0||f.minimumMerged<0||f.minimumConnected<0||f.minPowerUses<0||f.maxTargetColors<0||f.maxTargetColors>6)issues.Add("ERROR: "+at+"invalid gameplay filter bounds.");
                     if((d.metric==AchievementMetric.WinCount||d.metric==AchievementMetric.ColorMinimum||d.metric==AchievementMetric.ColorMaximum)&&d.aggregation!=AchievementAggregation.Count&&d.aggregation!=AchievementAggregation.UniqueLevels)issues.Add("ERROR: "+at+"this condition supports all wins or unique-level counting only.");
                     bool scoped=f.mode>=0||f.difficulty>=0||f.custom>=0||f.size>0||f.minimumOccupied>0||!f.allowPowerUps||!f.allowReplays;
@@ -42,7 +42,7 @@ namespace FloodFill.ThreeD.Achievements
                     if(d.metric<=AchievementMetric.FullGoalCategory&&f.custom==1||d.metric==AchievementMetric.ModeMinimum&&f.mode>=0)issues.Add("ERROR: "+at+"unsupported scope for this numbered-catalog condition.");
                     if((d.metric==AchievementMetric.FirstStarSequence||d.metric==AchievementMetric.FullGoalCategory)&&(f.size>0||f.minimumOccupied>0))issues.Add("ERROR: "+at+"whole-category conditions support mode and difficulty scope only.");
                     int cap=catalog.levelsPerCategory*(f.mode<0?catalog.modes:1)*(f.difficulty<0?catalog.difficulties:1);
-                    if(d.metric==AchievementMetric.CatalogLevels&&t.target>cap||d.metric==AchievementMetric.ColorCollection&&t.target>6||d.metric==AchievementMetric.SizeCollection&&t.target>7||d.metric==AchievementMetric.FirstStarSequence&&t.target>catalog.levelsPerCategory)issues.Add("ERROR: "+at+"threshold exceeds the applicable content capacity.");
+                    if(d.metric==AchievementMetric.CatalogLevels&&t.target>cap||d.metric==AchievementMetric.ColorCollection&&t.target>6||d.metric==AchievementMetric.SizeCollection&&t.target>catalog.supportedSizes.Length||d.metric==AchievementMetric.FirstStarSequence&&t.target>catalog.levelsPerCategory)issues.Add("ERROR: "+at+"threshold exceeds the applicable content capacity.");
                     if(!f.allowPowerUps&&(f.minPowerUses>0||f.powerKinds>0||f.powerFinish))issues.Add("ERROR: "+at+"power use contradicts the unassisted filter.");
                     var rewardIds=new HashSet<string>();
                     if(t.rewards!=null)foreach(var r in t.rewards)if(r==null||!ValidId(r.id)||!rewardIds.Add(r.id)||r.enabled&&!r.Valid)issues.Add("ERROR: "+at+"invalid reward quantity/identifier/type or duplicate entry ID.");

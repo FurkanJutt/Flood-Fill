@@ -68,11 +68,11 @@ namespace FloodFill.ThreeD.Achievements
                 if(File.Exists(path))try
                 {
                     var meta=JsonUtility.FromJson<HistoricalDefinition>(File.ReadAllText(path));
-                    if(meta!=null&&meta.version==1&&meta.generatorVersion==1&&meta.goalGeneratorVersion==1&&meta.id==m+"_"+d+"_"+l&&meta.mode==m&&meta.difficulty==d&&meta.level==l&&meta.moveBudget>0&&meta.moveBudget<=1000000&&meta.snapshot!=null&&meta.snapshot.width==record.size&&meta.snapshot.height==record.size&&meta.snapshot.depth==record.size&&meta.goals!=null&&meta.goals.Length<=3)
+                    if(meta!=null&&meta.version==1&&meta.generatorVersion==1&&meta.goalGeneratorVersion==1&&meta.id==m+"_"+d+"_"+l&&meta.mode==m&&meta.difficulty==d&&meta.level==l&&meta.moveBudget>0&&meta.moveBudget<=1000000&&meta.snapshot!=null&&Array.IndexOf(FloodLevelRules3D.SupportedSizes,meta.snapshot.width)>=0&&meta.snapshot.height==meta.snapshot.width&&meta.snapshot.depth==meta.snapshot.width&&meta.goals!=null&&meta.goals.Length<=3)
                     {
-                        var payload=Convert.FromBase64String(meta.snapshot.voxels);if(payload.Length>0&&payload.Length%4==0&&payload.Length/4<=record.size*record.size*record.size)
+                        var payload=Convert.FromBase64String(meta.snapshot.voxels);if(payload.Length>0&&payload.Length%4==0&&payload.Length/4<=meta.snapshot.width*meta.snapshot.width*meta.snapshot.width)
                         {
-                            record.budget=meta.moveBudget;record.occupied=payload.Length/4;record.goalsKnown=true;
+                            record.size=meta.snapshot.width;record.budget=meta.moveBudget;record.occupied=payload.Length/4;record.goalsKnown=true;
                             foreach(var goal in meta.goals)if(goal!=null&&!string.IsNullOrEmpty(goal.id)&&!record.assignedGoals.Contains(goal.id))record.assignedGoals.Add(goal.id);else record.goalsKnown=false;
                         }
                     }

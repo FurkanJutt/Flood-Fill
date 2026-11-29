@@ -11,13 +11,14 @@ namespace FloodFill.EditorTools
     public static class FloodItemsComingSoonSetup3D
     {
         public const string Path="Assets/FloodFill/Prefabs/UI/LevelSelectionPanel.prefab";
-        [MenuItem("Tools/Flood Fill/UI/Install Items Coming Soon")]
+        [MenuItem("Tools/Flood Fill/UI/Repair Numbered Items UI")]
         public static void Install()
         {
             var root=PrefabUtility.LoadPrefabContents(Path);
             try
             {
                 var view=root.GetComponent<FloodLevelSelection3D>();
+                // Numbered Items is part of campaign progression; only Custom Item remains coming soon.
                 if(view.itemsComingSoon==null)
                 {
                     var go=new GameObject("ItemsComingSoon",typeof(RectTransform),typeof(TextMeshProUGUI));go.layer=5;go.transform.SetParent(view.grid.parent,false);
@@ -47,11 +48,11 @@ namespace FloodFill.EditorTools
                 var ui=UnityEngine.Object.FindAnyObjectByType<FloodFillMobileUI3D>();if(ui==null||!ui.IsBuilt)return;
                 ui.ExecuteAuthoredAction(FloodFillUIAction.Levels,0);
                 var view=ui.GetComponentInChildren<FloodLevelSelection3D>(true);view.Select(2,0);
-                if(!view.itemsComingSoon.activeInHierarchy||view.itemsComingSoon.GetComponent<TMP_Text>().text!="COMING SOON"||view.itemsLevelContent.Any(go=>go.activeSelf))throw new Exception("Items content was not replaced by the coming-soon message.");
-                var game=UnityEngine.Object.FindAnyObjectByType<FloodFillGameManager3D>();var state=game.State;view.StartLevel(1);if(game.State!=state||game.IsLoading)throw new Exception("Items still starts levels.");
+                if(view.itemsComingSoon.activeSelf||!view.grid.gameObject.activeInHierarchy)throw new Exception("Numbered Items campaign content is unavailable.");
+                var game=UnityEngine.Object.FindAnyObjectByType<FloodFillGameManager3D>();view.StartLevel(1);if(game.NumberedMode!=2||game.NumberedLevel!=1)throw new Exception("Numbered Items did not start level one.");
                 view.Select(0,0);if(view.itemsComingSoon.activeSelf||!view.grid.gameObject.activeInHierarchy)throw new Exception("Full Grid content did not restore.");
                 view.Select(1,0);if(view.itemsComingSoon.activeSelf||!view.grid.gameObject.activeInHierarchy)throw new Exception("Random Shape content did not restore.");
-                File.WriteAllText("/tmp/FloodItemsComingSoonVerification.txt","PASS: Items shows COMING SOON, hides level content, blocks level launch and restores both other modes.");EditorApplication.update-=Tick;EditorApplication.Exit(0);
+                File.WriteAllText("/tmp/FloodItemsComingSoonVerification.txt","PASS: Numbered Items campaign shows its level grid and starts its first Easy level; both other modes remain browsable.");EditorApplication.update-=Tick;EditorApplication.Exit(0);
             }
             catch(Exception e){Debug.LogException(e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
         }

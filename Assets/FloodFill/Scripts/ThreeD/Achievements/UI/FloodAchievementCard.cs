@@ -35,9 +35,9 @@ namespace FloodFill.ThreeD.Achievements
             requirement.text=active.description;tierText.text=done?"COMPLETED":"TIER "+(d.tiers.IndexOf(active)+1)+" OF "+d.tiers.Count;
             tierText.color=done?new Color(.2f,1,.65f):new Color(.65f,.8f,1);
             double value=p.hasValue?p.value:0;bool minimum=d.metric==AchievementMetric.FastestSeconds;
-            progressText.text=done?"COMPLETE":minimum?(p.hasValue?value.ToString("0.#")+"s / "+active.target.ToString("0.#")+"s":"BEST — / "+active.target+"s"):Math.Min(value,active.target).ToString("0.##")+" / "+active.target.ToString("0.##");
+            progressText.text=done?"COMPLETE":minimum?(p.hasValue?value.ToString("0.#")+"s / "+engine.Target(d,active).ToString("0.#")+"s":"BEST — / "+engine.Target(d,active)+"s"):Math.Min(value,engine.Target(d,active)).ToString("0.##")+" / "+engine.Target(d,active).ToString("0.##");
             if(!done&&d.calculation==AchievementCalculation.Percentage)progressText.text+="%";
-            progressFill.fillAmount=done?1:minimum?(p.hasValue?(float)Math.Min(1,active.target/Math.Max(.001,value)):0):(float)Math.Min(1,value/active.target);
+            progressFill.fillAmount=done?1:minimum?(p.hasValue?(float)Math.Min(1,engine.Target(d,active)/Math.Max(.001,value)):0):(float)Math.Min(1,value/engine.Target(d,active));
         }
         public static bool IsHidden(AchievementDefinition d,AchievementEngine engine,FloodAchievementSettings settings)
         {if(!d.hidden)return false;foreach(var t in d.tiers)if(engine.Progress(d,t).completed)return false;return true;}

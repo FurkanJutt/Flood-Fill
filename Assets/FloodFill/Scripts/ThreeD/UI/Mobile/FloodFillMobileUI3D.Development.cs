@@ -132,9 +132,10 @@ namespace FloodFill.ThreeD
         public void NextDevelopmentLevel()
         {
             StopDevelopmentSolver();
-            if (manager.NumberedLevel <= 0 || manager.NumberedLevel >= 100 || !FloodLevelProgression3D.Get(manager.NumberedMode, (int)manager.SelectedDifficulty, manager.NumberedLevel).completed)
-            { developmentMessage = "Complete the current numbered level first. Level 100 has no next level."; RefreshDevelopmentStatus(); return; }
-            started = true; manager.StartNumberedLevel(manager.NumberedMode, (int)manager.SelectedDifficulty, manager.NumberedLevel + 1); Show(loading);
+            if (manager.NumberedLevel <= 0 || manager.NumberedLevel >= FloodLevelProgression3D.LevelCount || !FloodLevelProgression3D.Get(manager.NumberedMode, (int)manager.SelectedDifficulty, manager.NumberedLevel).completed)
+            { developmentMessage = "Complete the current numbered level first. The final level has no next level."; RefreshDevelopmentStatus(); return; }
+            if(!manager.StartNumberedLevel(manager.NumberedMode,(int)manager.SelectedDifficulty,manager.NumberedLevel+1))return;
+            started=true;Show(loading);
         }
         private void RefreshDevelopmentStatus()
         {

@@ -11,7 +11,14 @@ namespace FloodFill.ThreeD.Achievements
         public List<FloodAchievementDefinition> definitions=new List<FloodAchievementDefinition>();
         public AchievementCatalogData Load()
         {
-            var result=new AchievementCatalogData{version=catalogVersion,levelsPerCategory=FloodLevelProgression3D.LevelsPerCategory};
+            var result=new AchievementCatalogData{version=catalogVersion,levelsPerCategory=FloodLevelProgression3D.LevelCount};
+            var rules=FloodLevelProgression3D.Rules;
+            result.supportedSizes=(int[])FloodLevelRules3D.SupportedSizes.Clone();
+            for(int i=0;i<4;i++)
+            {
+                var schedule=new int[100];for(int l=1;l<=100;l++)schedule[l-1]=rules.BoardSize(i,l);
+                result.sizeSchedules[i]=new AchievementSizeSchedule(schedule){interval=1};
+            }
             foreach(var asset in definitions)if(asset!=null)result.achievements.Add(asset.definition);
             result.achievements.Sort((a,b)=>a.order.CompareTo(b.order));return result;
         }

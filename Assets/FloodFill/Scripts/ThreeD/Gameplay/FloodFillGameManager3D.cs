@@ -30,9 +30,16 @@ namespace FloodFill.ThreeD
 
         private static readonly int[] BoardSizeOptions =
         {
-            6, 8, 10, 12, 15, 18, 20
+            6, 8, 10, 12, 15, 18, 20, 4 // Append to preserve saved custom selection indices.
         };
         private const int CampaignLevelsPerSize = 5;
+        private const int LegacyCampaignSizeCount = 7;
+        private bool authorizedSessionRestart;
+        private int authorizedLevel,authorizedMode,authorizedDifficulty,authorizedSize;
+        private VoxelBoardManager3D.VoxelVolumeMode authorizedBoardMode;
+        private void AuthorizeSessionRestart()
+        {authorizedSessionRestart=true;authorizedLevel=NumberedLevel;authorizedMode=NumberedMode;authorizedDifficulty=(int)difficulty;authorizedSize=SelectedBoardSize;authorizedBoardMode=SelectedBoardMode;}
+        private bool IsAuthorizedRestart=>authorizedSessionRestart&&authorizedLevel==NumberedLevel&&authorizedMode==NumberedMode&&authorizedDifficulty==(int)difficulty&&authorizedSize==SelectedBoardSize&&authorizedBoardMode==SelectedBoardMode;
         private const string CampaignLevelKey = "FloodFill3D.CampaignLevel";
         private const string CampaignRandomSizeLevelKey = "FloodFill3D.CampaignRandomSizeLevel";
         private const string CampaignRandomSizeIndexKey = "FloodFill3D.CampaignRandomSizeIndex";
@@ -171,23 +178,38 @@ namespace FloodFill.ThreeD
         public int NumberedMode { get; private set; }
         public bool StartNumberedLevel(int mode, int difficultyIndex, int level)
         {
-            if (mode < 0 || mode > 2 || difficultyIndex < 0 || difficultyIndex > 3 || !FloodLevelProgression3D.Unlocked(mode, difficultyIndex, level)) return false;
+            var denied=FloodLevelProgression3D.LevelLockMessage(mode,difficultyIndex,level);
+            if(denied!=null){FloodLevelProgression3D.Notify(denied);return false;}
+            authorizedSessionRestart=true;
             NumberedLevel = level; NumberedMode = mode;
-            StartGame(mode == 0 ? 1 : mode == 1 ? 0 : 2, Mathf.Min(6, (level - 1) / 15), difficultyIndex, false);
+            StartGame(mode == 0 ? 1 : mode == 1 ? 0 : 2, System.Array.IndexOf(BoardSizeOptions,FloodLevelProgression3D.Rules.BoardSize(difficultyIndex,level)), difficultyIndex, false);
             return true;
         }
 
-        public void StartConfiguredGame(int modeIndex, int sizeIndex, int difficultyIndex)
+        public bool StartConfiguredGame(int modeIndex, int sizeIndex, int difficultyIndex)
         {
+            string denied=sizeIndex<0||sizeIndex>=BoardSizeOptions.Length?"Unsupported board size.":FloodLevelProgression3D.CustomLockMessage(modeIndex==0?1:modeIndex==1?0:modeIndex,difficultyIndex,BoardSizeOptions[sizeIndex]);
+            if(modeIndex<0||modeIndex>2)denied="Unsupported custom game configuration.";
+            if(denied!=null){FloodLevelProgression3D.Notify(denied);return false;}
+            authorizedSessionRestart=true;
             NumberedLevel = 0;
             StartGame(modeIndex, sizeIndex, difficultyIndex, false);
+            return true;
         }
 
         public void StartCampaignGame(int difficultyIndex)
         {
+            if(difficultyIndex<0||difficultyIndex>3){FloodLevelProgression3D.Notify("Unsupported difficulty.");return;}
+            if(!isCampaignGame||!IsAuthorizedRestart)
+            {
+                int nextCampaignLevel=Mathf.Max(1,PlayerPrefs.GetInt(CampaignLevelKey,CampaignLevel));
+                var denied=FloodLevelProgression3D.CustomLockMessage(nextCampaignLevel%CampaignLevelsPerSize==0?1:0,difficultyIndex,6);
+                if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
+            }
             NumberedLevel = 0;
+            authorizedSessionRestart=true;
             CampaignLevel = Mathf.Max(1, PlayerPrefs.GetInt(CampaignLevelKey, CampaignLevel));
-            int maxStructuredLevel = BoardSizeOptions.Length * CampaignLevelsPerSize;
+            int maxStructuredLevel = LegacyCampaignSizeCount * CampaignLevelsPerSize;
             int sizeIndex = CampaignLevel <= maxStructuredLevel
                 ? (CampaignLevel - 1) / CampaignLevelsPerSize
                 : GetRandomCampaignSizeIndex();
@@ -195,8 +217,18 @@ namespace FloodFill.ThreeD
             StartGame(modeIndex, sizeIndex, difficultyIndex, true);
         }
 
+        private string RestartLockMessage()
+        {
+            if(NumberedLevel>0)return IsAuthorizedRestart?null:FloodLevelProgression3D.LevelLockMessage(NumberedMode,(int)difficulty,NumberedLevel);
+            var requestedMode=boardModeDropdown!=null&&boardModeDropdown.value>=0&&boardModeDropdown.value<BoardModeOptions.Length?BoardModeOptions[boardModeDropdown.value]:SelectedBoardMode;
+            int requestedSize=boardSizeDropdown!=null&&boardSizeDropdown.value>=0&&boardSizeDropdown.value<BoardSizeOptions.Length?BoardSizeOptions[boardSizeDropdown.value]:SelectedBoardSize;
+            if(IsAuthorizedRestart&&requestedMode==SelectedBoardMode&&requestedSize==SelectedBoardSize)return null;
+            return FloodLevelProgression3D.CustomLockMessage(requestedMode==VoxelBoardManager3D.VoxelVolumeMode.HollowCube?0:requestedMode==VoxelBoardManager3D.VoxelVolumeMode.Procedural?1:2,(int)difficulty,requestedSize);
+        }
+
         public void RestartCurrentGame()
         {
+            string denied=RestartLockMessage();if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
             achievementRestartRequested=true;
             FloodAudioSignals.Restart();
             RestartGame();
@@ -217,6 +249,7 @@ namespace FloodFill.ThreeD
             if (boardModeDropdown != null) boardModeDropdown.SetValueWithoutNotify(modeIndex);
             if (boardSizeDropdown != null) boardSizeDropdown.SetValueWithoutNotify(sizeIndex);
             if (difficultyDropdown != null) difficultyDropdown.SetValueWithoutNotify(difficultyIndex);
+            AuthorizeSessionRestart();
             RestartGame();
         }
 
@@ -224,9 +257,9 @@ namespace FloodFill.ThreeD
         {
             int savedLevel = PlayerPrefs.GetInt(CampaignRandomSizeLevelKey, -1);
             int savedIndex = PlayerPrefs.GetInt(CampaignRandomSizeIndexKey, -1);
-            if (savedLevel != CampaignLevel || savedIndex < 0 || savedIndex >= BoardSizeOptions.Length)
+            if (savedLevel != CampaignLevel || savedIndex < 0 || savedIndex >= LegacyCampaignSizeCount)
             {
-                savedIndex = Random.Range(0, BoardSizeOptions.Length);
+                savedIndex = Random.Range(0, LegacyCampaignSizeCount);
                 PlayerPrefs.SetInt(CampaignRandomSizeLevelKey, CampaignLevel);
                 PlayerPrefs.SetInt(CampaignRandomSizeIndexKey, savedIndex);
                 PlayerPrefs.Save();
@@ -382,6 +415,8 @@ namespace FloodFill.ThreeD
 
         public void RestartGame()
         {
+            string denied=RestartLockMessage();
+            if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
             CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
@@ -587,9 +622,9 @@ namespace FloodFill.ThreeD
             difficultyDropdown.AddOptions(new List<string>
             {
                 "Easy",
-                "Normal",
+                "Medium",
                 "Hard",
-                "Perfect"
+                "Expert"
             });
             difficultyDropdown.SetValueWithoutNotify((int)difficulty);
             difficultyDropdown.RefreshShownValue();
@@ -1192,7 +1227,7 @@ namespace FloodFill.ThreeD
             solverGenerationId++;
             if (audioPaused) FloodAudioSignals.Pause(false);
             audioPaused = false; LoadingError = null;
-            gameSessionActive = true; HasSavedSession = true; availableSession = saved;
+            gameSessionActive = true; HasSavedSession = true; availableSession = saved; AuthorizeSessionRestart();
             elapsedTimerActive = false; ElapsedSeconds = saved.elapsedSeconds;
             RestorePowerUpAttempt(saved.powerUpAttempt);
             MoveCount = Mathf.Max(0, saved.moveCount);

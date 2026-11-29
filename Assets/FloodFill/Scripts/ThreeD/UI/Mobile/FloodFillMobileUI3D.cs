@@ -31,7 +31,7 @@ namespace FloodFill.ThreeD
         [SerializeField] private List<Button> colorButtons = new List<Button>();
         private readonly List<RectTransform> menuButtonRects = new List<RectTransform>();
         private readonly List<float> menuButtonPreferredWidths = new List<float>();
-        private readonly int[] sizes = { 6, 8, 10, 12, 15, 18, 20 };
+        private readonly int[] sizes = { 6, 8, 10, 12, 15, 18, 20, 4 };
         [SerializeField] private FloodFillGameManager3D manager;
         [SerializeField] private Transform canvasRoot;
         [SerializeField] private VoxelCell3D menuVoxelPrefab;
@@ -101,6 +101,8 @@ namespace FloodFill.ThreeD
             manager.UIChanged += Refresh;
             manager.ManagerReady += RefreshContinue;
             LoadSetupSelections();
+            FloodLevelProgression3D.Changed+=RefreshProgressionUI;
+            RefreshProgressionUI();
             Show(menu);
             Refresh();
         }
@@ -152,7 +154,7 @@ namespace FloodFill.ThreeD
             continueButton = AddButton(menuButtons.transform, "CONTINUE", Vector2.zero, new Vector2(700, 82), Panel, Continue, 30).gameObject;
             RegisterMenuButton(continueButton.GetComponent<Button>());
             continueButton.SetActive(false);
-            RegisterMenuButton(AddButton(menuButtons.transform, "CUSTOM", Vector2.zero, new Vector2(700, 82), Panel, () => Show(setup), 30));
+            RegisterMenuButton(AddButton(menuButtons.transform, "CUSTOM", Vector2.zero, new Vector2(700, 82), Panel, OpenCustomSetup, 30));
             RegisterMenuButton(AddButton(menuButtons.transform, "HOW TO PLAY", Vector2.zero, new Vector2(700, 82), Panel, () => Show(howTo), 30));
             RegisterMenuButton(AddButton(menuButtons.transform, "SETTINGS", Vector2.zero, new Vector2(700, 82), Panel, OpenSettings, 30));
             if (Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer)
@@ -166,14 +168,14 @@ namespace FloodFill.ThreeD
             var randomModeRect=(RectTransform)modeButtons[0].transform;var fullGridRect=(RectTransform)modeButtons[1].transform;
             Vector2 randomModePosition=randomModeRect.anchoredPosition;randomModeRect.anchoredPosition=fullGridRect.anchoredPosition;fullGridRect.anchoredPosition=randomModePosition;
             sizeLabel = AddText(setup.transform, "BOARD SIZE", 28, FontStyles.Bold, new Vector2(0, 335), new Vector2(800, 50), Muted).gameObject;
-            AddChoiceRow(setup.transform, sizeButtons, new[] { "6", "8", "10", "12", "15", "18", "20" }, new Vector2(0, 245), new Vector2(130, 78), SetSize);
+            AddChoiceRow(setup.transform, sizeButtons, new[] { "6", "8", "10", "12", "15", "18", "20", "4" }, new Vector2(0, 245), new Vector2(130, 78), SetSize);
             fruitLabel = AddText(setup.transform, "FRUIT", 28, FontStyles.Bold, new Vector2(0, 335), new Vector2(800, 50), Muted).gameObject;
             fruitDropdownButton = AddButton(setup.transform, "RANDOM FRUIT  ▼", new Vector2(0, 245), new Vector2(540, 78), Panel, ToggleFruitDropdown, 28);
             fruitDropdownText = fruitDropdownButton.GetComponentInChildren<TMP_Text>();
             BuildFruitDropdown(setup.transform);
             fruitComingSoon = AddText(setup.transform, "COMING SOON", 44, FontStyles.Bold, Vector2.zero, new Vector2(800, 140), Accent).gameObject.GetComponent<TMP_Text>();
             customDifficultyLabel = AddText(setup.transform, "DIFFICULTY", 28, FontStyles.Bold, new Vector2(0, 95), new Vector2(800, 50), Muted).gameObject;
-            AddChoiceRow(setup.transform, difficultyButtons, new[] { "EASY", "NORMAL", "HARD", "PERFECT" }, new Vector2(0, 5), new Vector2(190, 82), SetDifficulty);
+            AddChoiceRow(setup.transform, difficultyButtons, new[] { "EASY", "MEDIUM", "HARD", "EXPERT" }, new Vector2(0, 5), new Vector2(190, 82), SetDifficulty);
             customStartButton=AddButton(setup.transform, "START GAME", new Vector2(0, -170), new Vector2(700, 110), Accent, StartGame, 40).gameObject;
             AddButton(setup.transform, "BACK", new Vector2(0, -310), new Vector2(500, 82), Panel, () => Show(menu), 30);
 
@@ -497,14 +499,24 @@ namespace FloodFill.ThreeD
         }
 #endif
 
-        private void SetMode(int value) { modeIndex = value; SaveSetupSelections(); RefreshChoices(); }
-        private void SetSize(int value) { sizeIndex = value; SaveSetupSelections(); RefreshChoices(); }
-        private void SetDifficulty(int value) { difficultyIndex = value; SaveSetupSelections(); RefreshChoices(); }
+        private void SetMode(int value)
+        {
+            if(value<0||value>2)return;
+            if(value!=2&&!FloodLevelProgression3D.CustomModeUnlocked(CampaignMode(value)))
+            {FloodLevelProgression3D.Notify(FloodLevelProgression3D.CustomLockMessage(CampaignMode(value),0,6));return;}
+            PlayerPrefs.SetInt("FloodFill3D.CustomDifficulty."+modeIndex,difficultyIndex);
+            modeIndex=value;difficultyIndex=PlayerPrefs.GetInt("FloodFill3D.CustomDifficulty."+modeIndex,difficultyIndex);
+            NormalizeCustomSelection();SaveSetupSelections();RefreshChoices();
+        }
+        private void SetSize(int value)
+        {if(value<0||value>=sizes.Length)return;if(!FloodLevelProgression3D.Rules.CustomSizeAllowed(difficultyIndex,sizes[value])){FloodLevelProgression3D.Notify("This board size is not available for the selected difficulty.");return;}sizeIndex=value;SaveSetupSelections();RefreshChoices();}
+        private void SetDifficulty(int value)
+        {if(value<0||value>3)return;if(!FloodLevelProgression3D.CustomDifficultyUnlocked(CampaignMode(modeIndex),value)){FloodLevelProgression3D.Notify(FloodLevelProgression3D.CustomLockMessage(CampaignMode(modeIndex),value,6));return;}difficultyIndex=value;NormalizeCustomSelection();PlayerPrefs.SetInt("FloodFill3D.CustomDifficulty."+modeIndex,value);SaveSetupSelections();RefreshChoices();}
 
         private void LoadSetupSelections()
         {
             sizeIndex = Mathf.Clamp(PlayerPrefs.GetInt(SetupSizeKey, sizeIndex), 0, sizes.Length - 1);
-            difficultyIndex = Mathf.Clamp(PlayerPrefs.GetInt(SetupDifficultyKey, difficultyIndex), 0, 3);
+            difficultyIndex = Mathf.Clamp(PlayerPrefs.GetInt(SetupDifficultyKey, 0), 0, 3);
             modeIndex = Mathf.Clamp(PlayerPrefs.GetInt(SetupModeKey, modeIndex), 0, 2);
             fruitIndex = Mathf.Clamp(PlayerPrefs.GetInt(SetupFruitKey, fruitIndex), 0, FruitNames.Length - 1);
             RefreshFruitSelection();
@@ -524,6 +536,7 @@ namespace FloodFill.ThreeD
         {
             MarkChoices(modeButtons, modeIndex); MarkChoices(sizeButtons, sizeIndex); MarkChoices(difficultyButtons, difficultyIndex);
             UpdateModeSections();
+            RefreshCustomLocks();
         }
         private void MarkChoices(List<Button> buttons, int selected)
         {
@@ -538,7 +551,8 @@ namespace FloodFill.ThreeD
                 if(fruitComingSoon!=null)fruitComingSoon.text = "COMING SOON";
                 return;
             }
-            started = true; manager.StartConfiguredGame(modeIndex, sizeIndex, difficultyIndex); Show(hud);
+            if(!manager.StartConfiguredGame(modeIndex,sizeIndex,difficultyIndex))return;
+            started=true;Show(hud);
         }
         private void PlayConfiguredGame()
         {
@@ -590,7 +604,7 @@ namespace FloodFill.ThreeD
                 modeIndex = manager.SelectedBoardMode == VoxelBoardManager3D.VoxelVolumeMode.HollowCube ? 1 : 0;
                 sizeIndex = System.Array.IndexOf(sizes, manager.SelectedBoardSize);
                 if (sizeIndex < 0) sizeIndex = 0;
-                difficultyIndex = (int)manager.SelectedDifficulty;
+                difficultyIndex = 0;
                 RefreshChoices();
             }
             if (menu != null && menu.activeSelf) UpdateMenuCenterpiece(false);
@@ -637,10 +651,11 @@ namespace FloodFill.ThreeD
                 started = true;
                 if (manager.NumberedLevel > 0)
                 {
-                    if (manager.NumberedLevel == 100) { OpenLevelSelection(); return; }
-                    manager.StartNumberedLevel(manager.NumberedMode, (int)manager.SelectedDifficulty, manager.NumberedLevel + 1);
+                    if (manager.NumberedLevel >= FloodLevelProgression3D.LevelCount) { OpenLevelSelection(); return; }
+                    if(!manager.StartNumberedLevel(manager.NumberedMode, (int)manager.SelectedDifficulty, manager.NumberedLevel + 1))return;
                 }
-                else manager.StartCampaignGame((int)manager.SelectedDifficulty);
+                else if(manager.IsCampaignGame)manager.StartCampaignGame((int)manager.SelectedDifficulty);
+                else manager.RestartCurrentGame();
                 Show(hud);
                 return;
             }
@@ -694,7 +709,7 @@ namespace FloodFill.ThreeD
                     if (!victoryPopup.gameObject.activeSelf) Show(victoryPopup.gameObject);
                     return;
                 }
-                bool categoryComplete = won && manager.NumberedLevel == FloodLevelProgression3D.LevelsPerCategory;
+                bool categoryComplete = won && manager.NumberedLevel == FloodLevelProgression3D.LevelCount;
                 // Inactive controls are removed from the ResultActions vertical layout.
                 foreach (var action in results.GetComponentsInChildren<FloodFillUIAction3D>(true))
                 {
@@ -839,7 +854,7 @@ namespace FloodFill.ThreeD
         private static void Stretch(RectTransform rect) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero; }
 #endif
 
-        private void OnDestroy() { StopDevelopmentSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
+        private void OnDestroy() { FloodLevelProgression3D.Changed-=RefreshProgressionUI;StopDevelopmentSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
     }
 
 }

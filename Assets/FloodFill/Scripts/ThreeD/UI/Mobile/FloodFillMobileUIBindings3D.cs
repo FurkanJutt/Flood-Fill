@@ -35,7 +35,7 @@ namespace FloodFill.ThreeD
                 case FloodFillUIAction.Levels: OpenLevelSelection(); break;
                 case FloodFillUIAction.Play: PlayConfiguredGame(); break;
                 case FloodFillUIAction.Continue: Continue(); break;
-                case FloodFillUIAction.Setup: Show(setup); break;
+                case FloodFillUIAction.Setup: OpenCustomSetup(); break;
                 case FloodFillUIAction.Help: Show(howTo); break;
                 case FloodFillUIAction.Settings: OpenSettings(); break;
                 case FloodFillUIAction.Quit: Application.Quit(); break;

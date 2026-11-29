@@ -21,7 +21,7 @@ namespace FloodFill.ThreeD
             bool unlocked = FloodLevelProgression3D.Unlocked(owner.Mode, owner.Difficulty, value);
             bool next = value == FloodLevelProgression3D.Next(owner.Mode, owner.Difficulty);
             number.text = value.ToString(); number.color = unlocked ? Color.white : new Color(.65f,.71f,.81f);
-            button.interactable = unlocked;
+            button.interactable = true;
             background.sprite = !unlocked ? locked : next ? current : result.completed ? available : locked;
             background.rectTransform.anchorMin = Vector2.zero; background.rectTransform.anchorMax = Vector2.one;
             float glow = next && unlocked ? 15 : 0;

@@ -111,9 +111,17 @@ namespace FloodFill.ThreeD.Achievements
         public List<AchievementTier> tiers=new List<AchievementTier>();
         public AchievementFilters Filters(AchievementTier tier)=>tier.overrideFilters?tier.filters:filters;
     }
+    [Serializable] public sealed class AchievementSizeSchedule
+    {
+        public int interval=15;
+        public int[] sizes;
+        public AchievementSizeSchedule(int[] values){sizes=values;}
+    }
     [Serializable] public sealed class AchievementCatalogData
     {
         public int version=1,levelsPerCategory=100,modes=3,difficulties=4;
+        public int[] supportedSizes={4,6,8,10,12,15,18,20};
+        public AchievementSizeSchedule[] sizeSchedules={new AchievementSizeSchedule(new[]{4,6,8,10,12}),new AchievementSizeSchedule(new[]{6,8,10,12,15}),new AchievementSizeSchedule(new[]{8,10,12,15,18}),new AchievementSizeSchedule(new[]{8,10,12,15,18,20})};
         public List<AchievementDefinition> achievements=new List<AchievementDefinition>();
     }
     [Serializable] public sealed class AchievementTierProgress

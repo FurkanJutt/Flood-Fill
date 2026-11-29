@@ -14,6 +14,9 @@ namespace FloodFill.ThreeD
     {
         private static readonly Dictionary<string,FloodNumberedLevelDefinition3D> Levels=new Dictionary<string,FloodNumberedLevelDefinition3D>();
         private static readonly Queue<string> LevelOrder=new Queue<string>();
+        #if UNITY_EDITOR
+        public static void ClearNumberedDefinitionCache(){Levels.Clear();LevelOrder.Clear();}
+#endif
         private static void Cache(string path,FloodNumberedLevelDefinition3D definition)
         {
             if(!Levels.ContainsKey(path)){while(Levels.Count>=8)Levels.Remove(LevelOrder.Dequeue());LevelOrder.Enqueue(path);}

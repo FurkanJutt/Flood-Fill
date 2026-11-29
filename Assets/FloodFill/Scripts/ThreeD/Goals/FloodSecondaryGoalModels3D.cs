@@ -42,6 +42,7 @@ namespace FloodFill.ThreeD.Goals
     }
     [Serializable] public sealed class FloodNumberedLevelDefinition3D
     {
+        public int progressionVersion;
         public int version = 1, generatorVersion = 1, goalGeneratorVersion = 1;
         public string id, boardHash, validation = "Validated winning witness";
         public int mode, difficulty, level, seed, moveBudget, regionCount, initialCaptured;

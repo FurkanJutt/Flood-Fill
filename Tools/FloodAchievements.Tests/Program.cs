@@ -46,14 +46,23 @@ static class Program
   var bad=Catalog();bad.achievements[1].id=bad.achievements[0].id;Check(AchievementValidation.Validate(bad).Any(x=>x.Contains("duplicate/missing achievement")),"duplicate IDs detected");
 
   // Full mode/difficulty/size filter matrix, including supported custom setup combinations.
-  int[] sizes={6,8,10,12,15,18,20};var matrix=new AchievementEngine(Catalog(),new AchievementSaveData(),clock);int serial=0;
+  int[] sizes={4,6,8,10,12,15,18,20};var matrix=new AchievementEngine(Catalog(),new AchievementSaveData(),clock);int serial=0;
   for(int mode=0;mode<3;mode++)for(int difficulty=0;difficulty<4;difficulty++)foreach(int size in sizes)
   {var a=Attempt(++serial,mode,difficulty);a.size=size;matrix.Commit(a,true,false);Check(matrix.Level(a.key).mode==mode&&matrix.Level(a.key).difficulty==difficulty&&matrix.Level(a.key).size==size,"numbered mode/difficulty/size matrix");}
   for(int mode=0;mode<2;mode++)for(int difficulty=0;difficulty<4;difficulty++)foreach(int size in sizes)
   {var a=Attempt(0,mode,difficulty);a.key="custom:"+Guid.NewGuid().ToString("N");a.custom=true;a.size=size;matrix.Commit(a,true,false);Check(matrix.Level(a.key).custom,"custom mode/difficulty/size matrix");}
-  Check(P(matrix,72).completed&&P(matrix,100).completed,"all seven numbered/custom sizes");Check(P(matrix,98,1).completed,"custom counts retain successful attempts");
+  Check(P(matrix,72).completed&&P(matrix,100).completed,"all eight numbered/custom sizes");Check(P(matrix,98,1).completed,"custom counts retain successful attempts");
+  var collection=new AchievementEngine(Catalog(),new AchievementSaveData(),clock);
+  foreach(int size in new[]{6,8,10,12,15,18,20}){var a=Attempt(size);a.size=size;collection.Commit(a,true,false);}
+  Check(P(collection,72).value==7&&!P(collection,72).completed&&collection.Target(D(collection,72),D(collection,72).tiers[0])==8,"all-size achievement requires new eighth size");
+  var four=Attempt(4);four.size=4;collection.Commit(four,true,false);Check(P(collection,72).completed,"four completes expanded size collection");
+  var oldCatalog=Catalog();oldCatalog.supportedSizes=new[]{6,8,10,12,15,18,20};var oldSizes=new AchievementEngine(oldCatalog,new AchievementSaveData(),clock);
+  foreach(int size in oldCatalog.supportedSizes){var a=Attempt(size);a.size=size;oldSizes.Commit(a,true,false);}
+  P(oldSizes,72).claimedRewardIds.Add("preserved-legacy-claim");
+  var upgradedSizes=new AchievementEngine(Catalog(),oldSizes.Data,clock);upgradedSizes.RefreshDerived();
+  Check(P(upgradedSizes,72).completed&&P(upgradedSizes,72).claimedRewardIds.Contains("preserved-legacy-claim"),"expanded collection preserves completed tiers and claim receipts");
   var exact=new AchievementEngine(Catalog(),new AchievementSaveData(),clock);var catalogRecords=new List<AchievementLevelRecord>();
-  for(int mode=0;mode<3;mode++)for(int difficulty=0;difficulty<4;difficulty++)for(int level=1;level<=100;level++)catalogRecords.Add(new AchievementLevelRecord{key=AchievementEngine.NumberedKey(mode,difficulty,level),mode=mode,difficulty=difficulty,level=level,size=sizes[Math.Min(6,(level-1)/15)],completed=true,stars=3,legacy=true});
+  for(int mode=0;mode<3;mode++)for(int difficulty=0;difficulty<4;difficulty++)for(int level=1;level<=100;level++)catalogRecords.Add(new AchievementLevelRecord{key=AchievementEngine.NumberedKey(mode,difficulty,level),mode=mode,difficulty=difficulty,level=level,size=new[]{6,8,10,12,15,18,20}[Math.Min(6,(level-1)/15)],completed=true,stars=3,legacy=true});
   exact.Import(catalogRecords);Check(P(exact,4).completed&&P(exact,5,2).completed&&P(exact,6).completed,"all catalog/category completeness");
   for(int n=11;n<=14;n++)Check(P(exact,n).completed&&Math.Abs(P(exact,n).value-100)<.0001,"difficulty percentage denominator");
   for(int n=18;n<=20;n++)Check(P(exact,n).completed&&Math.Abs(P(exact,n).value-100)<.0001,"mode percentage denominator");

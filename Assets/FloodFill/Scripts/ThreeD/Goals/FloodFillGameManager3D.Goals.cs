@@ -38,7 +38,7 @@ namespace FloodFill.ThreeD
                 try { goals=FloodSecondaryGoalGenerator3D.Generate(preparedGoalTrace,currentMoveBudget,NumberedMode,(int)difficulty,boardManager.LastGenerationSeed,GoalSettings,solverCancellation.Token,out milliseconds); }
                 catch(OperationCanceledException){throw;}
                 catch(Exception generationError){Debug.LogWarning("Optional goal generation returned no goals: "+generationError.Message);goals=Array.Empty<SecondaryGoalDefinition>();}
-                var definition=new FloodNumberedLevelDefinition3D {id=FloodFillSessionPersistence3D.LevelId(NumberedMode,(int)difficulty,NumberedLevel),mode=NumberedMode,difficulty=(int)difficulty,level=NumberedLevel,seed=boardManager.LastGenerationSeed,moveBudget=currentMoveBudget,palette=(Color[])colors.Clone(),board=snapshot,budgetProfile=CurrentMoveBudgetProfile,witnessRegions=(int[])result.BestRegionSequence.Clone(),witnessColors=(int[])result.BestColorSequence.Clone(),goals=goals,regionCount=preparedGoalTrace.regions,initialCaptured=preparedGoalTrace.initialCaptured,goalGenerationMilliseconds=milliseconds,itemIdentifier=NumberedMode==2?new[]{"Apple","Pear","Orange","Banana"}[(int)((uint)boardManager.LastGenerationSeed%4)]:null,generationParameters=JsonUtility.ToJson(boardManager.ProceduralSettings)};
+                var definition=new FloodNumberedLevelDefinition3D {progressionVersion=FloodLevelProgression3D.Rules.configurationVersion,id=FloodFillSessionPersistence3D.LevelId(NumberedMode,(int)difficulty,NumberedLevel),mode=NumberedMode,difficulty=(int)difficulty,level=NumberedLevel,seed=boardManager.LastGenerationSeed,moveBudget=currentMoveBudget,palette=(Color[])colors.Clone(),board=snapshot,budgetProfile=CurrentMoveBudgetProfile,witnessRegions=(int[])result.BestRegionSequence.Clone(),witnessColors=(int[])result.BestColorSequence.Clone(),goals=goals,regionCount=preparedGoalTrace.regions,initialCaptured=preparedGoalTrace.initialCaptured,goalGenerationMilliseconds=milliseconds,itemIdentifier=NumberedMode==2?FloodItemShape3D.Identifier(boardManager.LastGenerationSeed,SelectedBoardSize):null,generationParameters=JsonUtility.ToJson(boardManager.ProceduralSettings)};
                 if(!FloodFillSessionPersistence3D.SaveLevel(definition,out string error)){FailLoading(error);return false;}
                 ActiveLevelDefinition=definition;SecondaryGoals=new FloodSecondaryGoalTracker3D(definition.id,goals,definition.initialCaptured,colors.Length);
                 return true;
@@ -49,6 +49,9 @@ namespace FloodFill.ThreeD
         {
             colors=(Color[])definition.palette.Clone();
             if(!boardManager.RestorePersistentState(definition.board,colors))return false;
+            SelectedBoardSize=definition.board.width;
+            if(boardSizeDropdown!=null)boardSizeDropdown.SetValueWithoutNotify(Array.IndexOf(BoardSizeOptions,SelectedBoardSize));
+            AuthorizeSessionRestart();
             ActiveLevelDefinition=definition;LastSolverResult=definition.SolverResult();CurrentMoveBudgetProfile=definition.budgetProfile;currentMoveBudget=definition.moveBudget;
             SecondaryGoals=new FloodSecondaryGoalTracker3D(definition.id,definition.goals,definition.initialCaptured,colors.Length);
             State=GameState.Playing;

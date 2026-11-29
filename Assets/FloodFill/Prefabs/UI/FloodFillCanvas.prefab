@@ -910,6 +910,7 @@ MonoBehaviour:
   - {fileID: 1477164897692320825}
   - {fileID: 581566564546365191}
   - {fileID: 8431614803087263762}
+  - {fileID: 4686537069638420256}
   difficultyButtons:
   - {fileID: 7158492828698148668}
   - {fileID: 8108319339297456077}
@@ -4032,7 +4033,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7267902533103522572, guid: b2cc87a81047445c6adf9dc83a008e2c, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4258,6 +4259,17 @@ MonoBehaviour:
 --- !u!114 &3948112686685094726 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3733998630767012834, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
+  m_PrefabInstance: {fileID: 367976213269817508}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &4686537069638420256 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4905190515563179908, guid: c0980498413754fb5b336f3566bf28f5, type: 3}
   m_PrefabInstance: {fileID: 367976213269817508}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
@@ -4943,6 +4955,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2810173944142624506, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
+      propertyPath: m_fontSize
+      value: 28
+      objectReference: {fileID: 0}
+    - target: {fileID: 2810173944142624506, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -4952,7 +4968,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3759299129972120568, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4029637378001614837, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -4972,7 +4988,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7861924683490450366, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5009,7 +5025,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1277276111119431058, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1638128927099587067, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_fontSizeBase
