@@ -169,7 +169,7 @@ namespace FloodFill.ThreeD
             fruitDropdownButton = AddButton(setup.transform, "RANDOM FRUIT  ▼", new Vector2(0, 245), new Vector2(540, 78), Panel, ToggleFruitDropdown, 28);
             fruitDropdownText = fruitDropdownButton.GetComponentInChildren<TMP_Text>();
             BuildFruitDropdown(setup.transform);
-            fruitComingSoon = AddText(setup.transform, "COMMING SOON", 44, FontStyles.Bold, Vector2.zero, new Vector2(800, 140), Accent).gameObject.GetComponent<TMP_Text>();
+            fruitComingSoon = AddText(setup.transform, "COMING SOON", 44, FontStyles.Bold, Vector2.zero, new Vector2(800, 140), Accent).gameObject.GetComponent<TMP_Text>();
             customDifficultyLabel = AddText(setup.transform, "DIFFICULTY", 28, FontStyles.Bold, new Vector2(0, 95), new Vector2(800, 50), Muted).gameObject;
             AddChoiceRow(setup.transform, difficultyButtons, new[] { "EASY", "NORMAL", "HARD", "PERFECT" }, new Vector2(0, 5), new Vector2(190, 82), SetDifficulty);
             customStartButton=AddButton(setup.transform, "START GAME", new Vector2(0, -170), new Vector2(700, 110), Accent, StartGame, 40).gameObject;
@@ -304,7 +304,7 @@ namespace FloodFill.ThreeD
             for (int i = 0; i < sizeButtons.Count; i++) sizeButtons[i].gameObject.SetActive(!fruitsMode);
             if (fruitLabel != null) fruitLabel.SetActive(false);
             if (fruitDropdownButton != null) fruitDropdownButton.gameObject.SetActive(false);
-            if (fruitComingSoon != null) {fruitComingSoon.text="COMMING SOON";fruitComingSoon.gameObject.SetActive(fruitsMode);}
+            if (fruitComingSoon != null) {fruitComingSoon.text="COMING SOON";fruitComingSoon.gameObject.SetActive(fruitsMode);}
             if (fruitDropdownMenu != null) fruitDropdownMenu.SetActive(false);
             if (customDifficultyLabel != null) customDifficultyLabel.SetActive(!fruitsMode);
             if (customStartButton != null) customStartButton.SetActive(!fruitsMode);
@@ -533,7 +533,7 @@ namespace FloodFill.ThreeD
             SaveSetupSelections();
             if (modeIndex == 2)
             {
-                if(fruitComingSoon!=null)fruitComingSoon.text = "COMMING SOON";
+                if(fruitComingSoon!=null)fruitComingSoon.text = "COMING SOON";
                 return;
             }
             started = true; manager.StartConfiguredGame(modeIndex, sizeIndex, difficultyIndex); Show(hud);

@@ -21,8 +21,8 @@ namespace FloodFill.EditorTools
                 foreach(var text in setup.GetComponentsInChildren<TMP_Text>(true))
                 {
                     if(text.text=="FRUITS"){text.text="ITEM";text.name="ITEM";}
-                    if(text.text=="COMING SOON"||text.text=="COMMING SOON")
-                    {text.text="COMMING SOON";text.fontSize=44;text.fontStyle=FontStyles.Bold;text.color=new Color(0,.85f,1);text.rectTransform.anchoredPosition=Vector2.zero;text.rectTransform.sizeDelta=new Vector2(800,140);}
+                    if(text.text=="COMING SOON")
+                    {text.text="COMING SOON";text.fontSize=44;text.fontStyle=FontStyles.Bold;text.color=new Color(0,.85f,1);text.rectTransform.anchoredPosition=Vector2.zero;text.rectTransform.sizeDelta=new Vector2(800,140);}
                 }
                 foreach(var binding in setup.GetComponentsInChildren<FloodFillUIAction3D>(true))
                     if(binding.action==FloodFillUIAction.Mode&&binding.index==2){binding.name="ITEMButton";binding.audioLabel="ITEM";}
@@ -60,11 +60,11 @@ namespace FloodFill.EditorTools
                 var start=(GameObject)serialized.FindProperty("customStartButton").objectReferenceValue;
                 var difficulty=(GameObject)serialized.FindProperty("customDifficultyLabel").objectReferenceValue;
                 var item=(Button)serialized.FindProperty("modeButtons").GetArrayElementAtIndex(2).objectReferenceValue;
-                if(item.GetComponentInChildren<TMP_Text>(true).text!="ITEM"||notice.text!="COMMING SOON"||!notice.gameObject.activeInHierarchy||start.activeSelf||difficulty.activeSelf)throw new Exception("Custom Item placeholder not configured correctly.");
+                if(item.GetComponentInChildren<TMP_Text>(true).text!="ITEM"||notice.text!="COMING SOON"||!notice.gameObject.activeInHierarchy||start.activeSelf||difficulty.activeSelf)throw new Exception("Custom Item placeholder not configured correctly.");
                 var game=UnityEngine.Object.FindAnyObjectByType<FloodFillGameManager3D>();var state=game.State;ui.ExecuteAuthoredAction(FloodFillUIAction.StartGame,0);if(game.State!=state||game.IsLoading)throw new Exception("Custom Item still starts games.");
                 ui.ExecuteAuthoredAction(FloodFillUIAction.Mode,0);if(notice.gameObject.activeSelf||!start.activeInHierarchy||!difficulty.activeInHierarchy)throw new Exception("Random Shape setup not restored.");
                 ui.ExecuteAuthoredAction(FloodFillUIAction.Mode,1);if(notice.gameObject.activeSelf||!start.activeInHierarchy)throw new Exception("Full Grid setup not restored.");
-                File.WriteAllText("/tmp/FloodCustomItemsVerification.txt","PASS: FRUITS renamed ITEM; custom Item shows COMMING SOON with setup controls hidden and startup blocked; other custom modes restore normally.");EditorApplication.update-=Tick;EditorApplication.Exit(0);
+                File.WriteAllText("/tmp/FloodCustomItemsVerification.txt","PASS: FRUITS renamed ITEM; custom Item shows COMING SOON with setup controls hidden and startup blocked; other custom modes restore normally.");EditorApplication.update-=Tick;EditorApplication.Exit(0);
             }
             catch(Exception e){Debug.LogException(e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
         }
