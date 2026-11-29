@@ -70,13 +70,13 @@ namespace FloodFill.ThreeD
         }
         public void SetPage(int page)
         {
-
+            if(Mode==2)return;
             Page = Mathf.Clamp(page,0,FloodLevelProgression3D.ConfiguredPageCount-1); pages[Mode*4+Difficulty] = Page; Refresh();
             FloodTouchInput3D.ShowFeedback(grid);
         }
         public void StartLevel(int level)
         {
-
+            if(Mode==2)return;
             if(pendingLevel!=0)return;
             var denied=FloodLevelProgression3D.LevelLockMessage(Mode,Difficulty,level);
             if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
@@ -115,7 +115,7 @@ namespace FloodFill.ThreeD
         public void Refresh()
         {
             for (int i=0;i<3;i++) modeBackgrounds[i].sprite = i==Mode ? tabSelected : tabNormal;
-            bool unavailable=false; // Numbered Items participates in the complete campaign.
+            bool unavailable=Mode==2;
             if(itemsComingSoon!=null)itemsComingSoon.SetActive(unavailable);
             if(itemsLevelContent!=null)for(int i=0;i<itemsLevelContent.Length;i++)
                 if(itemsLevelContent[i]!=null)itemsLevelContent[i].SetActive(!unavailable&&(authoredContentActive==null||authoredContentActive[i]));
