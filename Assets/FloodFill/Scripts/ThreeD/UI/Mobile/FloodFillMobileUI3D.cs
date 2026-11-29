@@ -163,6 +163,8 @@ namespace FloodFill.ThreeD
             AddText(setup.transform, "GAME SETUP", 58, FontStyles.Bold, new Vector2(0, 690), new Vector2(850, 90));
             AddText(setup.transform, "GAME MODE", 28, FontStyles.Bold, new Vector2(0, 555), new Vector2(800, 50), Muted);
             AddChoiceRow(setup.transform, modeButtons, new[] { "RANDOM SHAPE", "FULL GRID", "ITEM" }, new Vector2(0, 475), new Vector2(275, 86), SetMode);
+            var randomModeRect=(RectTransform)modeButtons[0].transform;var fullGridRect=(RectTransform)modeButtons[1].transform;
+            Vector2 randomModePosition=randomModeRect.anchoredPosition;randomModeRect.anchoredPosition=fullGridRect.anchoredPosition;fullGridRect.anchoredPosition=randomModePosition;
             sizeLabel = AddText(setup.transform, "BOARD SIZE", 28, FontStyles.Bold, new Vector2(0, 335), new Vector2(800, 50), Muted).gameObject;
             AddChoiceRow(setup.transform, sizeButtons, new[] { "6", "8", "10", "12", "15", "18", "20" }, new Vector2(0, 245), new Vector2(130, 78), SetSize);
             fruitLabel = AddText(setup.transform, "FRUIT", 28, FontStyles.Bold, new Vector2(0, 335), new Vector2(800, 50), Muted).gameObject;
