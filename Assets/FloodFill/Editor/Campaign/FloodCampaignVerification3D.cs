@@ -32,7 +32,7 @@ namespace FloodFill.EditorTools
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Use isolated project.");
             string profile="FloodCampaign_"+Guid.NewGuid().ToString("N");PlayerSettings.companyName=profile;PlayerSettings.productName=profile;
-            PlayerPrefs.DeleteAll();FloodLevelProgression3D.Reload();
+            PlayerPrefs.DeleteAll();FloodLevelProgression3D.Reload();FloodAutoSolverInventory3D.Add(20);
             FloodCampaignSetup3D.Install();
             var setupPath="Assets/FloodFill/Prefabs/UI/GameSetup.prefab";
             var before=AssetDatabase.LoadAssetAtPath<GameObject>(setupPath).GetComponentsInChildren<FloodFillUIAction3D>(true).Where(a=>a.action==FloodFillUIAction.Size).Select(a=>((RectTransform)a.transform).anchoredPosition.x).ToArray();

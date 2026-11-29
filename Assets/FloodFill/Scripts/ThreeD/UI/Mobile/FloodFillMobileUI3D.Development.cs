@@ -62,6 +62,7 @@ namespace FloodFill.ThreeD
         }
         public void StartDevelopmentSolver()
         {
+            if(AutoSolverCount<=0){developmentMessage="No Auto Solver available. Add one first.";RefreshDevelopmentStatus();return;}
             StopDevelopmentSolver();
             if (manager.IsLoading || manager.State != FloodFillGameManager3D.GameState.Playing || !manager.BoardManager.HasActiveBoard)
             { developmentMessage = "Start or Continue an unfinished level first."; RefreshDevelopmentStatus(); return; }
@@ -121,8 +122,11 @@ namespace FloodFill.ThreeD
                 var cell = board.CellAtLogical(graph.RepresentativeLogicalIndices[result.BestRegionSequence[i]]);
                 if (cell == null) { FinishDevelopmentSolver("Solver target is unavailable."); yield break; }
                 developmentMessage = $"Solving {i+1} / {result.BestMoveCount}";
+                // Charge once, only when the validated plan is ready to play its first move.
+                if(i==0&&!FloodAutoSolverInventory3D.TryUse())
+                {FinishDevelopmentSolver(FloodAutoSolverInventory3D.LastError??"No Auto Solver available.");yield break;}
                 manager.ExecuteHintMove(cell, result.BestColorSequence[i]);
-                if (manager.MoveCount != moves + 1) { FinishDevelopmentSolver("Move was not accepted. Start solver again."); yield break; }
+                if (manager.MoveCount != moves + 1) { if(i==0)FloodAutoSolverInventory3D.Add(1);FinishDevelopmentSolver("Move was not accepted. Start solver again."); yield break; }
                 moves = manager.MoveCount; revision = board.PowerUpRevision;
                 yield return new WaitForSecondsRealtime(.4f);
             }
@@ -144,6 +148,11 @@ namespace FloodFill.ThreeD
             if(!manager.StartNumberedLevel(manager.NumberedMode,(int)manager.SelectedDifficulty,manager.NumberedLevel+1))return;
             started=true;Show(loading);
         }
+        public void AddDevelopmentAutoSolver()
+        {
+            developmentMessage=FloodAutoSolverInventory3D.Add(1)?"Auto Solver added.":FloodAutoSolverInventory3D.LastError;
+            RefreshDevelopmentStatus();
+        }
         private void RefreshDevelopmentStatus()
         {
             if (developmentStatus == null || manager == null) return;
@@ -155,7 +164,8 @@ namespace FloodFill.ThreeD
 #if UNITY_EDITOR
         public void BuildDevelopmentToolsForEditor()
         {
-            if (Application.isPlaying || developmentTools != null) return;
+            if(Application.isPlaying)return;
+            if(developmentTools!=null){EnsureDevelopmentAutoSolverButtonForEditor();return;}
             uiSkin = Resources.Load<FloodUISkin>("FloodUISkin");
             var settingsContent = settings.transform.Find("Content") ?? settings.transform;
             var entry = AddButton(settingsContent, "DEVELOPMENT TOOLS", new Vector2(0,-410), new Vector2(650,78), Panel, () => { }, 28);
@@ -182,7 +192,32 @@ namespace FloodFill.ThreeD
             AddText(toggleRoot.transform,"SHOW FPS",30,FontStyles.Bold,new Vector2(50,0),new Vector2(500,80));
             UnityEventTools.AddPersistentListener(developmentFps.onValueChanged,SetDevelopmentFps);
             DevelopmentEditorButton(content.transform,"BACK",-500,CloseDevelopmentTools);
+            EnsureDevelopmentAutoSolverButtonForEditor();
             developmentTools.SetActive(false);
+        }
+        private void EnsureDevelopmentAutoSolverButtonForEditor()
+        {
+            var buttons=developmentTools.GetComponentsInChildren<Button>(true);
+            Button refill=null,back=null;
+            foreach(var button in buttons)
+                for(int i=0;i<button.onClick.GetPersistentEventCount();i++)
+                {
+                    string method=button.onClick.GetPersistentMethodName(i);
+                    if(method==nameof(AddDevelopmentAutoSolver))return;
+                    if(method==nameof(RefillDevelopmentPowerUps))refill=button;
+                    if(method==nameof(CloseDevelopmentTools))back=button;
+                }
+            if(refill==null)throw new InvalidOperationException("Development Tools needs its authored refill button.");
+            var added=Instantiate(refill,refill.transform.parent,false);added.name="AddAutoSolverButton";
+            added.onClick=new Button.ButtonClickedEvent();UnityEventTools.AddPersistentListener(added.onClick,AddDevelopmentAutoSolver);
+            added.GetComponentInChildren<TMP_Text>(true).text="ADD AUTO SOLVER";
+            var rect=(RectTransform)added.transform;var reference=(RectTransform)refill.transform;
+            rect.anchoredPosition=new Vector2(reference.anchoredPosition.x,reference.anchoredPosition.y-110);
+            if(developmentFps!=null)
+            {
+                var fps=(RectTransform)developmentFps.transform;fps.anchoredPosition=new Vector2(fps.anchoredPosition.x,rect.anchoredPosition.y-130);
+                if(back!=null){var b=(RectTransform)back.transform;b.anchoredPosition=new Vector2(b.anchoredPosition.x,fps.anchoredPosition.y-160);}
+            }
         }
         private void DevelopmentEditorButton(Transform parent,string label,float y,UnityEngine.Events.UnityAction action)
         {

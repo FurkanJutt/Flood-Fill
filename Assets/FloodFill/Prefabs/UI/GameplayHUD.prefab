@@ -3776,6 +3776,7 @@ GameObject:
   - component: {fileID: 7901856982194963187}
   - component: {fileID: 6621265019146550336}
   - component: {fileID: 7933864719606742665}
+  - component: {fileID: 5072146011218623869}
   m_Layer: 5
   m_Name: AutoSolverButton
   m_TagString: Untagged
@@ -3934,6 +3935,22 @@ MonoBehaviour:
   selectedColor: {r: 1, g: 1, b: 1, a: 1}
   disabledSprite: {fileID: 150371184, guid: 5e601dead09234b24b18763fb79695fa, type: 3}
   disabledColor: {r: 0.5, g: 0.55, b: 0.65, a: 0.6}
+--- !u!114 &5072146011218623869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6160410346380860767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ad65b5e1ad024c84a1e3954bfe2bdf3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodAutoSolverButtonAttention3D
+  shakeAngle: 8
+  shakeDuration: 0.28
+  shakesPerBurst: 2
+  pauseDuration: 1
 --- !u!1 &6208528470988596244
 GameObject:
   m_ObjectHideFlags: 0

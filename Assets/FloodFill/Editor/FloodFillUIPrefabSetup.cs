@@ -76,14 +76,17 @@ namespace FloodFill.EditorTools
         private bool refreshApplyState=true,canApplyChanges;
         private void OnEnable()
         {
+            FloodAutoSolverInventory3D.Changed+=OnAutoSolverStockChanged;
             Undo.postprocessModifications+=OnModified;Undo.undoRedoPerformed+=InvalidateApplyState;
             EditorApplication.projectChanged+=InvalidateApplyState;PrefabUtility.prefabInstanceUpdated+=OnPrefabUpdated;
         }
         private void OnDisable()
         {
+            FloodAutoSolverInventory3D.Changed-=OnAutoSolverStockChanged;
             Undo.postprocessModifications-=OnModified;Undo.undoRedoPerformed-=InvalidateApplyState;
             EditorApplication.projectChanged-=InvalidateApplyState;PrefabUtility.prefabInstanceUpdated-=OnPrefabUpdated;
         }
+        private void OnAutoSolverStockChanged()=>Repaint();
         private UndoPropertyModification[] OnModified(UndoPropertyModification[] changes){InvalidateApplyState();return changes;}
         private void OnPrefabUpdated(GameObject root)
         {
@@ -141,6 +144,8 @@ namespace FloodFill.EditorTools
                     }
                 }
             }
+            EditorGUILayout.Space(12);
+            using(new EditorGUI.DisabledScope(true))EditorGUILayout.IntField("Auto Solver Count",ui.AutoSolverCount);
             DrawDefaultInspector();
         }
     }

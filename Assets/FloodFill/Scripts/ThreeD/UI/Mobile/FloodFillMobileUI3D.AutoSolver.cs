@@ -11,6 +11,9 @@ namespace FloodFill.ThreeD
     {
         [Header("Gameplay Auto Solver")]
         [SerializeField] private GameObject autoSolverConfirmation;
+        public int AutoSolverCount=>FloodAutoSolverInventory3D.Count;
+        private void InitializeAutoSolverInventory()=>FloodAutoSolverInventory3D.Changed+=OnAutoSolverInventoryChanged;
+        private void OnAutoSolverInventoryChanged(){RefreshAutoSolverAvailability();RefreshDevelopmentStatus();}
         private Button gameplayAutoSolverButton;
         private Coroutine autoSolverBudgetCheck;
         private CancellationTokenSource autoSolverBudgetCancellation;
@@ -39,8 +42,10 @@ namespace FloodFill.ThreeD
                 foreach(var action in GetComponentsInChildren<FloodFillUIAction3D>(true))
                     if(action.action==FloodFillUIAction.PromptAutoSolver){gameplayAutoSolverButton=action.GetComponent<Button>();break;}
             if(gameplayAutoSolverButton==null)return;
+            bool hasStock=AutoSolverCount>0;
+            if(gameplayAutoSolverButton.gameObject.activeSelf!=hasStock)gameplayAutoSolverButton.gameObject.SetActive(hasStock);
             gameplayAutoSolverButton.interactable=false;
-            if(autoSolverBudgetDisposed||!started||manager==null||manager.IsLoading||
+            if(!hasStock||autoSolverBudgetDisposed||!started||manager==null||manager.IsLoading||
                 manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard||autoSolverPlaybackActive)
             {CancelAutoSolverBudgetCheck();return;}
             long revision=manager.BoardManager.PowerUpRevision;int moves=manager.MoveCount;string attempt=manager.CurrentAchievementAttempt?.id;
@@ -87,10 +92,10 @@ namespace FloodFill.ThreeD
             if(autoSolverBudgetCancellation!=null){try{autoSolverBudgetCancellation.Cancel();}catch(ObjectDisposedException){}autoSolverBudgetCancellation=null;}
             if(autoSolverBudgetCheck!=null){StopCoroutine(autoSolverBudgetCheck);autoSolverBudgetCheck=null;}
         }
-        private void DisposeAutoSolverBudgetCheck(){autoSolverBudgetDisposed=true;CancelAutoSolverBudgetCheck();}
+        private void DisposeAutoSolverBudgetCheck(){FloodAutoSolverInventory3D.Changed-=OnAutoSolverInventoryChanged;autoSolverBudgetDisposed=true;CancelAutoSolverBudgetCheck();}
         private void OpenAutoSolverConfirmation()
         {
-            if(autoSolverConfirmation==null||!hud.activeInHierarchy||manager.IsLoading||
+            if(AutoSolverCount<=0||autoSolverConfirmation==null||!hud.activeInHierarchy||manager.IsLoading||
                 manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard||developmentSolver!=null||!manager.CanChooseColor||!AutoSolverFitsBudget())return;
             manager.PowerUps?.CancelActivePowerUp();
             manager.PauseGame();
@@ -100,7 +105,7 @@ namespace FloodFill.ThreeD
         {
             if(autoSolverConfirmation==null||!autoSolverConfirmation.activeInHierarchy)return;
             Show(hud);
-            if(AutoSolverFitsBudget())StartDevelopmentSolver();
+            if(AutoSolverCount>0&&AutoSolverFitsBudget())StartDevelopmentSolver();
         }
         private void CancelAutoSolver()
         {

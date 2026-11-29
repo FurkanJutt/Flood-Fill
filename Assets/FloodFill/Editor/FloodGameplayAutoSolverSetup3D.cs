@@ -96,6 +96,7 @@ namespace FloodFill.EditorTools
             var graphic=icon.GetComponent<Image>();graphic.sprite=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Images/Icons/auto_solver_cube_play_cyan_2048.png");
             if(graphic.sprite==null)throw new Exception("The Auto Solver cube/play icon is missing.");
             graphic.preserveAspect=true;graphic.raycastTarget=false;
+            if(target.GetComponent<FloodAutoSolverButtonAttention3D>()==null)target.AddComponent<FloodAutoSolverButtonAttention3D>();
         }
         private static void Edit(string path,Action<GameObject> edit)
         {var root=PrefabUtility.LoadPrefabContents(path);try{edit(root);PrefabUtility.SaveAsPrefabAsset(root,path);}finally{PrefabUtility.UnloadPrefabContents(root);}}

@@ -91,6 +91,7 @@ namespace FloodFill.ThreeD
                 return;
             }
             built = true;
+            InitializeAutoSolverInventory();
             EnsureSavedLevelRecoveryUI();
             InitializeAchievementsUI();
             BindAuthoredControls();
@@ -386,7 +387,7 @@ namespace FloodFill.ThreeD
             if (menuCamera != null)
             {
                 cubeCluster.transform.SetParent(menuCamera.transform, false);
-                cubeCluster.transform.localPosition = new Vector3(0f, 0.65f, 8f);
+                cubeCluster.transform.localPosition = new Vector3(0f, 1.15f, 8f);
                 cubeCluster.transform.localRotation = Quaternion.identity;
                 cubeCluster.transform.localScale = Vector3.one * decorativeClusterScale;
             }

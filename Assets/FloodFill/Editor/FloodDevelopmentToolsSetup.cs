@@ -32,7 +32,7 @@ namespace FloodFill.EditorTools
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Use an isolated project.");
             Install();
-            var profile="FloodDevelopmentToolsTest_"+Guid.NewGuid().ToString("N");PlayerSettings.companyName=profile;PlayerSettings.productName=profile;
+            var profile="FloodDevelopmentToolsTest_"+Guid.NewGuid().ToString("N");PlayerSettings.companyName=profile;PlayerSettings.productName=profile;FloodAutoSolverInventory3D.Add(10);
             EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
             EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");
             deadline=EditorApplication.timeSinceStartup+180;stage=0;level=1;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
