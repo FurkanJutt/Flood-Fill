@@ -665,6 +665,7 @@ namespace FloodFill.ThreeD
 
         private void Refresh()
         {
+            RefreshAutoSolverAvailability();
             if (!started || moves == null) return;
             if (manager.IsLoading || !string.IsNullOrEmpty(manager.LoadingError))
             {
@@ -748,12 +749,12 @@ namespace FloodFill.ThreeD
             if (settings != null && settings.activeSelf && target != settings) FloodAudioManager.Instance?.SaveSettings();
             if (audioScreen != target)
             {
-                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
-                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || (victoryPopup != null && target == victoryPopup.gameObject);
+                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == autoSolverConfirmation || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
+                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == autoSolverConfirmation || (victoryPopup != null && target == victoryPopup.gameObject);
                 if (isPopup || wasPopup) FloodAudioSignals.Popup(isPopup);
                 audioScreen = target;
             }
-            FloodAudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
+            FloodAudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
             if (target != setup && fruitDropdownMenu != null) fruitDropdownMenu.SetActive(false);
             HideAll(); target.SetActive(true); target.transform.SetAsLastSibling();
             FloodTouchInput3D.ShowFeedback(target.transform);
@@ -804,7 +805,7 @@ namespace FloodFill.ThreeD
             }
             BuildCubeCluster(menu.transform);
         }
-        private void HideAll() { if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
+        private void HideAll() { if(autoSolverConfirmation!=null)autoSolverConfirmation.SetActive(false); if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
 
 #if UNITY_EDITOR
         private void HideLegacyUI(Transform canvas)
@@ -854,7 +855,7 @@ namespace FloodFill.ThreeD
         private static void Stretch(RectTransform rect) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero; }
 #endif
 
-        private void OnDestroy() { FloodLevelProgression3D.Changed-=RefreshProgressionUI;StopDevelopmentSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
+        private void OnDestroy() { DisposeAutoSolverBudgetCheck(); FloodLevelProgression3D.Changed-=RefreshProgressionUI;StopDevelopmentSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
     }
 
 }

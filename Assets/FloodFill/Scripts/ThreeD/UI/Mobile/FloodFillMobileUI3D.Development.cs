@@ -65,6 +65,7 @@ namespace FloodFill.ThreeD
             StopDevelopmentSolver();
             if (manager.IsLoading || manager.State != FloodFillGameManager3D.GameState.Playing || !manager.BoardManager.HasActiveBoard)
             { developmentMessage = "Start or Continue an unfinished level first."; RefreshDevelopmentStatus(); return; }
+            autoSolverPlaybackActive=true;CancelAutoSolverBudgetCheck();RefreshAutoSolverAvailability();
             manager.PowerUps?.CancelActivePowerUp();
             manager.BoardManager.SetBoardVisible(true);
             Show(hud);
@@ -74,10 +75,13 @@ namespace FloodFill.ThreeD
         {
             if (developmentCancellation != null) { try { developmentCancellation.Cancel(); } catch (ObjectDisposedException) { } developmentCancellation = null; }
             if (developmentSolver != null) { StopCoroutine(developmentSolver); developmentSolver = null; developmentMessage = "Stopped."; }
+            autoSolverPlaybackActive=false;RefreshAutoSolverAvailability();
             RefreshDevelopmentStatus();
         }
         private IEnumerator RunDevelopmentSolver()
         {
+            // Assign the coroutine handle before a cached plan can fail or finish synchronously.
+            yield return null;
             developmentMessage = "Calculating…";
             while (manager.State == FloodFillGameManager3D.GameState.Playing && (manager.IsLoading || !manager.CanInteract || Time.time < manager.BoardManager.VisualsSettledAt)) yield return null;
             if (manager.State != FloodFillGameManager3D.GameState.Playing) { FinishDevelopmentSolver("Level is no longer playing."); yield break; }
@@ -86,22 +90,25 @@ namespace FloodFill.ThreeD
             string attempt = manager.CurrentAchievementAttempt?.id;
             int moves = manager.MoveCount;
             long revision = board.PowerUpRevision;
-            var cancellation = new CancellationTokenSource(); developmentCancellation = cancellation;
-            var task = Task.Run(() =>
+            if(!TryGetAutoSolverPlan(out var graph,out var result))
             {
-                try
+                var cancellation = new CancellationTokenSource(); developmentCancellation = cancellation;
+                var task = Task.Run(() =>
                 {
-                    if (!FloodFillRegionGraph3D.TryBuild(snapshot, out var graph, cancellation.Token)) return ((FloodFillRegionGraph3D)null, (FloodFillSolverResult)null);
-                    return (graph, FloodFillMoveSolver3D.Solve(graph, new MoveSolverSettings(), true, cancellation.Token));
-                }
-                finally { cancellation.Dispose(); }
-            });
-            _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
-            while (!task.IsCompleted) yield return null;
-            developmentCancellation = null;
-            if (task.IsFaulted) { Debug.LogException(task.Exception); FinishDevelopmentSolver("Solver failed. Try again."); yield break; }
-            if (task.IsCanceled) { FinishDevelopmentSolver("Stopped."); yield break; }
-            var (graph, result) = task.Result;
+                    try
+                    {
+                        if (!FloodFillRegionGraph3D.TryBuild(snapshot, out var calculatedGraph, cancellation.Token)) return ((FloodFillRegionGraph3D)null, (FloodFillSolverResult)null);
+                        return (calculatedGraph, FloodFillMoveSolver3D.Solve(calculatedGraph, new MoveSolverSettings(), true, cancellation.Token));
+                    }
+                    finally { cancellation.Dispose(); }
+                });
+                _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                while (!task.IsCompleted) yield return null;
+                developmentCancellation = null;
+                if (task.IsFaulted) { Debug.LogException(task.Exception); FinishDevelopmentSolver("Solver failed. Try again."); yield break; }
+                if (task.IsCanceled) { FinishDevelopmentSolver("Stopped."); yield break; }
+                (graph, result) = task.Result;
+            }
             if (graph == null || result == null || !result.SolutionValidated) { FinishDevelopmentSolver("No validated solution found."); yield break; }
             if (result.BestMoveCount > manager.CurrentMoveBudget - manager.MoveCount)
             { FinishDevelopmentSolver($"Needs {result.BestMoveCount} moves; only {manager.CurrentMoveBudget-manager.MoveCount} remain."); yield break; }
@@ -121,7 +128,7 @@ namespace FloodFill.ThreeD
             }
             FinishDevelopmentSolver(manager.State == FloodFillGameManager3D.GameState.Won ? "Level completed." : "Playback finished.");
         }
-        private void FinishDevelopmentSolver(string message) { developmentMessage = message; developmentSolver = null; RefreshDevelopmentStatus(); }
+        private void FinishDevelopmentSolver(string message) { developmentMessage = message; developmentSolver = null; autoSolverPlaybackActive=false;RefreshAutoSolverAvailability();RefreshDevelopmentStatus(); }
         public void RestartDevelopmentLevel()
         {
             StopDevelopmentSolver();

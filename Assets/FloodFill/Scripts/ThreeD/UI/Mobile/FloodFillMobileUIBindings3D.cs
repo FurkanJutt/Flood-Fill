@@ -33,6 +33,9 @@ namespace FloodFill.ThreeD
             {
                 case FloodFillUIAction.Achievements: OpenAchievements(); break;
                 case FloodFillUIAction.Levels: OpenLevelSelection(); break;
+                case FloodFillUIAction.PromptAutoSolver: OpenAutoSolverConfirmation(); break;
+                case FloodFillUIAction.ConfirmAutoSolver: ConfirmAutoSolver(); break;
+                case FloodFillUIAction.CancelAutoSolver: CancelAutoSolver(); break;
                 case FloodFillUIAction.Play: PlayConfiguredGame(); break;
                 case FloodFillUIAction.Continue: Continue(); break;
                 case FloodFillUIAction.Setup: OpenCustomSetup(); break;
