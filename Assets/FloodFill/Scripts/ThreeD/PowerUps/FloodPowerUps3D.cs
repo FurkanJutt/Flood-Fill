@@ -92,6 +92,7 @@ namespace FloodFill.ThreeD.PowerUps
         private void Message(string text){ui?.SetPowerUpInstruction(text);}
         public bool TryUndo()
         {
+            if(game!=null&&CanSelect&&!settings.Unlimited&&FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.Undo)==0){ui?.OpenEconomyReplenishment(3);return false;}
             if(game==null||!game.UndoLastMove())return false;
             Sound(settings.Definition(FloodPowerUpKind.Undo).activationSound);Refresh();return true;
         }
@@ -99,6 +100,7 @@ namespace FloodFill.ThreeD.PowerUps
         public void Select(FloodPowerUpKind kind)
         {
             if(kind==FloodPowerUpKind.Undo){TryUndo();return;}
+            if(CanSelect&&!settings.Unlimited&&FloodPowerUpInventory3D.Quantity(kind)==0){ui?.OpenEconomyReplenishment((int)kind);return;}
             if(SelectedKind==kind){CancelActivePowerUp();return;}
             if(!CanSelect||!Available(kind)){Sound(settings.unavailableSound);return;}
             CancelActivePowerUp();SelectedKind=kind;TargetColor=-1;Trace("Selected "+kind);

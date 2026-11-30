@@ -47,7 +47,7 @@ namespace FloodFill.ThreeD
         }
         public void RefillDevelopmentPowerUps()
         {
-            manager?.MarkAchievementAttemptIneligible("Development power-up refill");
+            manager?.MarkDevelopmentEconomy();
             var config = Resources.Load<FloodPowerUpSettings3D>("FloodPowerUps");
             if (config == null) { developmentMessage = "Power-up settings are unavailable."; RefreshDevelopmentStatus(); return; }
             bool saved = true;
@@ -60,31 +60,47 @@ namespace FloodFill.ThreeD
             developmentMessage = saved ? "Power-ups refilled." : "Refill could not be saved. Try again.";
             RefreshDevelopmentStatus();
         }
-        public void StartDevelopmentSolver()
+        private bool solverIsDevelopment;
+        private string economicSolverActivation;
+        public void StartDevelopmentSolver()=>StartEconomicSolver(true);
+        private void StartPlayerAutoSolver()=>StartEconomicSolver(false);
+        private void StartEconomicSolver(bool development)
         {
-            if(AutoSolverCount<=0){developmentMessage="No Auto Solver available. Add one first.";RefreshDevelopmentStatus();return;}
+            if(!development&&AutoSolverCount<=0){OpenEconomyReplenishment(4);return;}
             StopDevelopmentSolver();
-            if (manager.IsLoading || manager.State != FloodFillGameManager3D.GameState.Playing || !manager.BoardManager.HasActiveBoard)
-            { developmentMessage = "Start or Continue an unfinished level first."; RefreshDevelopmentStatus(); return; }
+            if(manager.IsLoading||manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard)
+            {developmentMessage="Start or Continue an unfinished level first.";RefreshDevelopmentStatus();return;}
+            solverIsDevelopment=development;economicSolverActivation=null;
             autoSolverPlaybackActive=true;CancelAutoSolverBudgetCheck();RefreshAutoSolverAvailability();
-            manager.PowerUps?.CancelActivePowerUp();
-            manager.BoardManager.SetBoardVisible(true);
-            Show(hud);
-            developmentSolver = StartCoroutine(RunDevelopmentSolver());
+            manager.PowerUps?.CancelActivePowerUp();manager.BoardManager.SetBoardVisible(true);Show(hud);manager.SetSolverInputLocked(true);
+            developmentSolver=StartCoroutine(GuardSolverPlayback());
         }
         public void StopDevelopmentSolver()
         {
-            if (developmentCancellation != null) { try { developmentCancellation.Cancel(); } catch (ObjectDisposedException) { } developmentCancellation = null; }
-            if (developmentSolver != null) { StopCoroutine(developmentSolver); developmentSolver = null; developmentMessage = "Stopped."; }
-            autoSolverPlaybackActive=false;RefreshAutoSolverAvailability();
-            RefreshDevelopmentStatus();
+            if(developmentCancellation!=null){try{developmentCancellation.Cancel();}catch(ObjectDisposedException){}developmentCancellation=null;}
+            if(developmentSolver!=null){StopCoroutine(developmentSolver);developmentSolver=null;developmentMessage="Stopped.";}
+            if(!string.IsNullOrEmpty(economicSolverActivation))Economy.FloodEconomyService3D.EndSolver(economicSolverActivation,false);
+            economicSolverActivation=null;autoSolverPlaybackActive=false;if(manager!=null)manager.SetSolverInputLocked(false);
+            RefreshAutoSolverAvailability();RefreshDevelopmentStatus();
+        }
+        private IEnumerator GuardSolverPlayback()
+        {
+            var playback=RunDevelopmentSolver();
+            while(true)
+            {
+                bool next;object current=null;
+                try{next=playback.MoveNext();if(next)current=playback.Current;}
+                catch(Exception error){Debug.LogException(error);FinishDevelopmentSolver("Solver playback failed safely.",true);yield break;}
+                if(!next)yield break;
+                yield return current;
+            }
         }
         private IEnumerator RunDevelopmentSolver()
         {
             // Assign the coroutine handle before a cached plan can fail or finish synchronously.
             yield return null;
             developmentMessage = "Calculating…";
-            while (manager.State == FloodFillGameManager3D.GameState.Playing && (manager.IsLoading || !manager.CanInteract || Time.time < manager.BoardManager.VisualsSettledAt)) yield return null;
+            while (manager.State == FloodFillGameManager3D.GameState.Playing && (manager.IsLoading || !manager.CanSolverStep || Time.time < manager.BoardManager.VisualsSettledAt)) yield return null;
             if (manager.State != FloodFillGameManager3D.GameState.Playing) { FinishDevelopmentSolver("Level is no longer playing."); yield break; }
             var board = manager.BoardManager;
             if (!board.TryCreateSolverSnapshot(out var snapshot)) { FinishDevelopmentSolver("Board could not be read."); yield break; }
@@ -116,23 +132,32 @@ namespace FloodFill.ThreeD
             for (int i = 0; i < result.BestMoveCount; i++)
             {
                 while (!manager.IsLoading && manager.State == FloodFillGameManager3D.GameState.Playing &&
-                    (!manager.CanInteract || Time.time < board.VisualsSettledAt)) yield return null;
+                    (!manager.CanSolverStep || Time.time < board.VisualsSettledAt)) yield return null;
                 if (manager.CurrentAchievementAttempt?.id != attempt || manager.IsLoading || manager.State != FloodFillGameManager3D.GameState.Playing || manager.MoveCount != moves || board.PowerUpRevision != revision)
-                { FinishDevelopmentSolver("Board changed. Start solver again."); yield break; }
+                { FinishDevelopmentSolver("Board changed. Start solver again.",true); yield break; }
                 var cell = board.CellAtLogical(graph.RepresentativeLogicalIndices[result.BestRegionSequence[i]]);
-                if (cell == null) { FinishDevelopmentSolver("Solver target is unavailable."); yield break; }
+                if (cell == null) { FinishDevelopmentSolver("Solver target is unavailable.",true); yield break; }
                 developmentMessage = $"Solving {i+1} / {result.BestMoveCount}";
                 // Charge once, only when the validated plan is ready to play its first move.
-                if(i==0&&!FloodAutoSolverInventory3D.TryUse())
-                {FinishDevelopmentSolver(FloodAutoSolverInventory3D.LastError??"No Auto Solver available.");yield break;}
-                manager.ExecuteHintMove(cell, result.BestColorSequence[i]);
-                if (manager.MoveCount != moves + 1) { if(i==0)FloodAutoSolverInventory3D.Add(1);FinishDevelopmentSolver("Move was not accepted. Start solver again."); yield break; }
+                if(i==0)
+                {
+                    if(!manager.BeginEconomicSolver(solverIsDevelopment,out var activationError)){FinishDevelopmentSolver(activationError??"Activation could not be saved.");yield break;}
+                    economicSolverActivation=manager.EconomyAttempt.solverActivationId;
+                }
+                manager.ExecuteEconomicSolverMove(cell, result.BestColorSequence[i]);
+                if (manager.MoveCount != moves + 1) { FinishDevelopmentSolver("Move was not accepted. Start solver again.",true); yield break; }
                 moves = manager.MoveCount; revision = board.PowerUpRevision;
                 yield return new WaitForSecondsRealtime(.4f);
             }
-            FinishDevelopmentSolver(manager.State == FloodFillGameManager3D.GameState.Won ? "Level completed." : "Playback finished.");
+            bool completed=manager.State == FloodFillGameManager3D.GameState.Won;
+            FinishDevelopmentSolver(completed ? "Level completed." : "The validated solution did not finish the level. Auto Solver refunded.",!completed);
         }
-        private void FinishDevelopmentSolver(string message) { developmentMessage = message; developmentSolver = null; autoSolverPlaybackActive=false;RefreshAutoSolverAvailability();RefreshDevelopmentStatus(); }
+        private void FinishDevelopmentSolver(string message,bool technicalFailure=false)
+        {
+            if(!string.IsNullOrEmpty(economicSolverActivation))Economy.FloodEconomyService3D.EndSolver(economicSolverActivation,technicalFailure);
+            economicSolverActivation=null;developmentMessage=message;developmentSolver=null;autoSolverPlaybackActive=false;
+            if(manager!=null)manager.SetSolverInputLocked(false);RefreshAutoSolverAvailability();RefreshDevelopmentStatus();
+        }
         public void RestartDevelopmentLevel()
         {
             StopDevelopmentSolver();
@@ -150,6 +175,7 @@ namespace FloodFill.ThreeD
         }
         public void AddDevelopmentAutoSolver()
         {
+            manager?.MarkDevelopmentEconomy();
             developmentMessage=FloodAutoSolverInventory3D.Add(1)?"Auto Solver added.":FloodAutoSolverInventory3D.LastError;
             RefreshDevelopmentStatus();
         }

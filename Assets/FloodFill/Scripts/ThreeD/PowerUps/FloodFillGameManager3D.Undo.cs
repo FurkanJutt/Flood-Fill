@@ -44,7 +44,7 @@ namespace FloodFill.ThreeD
         {
             if(!CanUndoLastMove)return false;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(PowerUps.settings.Unlimited)MarkAchievementAttemptIneligible("Unlimited development inventory");
+            if(PowerUps.settings.Unlimited)MarkDevelopmentEconomy();
 #endif
             PowerUps?.ui?.StopDevelopmentSolver();PowerUps?.CancelActivePowerUp();
             var snapshot=undoMove;

@@ -23,7 +23,7 @@ namespace FloodFill.ThreeD
             Levels[path]=definition;
         }
         public static string LevelId(int mode,int difficulty,int level) { FloodLevelProgression3D.Index(mode,difficulty,level);return $"{mode}_{difficulty}_{level}"; }
-        public static string LevelPath(int mode,int difficulty,int level)=>Path.Combine(Application.persistentDataPath,"numbered-levels-v1",LevelId(mode,difficulty,level)+".json");
+        public static string LevelPath(int mode,int difficulty,int level)=>Path.Combine(FloodProfilePaths3D.PersistentPath,"numbered-levels-v1",LevelId(mode,difficulty,level)+".json");
         private static string HashBoardJson(string json)
         {
             using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(json))).Replace("-","");

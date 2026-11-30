@@ -1,0 +1,1 @@
+PASS: 34 checks; current customized scene with missing ad-progress label; all five zero-stock buttons; four purchases and exact charges; pause/resume; disabled ads; destroyed optional label.

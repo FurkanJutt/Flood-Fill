@@ -118,7 +118,7 @@ namespace FloodFill.ThreeD
         private bool isCampaignGame;
         private int activeCampaignLevel = 1;
 
-        public bool CanChooseColor => !undoInProgress && !IsLoading && string.IsNullOrEmpty(LoadingError) && State == GameState.Playing && !audioPaused && boardManager != null && boardManager.HasActiveBoard && !boardManager.IsStartAnimationPlaying;
+        public bool CanChooseColor => (!solverInputLocked||solverDriving) && !undoInProgress && !IsLoading && string.IsNullOrEmpty(LoadingError) && State == GameState.Playing && !audioPaused && boardManager != null && boardManager.HasActiveBoard && !boardManager.IsStartAnimationPlaying;
         public bool CanInteract => CanChooseColor && (PowerUps == null || !PowerUps.IsExecuting);
         public int MoveCount { get; private set; }
         public int Score { get; private set; }
@@ -157,7 +157,7 @@ namespace FloodFill.ThreeD
             if (boardModeDropdown != null) InitializeBoardModeDropdown();
             if (boardSizeDropdown != null) InitializeBoardSizeDropdown();
             if (difficultyDropdown != null) InitializeDifficultyDropdown();
-            CampaignLevel = Mathf.Max(1, PlayerPrefs.GetInt(CampaignLevelKey, 1));
+            CampaignLevel = Mathf.Max(1, PlayerPrefs.GetInt(FloodProfilePaths3D.Key(CampaignLevelKey), 1));
             HasSavedSession = TryRestoreSavedSession();
             gameSessionActive = HasSavedSession;
             if (HasSavedSession)
@@ -202,13 +202,13 @@ namespace FloodFill.ThreeD
             if(difficultyIndex<0||difficultyIndex>3){FloodLevelProgression3D.Notify("Unsupported difficulty.");return;}
             if(!isCampaignGame||!IsAuthorizedRestart)
             {
-                int nextCampaignLevel=Mathf.Max(1,PlayerPrefs.GetInt(CampaignLevelKey,CampaignLevel));
+                int nextCampaignLevel=Mathf.Max(1,PlayerPrefs.GetInt(FloodProfilePaths3D.Key(CampaignLevelKey),CampaignLevel));
                 var denied=FloodLevelProgression3D.CustomLockMessage(nextCampaignLevel%CampaignLevelsPerSize==0?1:0,difficultyIndex,6);
                 if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
             }
             NumberedLevel = 0;
             authorizedSessionRestart=true;
-            CampaignLevel = Mathf.Max(1, PlayerPrefs.GetInt(CampaignLevelKey, CampaignLevel));
+            CampaignLevel = Mathf.Max(1, PlayerPrefs.GetInt(FloodProfilePaths3D.Key(CampaignLevelKey), CampaignLevel));
             int maxStructuredLevel = LegacyCampaignSizeCount * CampaignLevelsPerSize;
             int sizeIndex = CampaignLevel <= maxStructuredLevel
                 ? (CampaignLevel - 1) / CampaignLevelsPerSize
@@ -255,13 +255,13 @@ namespace FloodFill.ThreeD
 
         private int GetRandomCampaignSizeIndex()
         {
-            int savedLevel = PlayerPrefs.GetInt(CampaignRandomSizeLevelKey, -1);
-            int savedIndex = PlayerPrefs.GetInt(CampaignRandomSizeIndexKey, -1);
+            int savedLevel = PlayerPrefs.GetInt(FloodProfilePaths3D.Key(CampaignRandomSizeLevelKey), -1);
+            int savedIndex = PlayerPrefs.GetInt(FloodProfilePaths3D.Key(CampaignRandomSizeIndexKey), -1);
             if (savedLevel != CampaignLevel || savedIndex < 0 || savedIndex >= LegacyCampaignSizeCount)
             {
                 savedIndex = Random.Range(0, LegacyCampaignSizeCount);
-                PlayerPrefs.SetInt(CampaignRandomSizeLevelKey, CampaignLevel);
-                PlayerPrefs.SetInt(CampaignRandomSizeIndexKey, savedIndex);
+                PlayerPrefs.SetInt(FloodProfilePaths3D.Key(CampaignRandomSizeLevelKey), CampaignLevel);
+                PlayerPrefs.SetInt(FloodProfilePaths3D.Key(CampaignRandomSizeIndexKey), savedIndex);
                 PlayerPrefs.Save();
             }
             return savedIndex;
@@ -271,12 +271,13 @@ namespace FloodFill.ThreeD
         {
             if (!isCampaignGame || CampaignLevel > activeCampaignLevel) return;
             CampaignLevel = activeCampaignLevel + 1;
-            PlayerPrefs.SetInt(CampaignLevelKey, CampaignLevel);
+            PlayerPrefs.SetInt(FloodProfilePaths3D.Key(CampaignLevelKey), CampaignLevel);
             PlayerPrefs.Save();
         }
 
         public void PauseGame()
         {
+            pauseRevision++;
             if (State != GameState.Playing) return;
             if (!audioPaused) { audioPaused = true; FloodAudioSignals.Pause(true); }
             RefreshUI();
@@ -284,6 +285,7 @@ namespace FloodFill.ThreeD
 
         public void ResumeGame()
         {
+            if(economyPauseHolds>0)return;
             if (State == GameState.Playing)
             {
                 if (audioPaused) { audioPaused = false; FloodAudioSignals.Pause(false); }
@@ -422,7 +424,7 @@ namespace FloodFill.ThreeD
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
             elapsedTimerActive = false; ElapsedSeconds = 0;
-            ActiveLevelDefinition = null; SecondaryGoals = null; preparedGoalTrace = null; scoreAttempt=null;
+            ActiveLevelDefinition = null; SecondaryGoals = null; preparedGoalTrace = null; scoreAttempt=null; economyAttempt=null;solverInputLocked=solverDriving=false;
             HasSavedSession = false; availableSession = null; failedToRestoreSession = false;
             CancelPendingSolver();
             solverGenerationId++;
@@ -1110,16 +1112,20 @@ namespace FloodFill.ThreeD
             SetColorInputEnabled(false);
             if (state == GameState.Won)
             {
-                if (SecondaryGoals != null && NumberedLevel > 0)
+                if (EconomyEligible && SecondaryGoals != null && NumberedLevel > 0)
                 {
                     try { FloodLevelProgression3D.RecordSecondaryGoals(NumberedMode,(int)difficulty,NumberedLevel,SecondaryGoals.Goals,SecondaryGoals.Complete(true,MoveCount,CurrentPlayerColor,ElapsedSeconds),ElapsedSeconds); }
                     catch (System.Exception error) { Debug.LogWarning("Secondary goal rewards could not be saved: " + error.Message); }
                 }
                 AdvanceCampaignAfterWin();
-                if (NumberedLevel > 0) FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, EarnedStars);
+                if (NumberedLevel > 0)
+                {
+                    if(EconomyEligible)FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, EarnedStars);
+                    else FloodLevelProgression3D.RecordRestrictedCompletion(NumberedMode,(int)difficulty,NumberedLevel,economyAttempt?.development==true);
+                }
             }
             if (state == GameState.Lost) SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
-            if(state==GameState.Won)RecordSuccessfulScore();
+            if(state==GameState.Won&&EconomyEligible)RecordSuccessfulScore();
             SaveSession();
             if (resultCoroutine != null)
             {
@@ -1162,7 +1168,7 @@ namespace FloodFill.ThreeD
             if (capturedText != null) capturedText.text = $"Captured: {displayedPercentage}%";
             if (scoreText != null) scoreText.text = $"Score: {Score:N0}";
             SetColorInputEnabled(CanChooseColor);
-            orbitCamera?.SetInputEnabled(!IsLoading && string.IsNullOrEmpty(LoadingError) && !boardManager.IsStartAnimationPlaying && !audioPaused);
+            orbitCamera?.SetInputEnabled(!IsLoading && string.IsNullOrEmpty(LoadingError) && !boardManager.IsStartAnimationPlaying && !audioPaused && !solverInputLocked);
             if (difficultyDropdown != null)
             {
                 difficultyDropdown.interactable = State == GameState.Playing &&
@@ -1231,6 +1237,7 @@ namespace FloodFill.ThreeD
             MoveCount = Mathf.Max(0, saved.moveCount);
             Score = Mathf.Max(0, saved.score);
             RestoreScoreAttempt(saved);
+            RestoreEconomyAttempt(saved);
             currentMoveBudget = Mathf.Max(1, saved.currentMoveBudget);
             CurrentMoveBudgetProfile = saved.moveBudgetProfile;
             LastSolverResult = null;
@@ -1354,6 +1361,7 @@ namespace FloodFill.ThreeD
                 secondaryGoalAttempt = SecondaryGoals?.Attempt,
                 score = Score,
                 scoring = scoreAttempt,
+                economyAttempt = economyAttempt,
                 currentMoveBudget = currentMoveBudget,
                 selectedColorIndex = SelectedColorIndex,
                 gameState = (int)State,

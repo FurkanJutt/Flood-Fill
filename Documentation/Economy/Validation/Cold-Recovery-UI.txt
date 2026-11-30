@@ -1,0 +1,1 @@
+PASS: 40 cold-process/backup/claim-proof/frozen-config/UI assertions; captures in /tmp/FloodEconomy*.png.

@@ -145,3 +145,9 @@ crashlytics-build.properties
 # by your Unity/Burst version.
 # Handwritten balance regression test project
 !/Tools/FloodBalance.Tests/FloodBalance.Tests.csproj
+
+# Handwritten economy regression project
+!/Tools/FloodEconomy.Tests/FloodEconomy.Tests.csproj
+
+# Explicit isolated economy test profiles
+/UserSettings/FloodEconomyTests/

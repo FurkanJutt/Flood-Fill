@@ -38,7 +38,7 @@ namespace FloodFill.ThreeD.PowerUps
             for(int i=0;i<3;i++)
             {
                 var kind=(FloodPowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
-                bool usable=owner.Available(kind);buttons[i].interactable=settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected);
+                bool usable=owner.Available(kind);buttons[i].interactable=settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||FloodPowerUpInventory3D.Quantity(kind)==0);
                 bool disabled=!buttons[i].interactable&&!selected;
                 backgroundStates[i].ApplyState(selected,disabled);
                 iconStates[i].ApplyState(selected,disabled);

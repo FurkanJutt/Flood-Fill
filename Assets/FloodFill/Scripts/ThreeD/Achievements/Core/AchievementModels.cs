@@ -100,6 +100,11 @@ namespace FloodFill.ThreeD.Achievements
         public bool overrideFilters;
         public AchievementFilters filters=new AchievementFilters();
         public List<AchievementReward> rewards=new List<AchievementReward>();
+        public bool useDefaultEconomyRewards=true;
+        public long rewardCoins,rewardDiamonds;
+        public int[] guaranteedPowerUps=new int[5];
+        public int randomRegularRewards;
+        public bool combineAutoSolverAndRandom;
     }
     [Serializable] public sealed class AchievementDefinition
     {
@@ -142,7 +147,7 @@ namespace FloodFill.ThreeD.Achievements
     {
         public string key;
         public int mode,difficulty,level,size,occupied,budget,stars,bestMoves,failures;
-        public bool completed,hasTime,hasScore,legacy,goalsKnown,custom,swapFinish,blastFinish,hadOneStar;
+        public bool completed,hasTime,hasScore,legacy,goalsKnown,custom,swapFinish,blastFinish,hadOneStar,solverCompleted;
         public double bestSeconds;
         public int scoreVersion=1;
         public List<AchievementScoreRecord> scoreRecords=new List<AchievementScoreRecord>();

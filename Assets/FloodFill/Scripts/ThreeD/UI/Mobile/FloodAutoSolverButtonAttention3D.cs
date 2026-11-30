@@ -15,18 +15,21 @@ namespace FloodFill.ThreeD
         private Button button;
         private Quaternion restingRotation;
         private bool hasRestingRotation;
+        private bool owned;
         private void OnEnable()
         {
-            if(!Application.isPlaying||FloodAutoSolverInventory3D.Count<=0)return;
+            if(!Application.isPlaying)return;
             button=GetComponent<Button>();
             restingRotation=transform.localRotation;hasRestingRotation=true;
+            FloodAutoSolverInventory3D.Changed+=OwnershipChanged;OwnershipChanged();
             RefreshAttention();
         }
+        private void OwnershipChanged(){owned=FloodAutoSolverInventory3D.Count>0;RefreshAttention();}
         private void LateUpdate()=>RefreshAttention();
         private void RefreshAttention()
         {
             if(!Application.isPlaying||!hasRestingRotation)return;
-            if(button!=null&&button.isActiveAndEnabled&&button.IsInteractable())
+            if(button!=null&&button.isActiveAndEnabled&&button.IsInteractable()&&owned)
             {if(animationLoop==null)animationLoop=StartCoroutine(Animate());}
             else StopAnimation();
         }
@@ -58,6 +61,7 @@ namespace FloodFill.ThreeD
         }
         private void OnDisable()
         {
+            FloodAutoSolverInventory3D.Changed-=OwnershipChanged;
             StopAnimation();
             if(hasRestingRotation)transform.localRotation=restingRotation;
             hasRestingRotation=false;

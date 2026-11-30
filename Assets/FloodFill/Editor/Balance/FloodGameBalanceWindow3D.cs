@@ -12,7 +12,7 @@ namespace FloodFill.EditorTools
         private int solution=20,regions=60,difficulty=1,moves=21,accumulated=1200,before=50,after=45,lowest=50;
         private bool won=true,assisted;
         private static readonly string[] Names={"Easy","Medium","Hard","Expert"};
-        [MenuItem("Tools/FloodFill/Game Balance")]
+        [MenuItem("Tools/Flood Fill/Game Balance")]
         public static void Open()=>GetWindow<FloodGameBalanceWindow3D>("Game Balance");
         public static void Install()
         {

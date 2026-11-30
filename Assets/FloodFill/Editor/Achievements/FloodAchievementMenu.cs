@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FloodFill.ThreeD.Achievements;
+using FloodFill.ThreeD.Economy;
 using UnityEditor;
 using UnityEngine;
 namespace FloodFill.EditorTools
@@ -44,9 +45,10 @@ namespace FloodFill.EditorTools
                 if(GUILayout.Button("Duplicate",EditorStyles.toolbarButton))Duplicate();
                 if(GUILayout.Button("Delete / Disable",EditorStyles.toolbarButton))Delete();
             }
-            if(GUILayout.Button("Save Changes",EditorStyles.toolbarButton)){serialized?.ApplyModifiedProperties();AssetDatabase.SaveAssets();ValidateAll();}
+            if(GUILayout.Button("Save Changes",EditorStyles.toolbarButton)){serialized?.ApplyModifiedProperties();ValidateAll();if(!validation.Any(v=>v.StartsWith("ERROR:",StringComparison.Ordinal)))AssetDatabase.SaveAssets();else EditorUtility.DisplayDialog("Invalid achievement configuration","Resolve the validation errors before saving.","Back");}
             if(GUILayout.Button("Validate All",EditorStyles.toolbarButton))ValidateAll();
             if(GUILayout.Button("Refresh",EditorStyles.toolbarButton))Reload();
+            if(GUILayout.Button("Apply Economy Defaults to Catalog",EditorStyles.toolbarButton))ApplyEconomyDefaults();
             if(GUILayout.Button("Export JSON",EditorStyles.toolbarButton))Export();
             if(GUILayout.Button("Import JSON",EditorStyles.toolbarButton))Import();
             GUILayout.FlexibleSpace();showTesting=GUILayout.Toggle(showTesting,"Isolated Testing",EditorStyles.toolbarButton);EditorGUILayout.EndHorizontal();
@@ -158,7 +160,8 @@ namespace FloodFill.EditorTools
             {
                 var t=tiers.GetArrayElementAtIndex(i);EditorGUILayout.BeginVertical("box");EditorGUILayout.LabelField("Tier "+(i+1),EditorStyles.boldLabel);EditorGUILayout.SelectableLabel(t.FindPropertyRelative("id").stringValue,EditorStyles.miniLabel,GUILayout.Height(18));
                 Field(t,"target");Field(t,"description");Field(t,"overrideFilters");if(t.FindPropertyRelative("overrideFilters").boolValue)DrawFilters(t.FindPropertyRelative("filters"),selected.definition.metric);
-                var rewards=t.FindPropertyRelative("rewards");if(rewards.arraySize==0)EditorGUILayout.LabelField("No Reward Configured",EditorStyles.miniLabel);
+                DrawEconomyRewards(t,i,tiers.arraySize);
+                var rewards=t.FindPropertyRelative("rewards");if(rewards.arraySize==0)EditorGUILayout.LabelField("No legacy reward entries",EditorStyles.miniLabel);
                 for(int j=0;j<rewards.arraySize;j++)
                 {
                     var r=rewards.GetArrayElementAtIndex(j);EditorGUILayout.BeginVertical("box");EditorGUILayout.LabelField("Reward entry: "+r.FindPropertyRelative("id").stringValue,EditorStyles.miniLabel);
@@ -167,12 +170,56 @@ namespace FloodFill.EditorTools
                     if(assigned!=current){Undo.RecordObject(database,"Assign reward icon");if(string.IsNullOrEmpty(key))key="reward."+r.FindPropertyRelative("id").stringValue;r.FindPropertyRelative("iconKey").stringValue=key;database.SetIcon(key,assigned);EditorUtility.SetDirty(database);}
                     if(GUILayout.Button("Remove Reward Entry")){rewards.DeleteArrayElementAtIndex(j);EditorGUILayout.EndVertical();break;}EditorGUILayout.EndVertical();
                 }
-                if(GUILayout.Button("Add Future Reward Entry"))
+                if(GUILayout.Button("Add Legacy Compatibility Reward Entry"))
                 {
                     rewards.InsertArrayElementAtIndex(rewards.arraySize);var r=rewards.GetArrayElementAtIndex(rewards.arraySize-1);r.FindPropertyRelative("id").stringValue="reward."+Guid.NewGuid().ToString("N");r.FindPropertyRelative("enabled").boolValue=false;r.FindPropertyRelative("quantity").longValue=0;
                 }
                 EditorGUILayout.EndVertical();
             }
+        }
+        private void DrawEconomyRewards(SerializedProperty t,int index,int count)
+        {
+            EditorGUILayout.Space();EditorGUILayout.LabelField("Economy Rewards",EditorStyles.boldLabel);
+            var defaults=t.FindPropertyRelative("useDefaultEconomyRewards");EditorGUILayout.PropertyField(defaults,new GUIContent("Use default reward template"));
+            if(!defaults.boolValue)
+            {
+                Field(t,"rewardCoins");Field(t,"rewardDiamonds");
+                var power=t.FindPropertyRelative("guaranteedPowerUps");if(power.arraySize!=5)power.arraySize=5;
+                string[] names={"Guaranteed Color Swap","Guaranteed Smart Hint","Guaranteed Color Blast","Guaranteed Undo","Guaranteed Auto Solver"};
+                for(int i=0;i<4;i++)EditorGUILayout.PropertyField(power.GetArrayElementAtIndex(i),new GUIContent(names[i]));
+                if(selected.definition.hidden)
+                {
+                    EditorGUILayout.PropertyField(power.GetArrayElementAtIndex(4),new GUIContent(names[4]));
+                    if(power.GetArrayElementAtIndex(4).intValue>0)Field(t,"combineAutoSolverAndRandom");
+                }
+                else EditorGUILayout.LabelField(names[4],"Hidden achievements only");
+                if(power.GetArrayElementAtIndex(4).intValue==0||t.FindPropertyRelative("combineAutoSolverAndRandom").boolValue)Field(t,"randomRegularRewards");
+                else EditorGUILayout.LabelField("Random regular rewards","Replaced by guaranteed Auto Solver");
+            }
+            try
+            {
+                var reward=FloodEconomyService3D.AuthoredReward(selected.definition,selected.definition.tiers[index]);
+                string preview="Coins "+reward.coins+" · Diamonds "+reward.diamonds+" · Random regular ×"+reward.randomRegular;
+                for(int i=0;i<5;i++)if(reward.powerUps[i]>0)preview+=" · "+new[]{"Swap","Hint","Blast","Undo","Auto Solver"}[i]+" ×"+reward.powerUps[i];
+                EditorGUILayout.HelpBox(preview+"\nRandom contents are selected and persisted on completion. Existing pending rewards never change with this preview.",MessageType.Info);
+            }
+            catch(Exception e){EditorGUILayout.HelpBox(e.Message,MessageType.Error);}
+            if(GUILayout.Button("Restore Default Reward Template"))
+            {
+                defaults.boolValue=true;
+                var legacy=t.FindPropertyRelative("rewards");for(int i=0;i<legacy.arraySize;i++)legacy.GetArrayElementAtIndex(i).FindPropertyRelative("enabled").boolValue=false;
+            }
+        }
+        private void ApplyEconomyDefaults()
+        {
+            if(!EditorUtility.DisplayDialog("Apply economy default templates?","Use the centralized tier-count templates for non-custom tiers. Intentional custom overrides and active legacy reward definitions will be preserved. Pending and claimed snapshots are untouched.","Apply Defaults","Back"))return;
+            foreach(var asset in database.definitions)
+            {
+                if(asset==null)continue;Undo.RecordObject(asset,"Apply Economy Default Templates");
+                foreach(var tier in asset.definition.tiers)if(tier.useDefaultEconomyRewards&&!tier.rewards.Any(r=>r.Valid))tier.useDefaultEconomyRewards=true;
+                EditorUtility.SetDirty(asset);
+            }
+            AssetDatabase.SaveAssets();ValidateAll();
         }
         private void ValidateAll(){validation=AchievementValidation.Validate(database.Load());foreach(var asset in database.definitions)if(asset!=null&&asset.icon==null&&database.Icon(asset.definition.iconKey)==null)validation.Add("WARNING: "+asset.definition.id+": no local icon assigned; generic fallback is used.");Repaint();}
         private void Add()

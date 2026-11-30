@@ -1,0 +1,140 @@
+Flood Fill 3D — Currency, Economy and Rewards Implementation
+30 November 2026
+
+Implemented behavior
+
+The spendable wallet contains Coins and purple Diamonds only. Score, permanent gold stars and cyan secondary-goal diamonds remain progression values. New profiles receive 200 Coins, 5 Diamonds, three each of Color Swap, Smart Hint, Color Blast and Undo, and zero Auto Solvers. Existing quantities are retained.
+
+A first eligible numbered clear pays Easy 20, Medium 30, Hard 40 or Expert 60 Coins. Newly reward-eligible permanent stars pay 5 Coins each. Every distinct newly completed goal pays one Diamond when the numbered level is won. Mode, difficulty and level are all part of the identity. The reward ledger tracks first completion, best rewarded star count and individual goal IDs, so repeats do not pay again. Custom games do not pay direct level/star/goal currency; their legitimate achievements can still have claimable rewards.
+
+Zero-stock power-up controls open the same authored replenishment popup. Purchases add exactly one unit, persist currency and inventory together, close the popup, and require another press to activate the item. Color Swap costs 60 Coins or 2 Diamonds; Smart Hint 80 or 4; Color Blast 120 or 7; Undo only 2 Diamonds. Auto Solver has no currency purchase. Insufficient funds and full stock disable purchases; duplicate/stale offers are rejected centrally. The modal blocks board/camera input and pauses elapsed time; its pause lease resumes only a pause it owns.
+
+Default achievement rewards are independent for every tier:
+- Three tiers: 15 Coins; 30 Coins + 2 Diamonds; 2 Diamonds + one random regular power-up.
+- Two tiers: 15 Coins; 2 Diamonds + one random regular power-up.
+- One tier: 2 Diamonds + one random regular power-up.
+The four regular items have equal default weights. Auto Solver is never in the random pool. Eligibility creates a durable snapshot containing the resolved random item, before any claim. Closing the popup, restarting, or changing weights, quantities or tier definitions cannot reroll that snapshot. Capacity failures leave the entire reward pending. Claim Rewards is the only grant action. A completed tier can pay only once.
+
+Hidden tiers can override their rewards with guaranteed Auto Solver. This replaces random regular rewards unless the author explicitly chooses to combine them. No shipped hidden tier has been arbitrarily selected or given a new requirement. The author chooses the desired existing hidden tiers in Achievement Menu. Regular tiers cannot configure Auto Solver.
+
+The authored achievement reward popup shows the achievement icon, name, description, completed tier, stars, and only nonzero reward cards. It opens automatically at safe main-menu, level-selection or achievement screens, never over gameplay/results. Dismissed rewards remain available from the Achievement screen Rewards button and each completed tier's claim entry. Archived pending snapshots remain accessible even if a catalog tier is removed.
+
+Main Menu, Level Selection and replenishment show event-driven currency widgets. Gameplay has no permanent currency HUD. Popups are reusable instances with authored card children and assigned Inspector references, using existing project sprites and fonts. No new textures, icons, sprite sheets, graphical shaders, backgrounds or gradients were generated.
+
+Auto Solver policy
+
+The separate player Auto Solver inventory API remains independent of the four power-up kinds. Its count now resides in the existing atomic inventory file, so consuming a unit and saving the attempt's assistance flag cannot separate. Existing legacy PlayerPrefs stock migrates once.
+
+Player activation validates a solution within the remaining legal move budget before charging. The existing solver and animated move path are reused. Input is locked while playing. No valid plan means no charge. An interrupted or technically invalid playback restores one consumed unit once; deliberate Stop, navigation or abandonment does not refund an activated unit. Continue and Undo retain assistance flags. Interrupted activation recovery uses the saved activation ID and unfinished checkpoint.
+
+Solver wins complete/unlock a numbered level, award at most one star, preserve prior better progress, and grant no ordinary currency, new permanent goals, score/time/move bests or skill achievements. A later manual win retains the full opportunity to earn eligible first-completion, star and goal rewards.
+
+Per the user's clarification, completion-only achievements ARE allowed for player Auto Solver clears. Numbered completion/category milestones, First Steps and eligible completion-only custom milestones use the restricted completion reducer. Unassisted, move, speed, score, color, power-up-action, recovery and other skill conditions remain excluded. This option appears in Economy Menu and defaults to enabled. Development solver clears do not create claimable completion or skill progress.
+
+Developer inventory additions are tagged within the same stored quantities; legitimate units are consumed before developer-sourced units. Using developer-sourced stock marks the attempt as development activity. Old standalone Auto Solver stock is preserved and tagged as development-sourced because its previous acquisition path was the development tool. Historical stock/progression whose provenance cannot be established is preserved, not deleted. Explicit isolated test fixtures intentionally bypass this provenance tagging for testing actual player flows.
+
+Advertisements and cloud
+
+Watch Ad controls are present and disabled, including Auto Solver's 0/2 progress label. No ad callbacks, test rewards, SDK, network requests, counters or daily reset jobs were added. Future-only configuration stores regular quantities (1 each), Undo quantities (3, 2, then 1), two ads per Auto Solver, daily limits (5/5/3/5/4), shared limit 15, UTC reset hour and progress-carry flags. These fields do not activate advertising.
+
+No Firebase or other cloud dependency was added. Stable profile/reward/attempt IDs, schema versions, a central transaction boundary, permanent reward receipts, pending snapshots and bounded audit history provide extension points for later server-authoritative transactions and conflict handling. Cross-device synchronization is not implemented.
+
+Persistence, migration and recovery
+
+The existing power-up-inventory-v1.json remains the single wallet/inventory authority. Additive fields hold economy schema 1, profile UUID, Coins/Diamonds, separate Auto Solver quantity, developer provenance, permanent level reward high-water marks, frozen achievement snapshots, solver activation state, owed currency and the latest 128 audit records. This is not a second power-up inventory.
+
+Transactions stage a complete copy, check overflow/capacity/eligibility, write and flush a temporary file, atomically replace the primary with a backup, and only then publish events. The existing complete-session write-ahead checkpoint is retained for consumable gameplay actions. Failed writes roll back the staged balances/stock/claim state. The primary and backup are read on recovery; unreadable inventory files are preserved and made read-only rather than replaced with free starter stock.
+
+The achievement file remains separate. Claim markers reconcile from the authoritative wallet snapshot if its write succeeded but the achievement save failed. Conversely, a durable achievement claim marker can restore its exact frozen grant when an older inventory backup is loaded. Claimed and pending snapshots retain stable identities across catalog edits; a durable snapshot can restore a missing tier-completion witness. Critical economy transactions do not depend on the achievement toast being visible.
+
+Existing legitimate numbered completion/stars/goals seed the ledger on first wallet initialization. They are NOT retroactively paid. Future improvements beyond that baseline can pay. Existing reliably unclaimed completed tiers receive pending snapshots once. Any historical claim marker makes an old tier conservatively claimed/ambiguous; it is not silently paid again. Unknown legacy reward identifiers are retained as review-required snapshots and do not grant guessed contents. Historical data is not reset because its origin is unknown.
+
+Normal profile paths and progression keys remain unchanged. Editor test routing is explicit, Editor-only, and stored in SessionState. Files live under UserSettings/FloodEconomyTests/<selected-profile>; progression/setup keys receive a profile-specific prefix. Path validation rejects traversal outside this direct-child directory and symlink routing. Test profile selection survives Play Mode/domain reload in that Editor session. A fresh Editor process must explicitly select the test profile again. Physical-device builds do not contain the routing UI/code.
+
+Lowered authoring limits never trim existing inventory/currency. An achievement claim that cannot fully fit stays pending. Direct level rewards beyond the wallet maximum remain owed in the ledger and drain when later spending creates space. Arithmetic overflow aborts the staged transaction rather than wrapping. No offline implementation can recover data after both valid copies and all corroborating progress/claim data have been removed; those cases require an external backup.
+
+Scripts and responsibilities (all paths relative to project root)
+
+New under Assets/FloodFill/Scripts/ThreeD/Economy/:
+- Core/FloodEconomyModels3D.cs: serializable values, limits, reward templates, snapshots, ledger, audit, policy and future-ad fields.
+- Core/FloodEconomyRules3D.cs: pure purchases, level rewards, claims, deterministic weighted selection and committed-claim recovery.
+- Runtime/FloodEconomyConfig3D.cs: central Resources configuration.
+- Runtime/FloodEconomyService3D.cs: authoritative migration, offers, transactions, achievement/progression reconciliation and solver consume/refund.
+- Runtime/FloodFillGameManager3D.Economy.cs: attempt flags, solver execution/input lock and owned pause leases.
+- Runtime/FloodFillMobileUI3D.Economy.cs: authored UI reference and safe-screen integration.
+- UI/FloodCurrencyDisplay3D.cs: event-driven widget updates.
+- UI/FloodEconomyVisuals3D.cs: existing sprite/font references.
+- UI/FloodEconomyRewardCard3D.cs: reward icon/quantity binding.
+- UI/FloodEconomyUI3D.cs: purchase and explicit-claim popup flows.
+New Persistence/FloodProfilePaths3D.cs provides normal/test routing.
+
+New under Assets/FloodFill/Editor/Economy/:
+- FloodEconomySetup3D.cs: creates/repairs authored assets using existing graphics; does not save scenes or results UI.
+- FloodEconomyMenu3D.cs: balancing and isolated test tools.
+- FloodEconomyVerification3D.cs: explicit isolated play-mode transaction/gameplay/recovery suite.
+- FloodEconomyColdVerification3D.cs: fresh-process backup/claim/config/layout checks and mobile script compilation.
+Tools/FloodEconomy.Tests contains the pure .NET regression project. Its csproj is explicitly allowed in .gitignore; generated test artifacts were kept outside the workspace.
+
+Existing scripts modified:
+- Editor/Achievements/FloodAchievementMenu.cs: default/custom reward authoring, previews and catalog action.
+- Achievements/Core/AchievementModels.cs, AchievementValidation.cs, AchievementEngine.cs: additive reward fields, validation, restricted completion and durable tier recovery.
+- Achievements/Runtime/FloodAchievementService.cs: snapshot eligibility/recovery and isolated paths; existing shutdown guard retained.
+- Achievements/UI/FloodAchievementCard.cs and FloodAchievementScreen.cs: pending/claimed status, reward filtering and claim entry points.
+- Gameplay/FloodFillGameManager3D.cs and .Balance.cs: policy overlays, checkpoint flags, owned pauses and reward-eligible completion. The balance math itself was not changed.
+- Goals/FloodNumberedLevelPersistence3D.cs: isolated path routing only.
+- Persistence/FloodFillSessionPersistence3D.cs: additive policy checkpoint and reconciliation; FloodAutoSolverInventory3D.cs: separate API backed by atomic store.
+- PowerUps/FloodPowerUpInventory3D.cs: atomic economy storage, stock migration/provenance, rollback, recovery and explicit isolated fixture tools.
+- PowerUps/FloodPowerUps3D.cs, FloodPowerUpBar3D.cs, FloodUndoButton3D.cs, FloodFillGameManager3D.PowerUps.cs and .Undo.cs: zero-stock popup and development/policy integration.
+- Progression/FloodLevelProgression3D.cs: restricted completion versus legitimate performance/reward provenance and isolated keys.
+- UI/Mobile/FloodFillMobileUI3D.cs, .AutoSolver.cs, .Development.cs: modal/screen and player/development playback integration.
+- UI/Mobile/FloodAutoSolverButtonAttention3D.cs: zero-stock popup availability; ownership is event-cached for its attention animation.
+
+Assets and scene integration
+
+Created Assets/FloodFill/Resources/FloodEconomy.asset and FloodEconomyVisuals.asset.
+Created Assets/FloodFill/Prefabs/UI/Economy/:
+CurrencyBalance.prefab, RewardItemCard.prefab, PowerUpReplenishment.prefab,
+AchievementRewardPopup.prefab, EconomyUI.prefab (nested reusable popups).
+
+Modified MainMenu.prefab and LevelSelectionPanel.prefab to add CurrencyBalance;
+Achievements/AchievementScreen.prefab to add the Rewards button/reference;
+FloodFillCanvas.prefab to add the EconomyUI instance and serialized controller reference.
+Existing layout/mask/slider overrides are retained. New prefab/script/folder .meta files accompany the assets.
+
+No scene was saved by this implementation. The pre-existing user-edited FloodFill3DDemo.unity was preserved byte-for-byte, as were VictoryPopup.prefab, GameResults.prefab, FloodVictoryPopup3D.cs and FloodFillResultButtonSlot3D.cs. Their preserved hashes were checked against a task-start snapshot. The existing victory +100/+5 visual placeholders remain decorative and unchanged, as requested; the wallet and ledger are authoritative.
+
+Editor authoring
+
+Tools > FloodFill > Economy Menu contains nine sections: Starting Economy; Power-Up Prices; Numbered Level Rewards; Achievement Reward Templates; Random Regular Pool (normalized percentages); Future Advertisement Configuration — Not Implemented; Inventory/Currency Limits; Auto Solver Completion Policy; Isolated Development/Testing.
+
+It supports validation, Undo-backed configuration edits, confirmed restore-defaults, named isolated wallet/inventory fixtures, copied inventory imports, pending/claimed/level/audit inspection, explicit UI text previews and isolated Play Mode selection. Wallet deletion is confirmed, restricted to the chosen test files/backup, and unavailable during Play Mode. No action silently resets the real player's economy. The inventory import reads its source and writes only the selected test profile.
+
+Tools > FloodFill > Achievement Menu exposes Use Default Economy Rewards per tier. Disable it to edit Coins/Diamonds, guaranteed regular items and random quantity. Hidden tiers additionally expose guaranteed Auto Solver and the explicit combine-random toggle. Preview describes the authored reward without rolling it. Restore Default clears a tier override; Apply Economy Defaults to Catalog preserves intentional overrides and active legacy reward definitions. Stable IDs must be retained when reorganizing tiers. Existing pending/claimed snapshots remain unchanged.
+
+Changing visuals and balances
+
+Use Economy Menu or Resources/FloodEconomy.asset for balancing, not gameplay or result scripts. Set existing hidden tier rewards through Achievement Menu. Edit actual Image references on the authored economy prefabs and/or FloodEconomyVisuals.asset to use other existing sprites; icon bindings and styles are exposed. CurrencyBalance and RewardItemCard are reusable prefabs. Edit the popup prefabs for dimensions/layout/fonts/buttons, then apply nested overrides to their own assets normally. Install or Repair Authored UI is an explicit setup tool, not a runtime UI generator. It preserves existing custom popup prefabs rather than rebuilding them on every run.
+
+Manual Editor test procedure
+
+1. Stop Play Mode. Open Economy Menu, enter a new test profile name and Create / Load it.
+2. Choose Use Selected Isolated Profile for Play Mode. Confirm the routing label names UserSettings/FloodEconomyTests/<name>.
+3. Enter Play Mode. Observe starting balances/stocks. Complete a numbered level manually, revisit it and improve its stars/goals; verify only unpaid deltas.
+4. Set test stock to zero, enter gameplay, tap each regular item/Undo. Check the modal pauses timer/camera, both supported prices, insufficient/full handling, a single purchase and no automatic activation. Auto Solver's zero-stock popup has only disabled advertising.
+5. Complete a tier, return to a safe screen, dismiss its reward, change the random weights and reopen Rewards. Its resolved reward must stay fixed. Claim once, then reopen/restart to verify no second grant.
+6. On an existing hidden tier configure a guaranteed Auto Solver reward (preserve its ID and requirement), complete it legitimately and explicitly claim. Validate a solver clear versus a later manual replay. Developer Add buttons intentionally taint provenance; they are not a substitute for testing a legitimate grant. Isolated stock fixtures may be used for controlled player-policy tests.
+7. Exit/re-enter Play Mode to verify persistence. Outside Play Mode, Return to Normal Player Profile restores ordinary routing. Test data stays separate. Do not use the verification batch methods in the production workspace; they intentionally require an isolated /tmp project.
+
+Validation results
+
+The final validation record is saved alongside this report as Validation-Results.txt.
+
+Scope and limitations
+
+No physical Android/iOS device touch, GPU-performance, suspend/kill, full platform packaging or store deployment test was performed. Script compilation and isolated Editor tests do not replace those device checks. Graphics captures validate authored overlay layout at phone/tablet aspect ratios; the isolated renderer showed an unrelated magenta decorative-cube material, which was not modified in this economy task. Unity's isolated Editor also logs a pre-existing SearchDatabase startup exception; economy tests complete independently of it.
+
+There is no ad implementation, cloud synchronization, currency shop, server anti-tamper system or new reward logic on the victory screen. All were outside the requested scope. Local file failure/backup/claim-marker recovery was exercised; a literal hardware power loss during an operating-system rename was not simulated.
+
+Decisions made
+
+Coins/Diamonds use signed 64-bit integers; quantities use nonnegative 32-bit integers. Default wallet caps are 9,000,000,000,000,000; existing regular stock caps are preserved (99 in the supplied settings); standalone Auto Solver retains the prior int-sized ceiling. Purchases use short-lived revision-bound offers. Logs are bounded at 128, while permanent eligibility and claim receipts are retained. Random selection uses profile/tier identity and SHA-256 before snapshot persistence, so a retry after a failed write cannot reroll. Claims grant all items together; level currency that cannot fit is retained as owed rather than lost. Explicit claimed-state ambiguity is conservative. Player completion-only achievement credit follows the user's affirmative clarification.

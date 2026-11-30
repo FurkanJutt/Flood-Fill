@@ -9,8 +9,9 @@ namespace FloodFill.ThreeD
         public const int LevelsPerCategory = 100, PageSize = 30, PageCount = 4;
         public static int LevelCount=>Mathf.Clamp(Rules.levelsPerDifficulty,1,LevelsPerCategory);
         public static int ConfiguredPageCount=>(LevelCount+PageSize-1)/PageSize;
-        private const string Key = "FloodFill3D.LevelCatalog.v1";
-        [Serializable] public sealed class Result { public bool completed; public int stars; public int bestMoves; public double bestCompletionSeconds; public bool hasCompletionTime; public string[] earnedGoalIds; }
+        private static string Key => FloodProfilePaths3D.Key("FloodFill3D.LevelCatalog.v1");
+        private static string loadedCatalogKey;
+        [Serializable] public sealed class Result { public bool completed,autoSolverOnly,developmentOnly; public int stars; public int bestMoves; public double bestCompletionSeconds; public bool hasCompletionTime; public string[] earnedGoalIds; }
         [Serializable] public sealed class Catalog { public System.Collections.Generic.List<ScoreRecord> scoreRecords=new System.Collections.Generic.List<ScoreRecord>(); public int version = 1; public Result[] levels = new Result[1200]; public int configurationVersion; public bool[] unlockedDifficulties=new bool[12]; public bool[] unlockedCustomModes=new bool[3]; public bool customAccess; public string[] shownNotices=Array.Empty<string>(); }
         private static Catalog data;
         private static int[] completedCounts,nextLevels;
@@ -85,7 +86,8 @@ namespace FloodFill.ThreeD
         {
             get
             {
-                if (data != null) return data;
+                if(data!=null&&loadedCatalogKey==Key)return data;
+                data=null;loadedCatalogKey=Key;
                 try { data = JsonUtility.FromJson<Catalog>(PlayerPrefs.GetString(Key, "")); }
                 catch (Exception e) { Debug.LogWarning("Level catalog could not be read: " + e.Message); }
                 if (data == null || data.version != 1 || data.levels == null || data.levels.Length != 1200)
@@ -128,11 +130,23 @@ namespace FloodFill.ThreeD
         {
             int index = Index(mode, difficulty, level); Result result = Get(mode, difficulty, level);
             if(!result.completed&&level<=LevelCount)completedCounts[mode*4+difficulty]++;
-            result.bestMoves = result.completed ? Mathf.Min(result.bestMoves, moves) : moves;
+            result.bestMoves = result.completed && result.bestMoves>0 ? Mathf.Min(result.bestMoves, moves) : moves;
+            result.autoSolverOnly=result.developmentOnly=false;
             result.completed = true; result.stars = Mathf.Max(result.stars, Mathf.Clamp(stars, 1, 3));
             Data.levels[index] = result;
             RefreshNext(mode*4+difficulty);
             RefreshUnlocks();Save();Changed?.Invoke();
+        }
+        public static void RecordRestrictedCompletion(int mode,int difficulty,int level,bool development)
+        {
+            int index=Index(mode,difficulty,level);var result=Get(mode,difficulty,level);
+            if(!result.completed)
+            {
+                if(level<=LevelCount)completedCounts[mode*4+difficulty]++;
+                result.autoSolverOnly=!development;result.developmentOnly=development;
+            }
+            result.completed=true;result.stars=Math.Max(result.stars,1);Data.levels[index]=result;
+            RefreshNext(mode*4+difficulty);RefreshUnlocks();Save();Changed?.Invoke();
         }
         [Serializable] public sealed class ScoreRecord {public string key;public int scoringVersion;public bool assisted;public int bestScore;}
         public static void RecordScore(string key,int version,bool assisted,int score)
@@ -158,6 +172,7 @@ namespace FloodFill.ThreeD
         public static int Stars(FloodFillSessionSaveData3D saved)
         {
             var score=saved.scoring;
+            if(saved.economyAttempt!=null&&!saved.economyAttempt.Eligible)return saved.gameState==(int)FloodFillGameManager3D.GameState.Won?1:0;
             if(score!=null&&score.scoringVersion>=2)return Solver.FloodGameBalanceMath3D.Stars(saved.gameState==(int)FloodFillGameManager3D.GameState.Won,saved.moveCount,score.referenceSolution,saved.currentMoveBudget,score.balance);
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Won)return 0;
             float ratio=saved.moveCount/(float)Math.Max(1,saved.currentMoveBudget);

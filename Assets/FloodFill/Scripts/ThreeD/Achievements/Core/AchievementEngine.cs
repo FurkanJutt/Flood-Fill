@@ -72,6 +72,14 @@ namespace FloodFill.ThreeD.Achievements
             if(levels.TryGetValue(key,out var l))return l;
             l=new AchievementLevelRecord{key=key};levels[key]=l;Data.levels.Add(l);return l;
         }
+        public AchievementTierProgress RestoreDurableTierCompletion(string achievementId,string tierId,string completedUtc)
+        {
+            if(!progress.TryGetValue(tierId,out var p))
+            {
+                p=new AchievementTierProgress{achievementId=achievementId,tierId=tierId};progress[tierId]=p;Data.tiers.Add(p);
+            }
+            p.completed=true;p.completedUtc=completedUtc;metaDirty=true;return p;
+        }
         private AchievementReceipt Receipt(AchievementAttempt a)
         {
             if(receipts.TryGetValue(a.id,out var r))return r;
@@ -213,6 +221,34 @@ namespace FloodFill.ThreeD.Achievements
             }
             else Dirty?.Invoke(false);
         }
+        public void CompleteRestrictedAttempt(AchievementAttempt a,bool won,bool completionOnly)
+        {
+            if(a==null||string.IsNullOrEmpty(a.id))return;
+            var receipt=Receipt(a);if(receipt.terminal)return;
+            receipt.pending.Clear();receipt.terminal=true;
+            if(won&&completionOnly)
+            {
+                var record=Level(a.key);if(!record.completed)record.solverCompleted=true;record.completed=true;
+                record.mode=a.mode;record.difficulty=a.difficulty;record.level=a.level;record.size=a.size;record.custom=a.custom;record.occupied=a.occupied;
+                bool eligible=a.eligible;a.eligible=true;
+                try
+                {
+                    Evaluate(AchievementEvent.Catalog,a,null,false,0);
+                    // Completion milestones (including custom clears) may use the win metric.
+                    // Exclude every performance, action, unassisted and recovery condition.
+                    foreach(var d in index[AchievementEvent.Win])if(d.metric==AchievementMetric.WinCount)foreach(var t in d.tiers)
+                    {
+                        var f=d.Filters(t);var p=Progress(d,t);
+                        if(p.completed||!f.allowPowerUps||!f.Matches(a)||f.stars>0||f.goals>0||f.allGoals||f.finalMove||f.hintFollowed||f.powerKind!=-1||f.powerKinds>0||f.minPowerUses>0||f.powerFinish||f.minimumDirect>0||f.minimumMerged>0||f.minimumConnected>0||f.minimumCapturePercent>0||f.maxSeconds>0||f.maxMoveRatio>0||f.maxTargetColors>0||f.finalColor>=0||f.minimumFailures>0||f.improvedMoves||f.improvedTime||f.improvedScore||f.improvedGoals||f.oneToThreeStars||f.noZeroMoves||f.normalFinish)continue;
+                        if(d.aggregation==AchievementAggregation.UniqueLevels){if(!p.uniqueKeys.Contains(a.key))p.uniqueKeys.Add(a.key);Set(d,t,p,p.uniqueKeys.Count,false);}
+                        else Set(d,t,p,p.value+1,false);
+                    }
+                    EvaluateMeta();
+                }
+                finally{a.eligible=eligible;}
+            }
+            Dirty?.Invoke(true);
+        }
         private void CommitAction(AchievementAttempt a,AchievementLevelRecord record,AchievementReceipt receipt,AchievementAction action)
         {
             if(action==null||action.sequence<=receipt.sequence)return;
@@ -285,7 +321,7 @@ namespace FloodFill.ThreeD.Achievements
             if(!a.historyComplete)r.legacy=true;
             r.custom=a.custom;r.mode=a.mode;r.difficulty=a.difficulty;r.level=a.level;r.size=a.size;r.occupied=a.occupied;r.budget=a.budget;
             if(r.stars==1||r.stars<1&&a.stars==1)r.hadOneStar=true;
-            r.bestMoves=r.completed?Math.Min(r.bestMoves,a.moves):a.moves;r.completed=true;r.stars=Math.Max(r.stars,a.stars);
+            r.bestMoves=r.completed&&r.bestMoves>0?Math.Min(r.bestMoves,a.moves):a.moves;r.completed=true;r.solverCompleted=false;r.stars=Math.Max(r.stars,a.stars);
             r.bestSeconds=r.hasTime?Math.Min(r.bestSeconds,a.seconds):a.seconds;r.hasTime=true;
             if(r.scoreRecords==null)r.scoreRecords=new List<AchievementScoreRecord>();
             var score=r.scoreRecords.Find(s=>s.version==a.scoreVersion&&s.assisted==a.assisted);
@@ -460,7 +496,7 @@ namespace FloodFill.ThreeD.Achievements
             foreach(var r in Data.levels)
             {
                 if(!r.completed)continue;
-                var a=new AchievementAttempt{eligible=true,mode=r.mode,difficulty=r.difficulty,level=r.level,custom=r.custom,size=r.size,occupied=r.occupied,budget=r.budget,moves=r.bestMoves,stars=r.stars,seconds=r.hasTime?r.bestSeconds:double.MaxValue};
+                var a=new AchievementAttempt{eligible=true,assisted=r.solverCompleted,mode=r.mode,difficulty=r.difficulty,level=r.level,custom=r.custom,size=r.size,occupied=r.occupied,budget=r.budget,moves=r.bestMoves,stars=r.stars,seconds=r.hasTime?r.bestSeconds:double.MaxValue};
                 if(!filters.Matches(a)||!filters.allowPowerUps&&r.legacy)continue;
                 if(metric==AchievementMetric.AllGoalLevels&&!AllGoals(r))continue;
                 if(metric==AchievementMetric.StarLevels&&r.stars<filters.stars)continue;

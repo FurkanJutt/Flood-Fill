@@ -12,6 +12,7 @@ namespace FloodFill.ThreeD
 
         public int version = CurrentVersion;
         public Achievements.AchievementAttempt achievementAttempt;
+        public Economy.FloodEconomyAttempt3D economyAttempt;
         public FloodUndoMove3D undoMove;
         public bool hasUndoMove;
         public string abandonedAchievementAttemptId;
@@ -77,7 +78,7 @@ namespace FloodFill.ThreeD
         private const string SaveFileName = "flood-fill-3d-session-v1.json";
 
         public static string SavePath => Path.Combine(
-            Application.persistentDataPath,
+            FloodProfilePaths3D.PersistentPath,
             SaveFileName);
 
         public static bool TryLoad(out FloodFillSessionSaveData3D data)
@@ -93,7 +94,7 @@ namespace FloodFill.ThreeD
 
                 string json = File.ReadAllText(SavePath);
                 data = JsonUtility.FromJson<FloodFillSessionSaveData3D>(json);
-                if (data != null && data.version == FloodFillSessionSaveData3D.CurrentVersion) Achievements.FloodAchievementService.RecoverCheckpoint(data);
+                if (data != null && data.version == FloodFillSessionSaveData3D.CurrentVersion) { Economy.FloodEconomyService3D.RecoverCheckpoint(data); Achievements.FloodAchievementService.RecoverCheckpoint(data); }
                 return data != null && data.version == FloodFillSessionSaveData3D.CurrentVersion;
             }
             catch (Exception exception)
@@ -125,7 +126,7 @@ namespace FloodFill.ThreeD
                 File.Copy(temporaryPath, SavePath, true);
                 File.Delete(temporaryPath);
                 PowerUps.FloodPowerUpInventory3D.Acknowledge(data.powerUpRevision);
-                Achievements.FloodAchievementService.RecoverCheckpoint(data);
+                Economy.FloodEconomyService3D.RecoverCheckpoint(data); Achievements.FloodAchievementService.RecoverCheckpoint(data);
                 return true;
             }
             catch (Exception exception)

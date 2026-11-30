@@ -1,4 +1,5 @@
 using System;
+using FloodFill.ThreeD.Economy;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -26,10 +27,9 @@ namespace FloodFill.ThreeD.Achievements
             if(hidden){requirement.text="Keep playing to discover this achievement.";progressText.text="???";tierText.text="HIDDEN";progressFill.fillAmount=0;return;}
             if(rewardText!=null&&service.settings.enableRewardUI)
             {
-                foreach(var tier in d.tiers)foreach(var reward in tier.rewards)if(reward.Valid)
-                {
-                    var state=engine.Progress(d,tier);rewardText.text=(state.completed&&!state.claimedRewardIds.Contains(reward.id)?"REWARD AVAILABLE · ":state.claimedRewardIds.Contains(reward.id)?"CLAIMED · ":"REWARD · ")+(string.IsNullOrEmpty(reward.displayName)?reward.identifier:reward.displayName)+" × "+reward.quantity;break;
-                }
+                bool pending=false,claimed=false;
+                foreach(var tier in d.tiers){var reward=FloodEconomyService3D.Reward(tier.id);pending|=reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;claimed|=reward?.claimed==true;}
+                rewardText.text=pending?"REWARDS AVAILABLE":claimed?"REWARDS CLAIMED":"REWARDS LOCKED";
             }
             if(active==null)active=d.tiers[d.tiers.Count-1];var p=engine.Progress(d,active);
             requirement.text=active.description;tierText.text=done?"COMPLETED":"TIER "+(d.tiers.IndexOf(active)+1)+" OF "+d.tiers.Count;

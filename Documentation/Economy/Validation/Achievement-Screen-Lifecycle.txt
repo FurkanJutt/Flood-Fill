@@ -1,0 +1,1 @@
+PASS: 47 checks; inactive initialization/destruction, repeated enable/disable without duplicates, stale callback cleanup, full claim after clearing stock, duplicate-claim rejection and wallet notification after scene reload.

@@ -93,6 +93,7 @@ namespace FloodFill.ThreeD
             built = true;
             InitializeAutoSolverInventory();
             EnsureSavedLevelRecoveryUI();
+            InitializeEconomyUI();
             InitializeAchievementsUI();
             BindAuthoredControls();
             InitializeDevelopmentTools();
@@ -744,6 +745,7 @@ namespace FloodFill.ThreeD
         private GameObject audioScreen;
         private void Show(GameObject target)
         {
+            economyUI?.CloseForNavigation();
             if (target == hud && (manager.IsLoading || !string.IsNullOrEmpty(manager.LoadingError))) target = loading;
             if (target == loading && loading.activeSelf) return;
             if (target != loading && savedLevelRestartConfirmation != null) savedLevelRestartConfirmation.SetActive(false);
@@ -771,6 +773,7 @@ namespace FloodFill.ThreeD
                 if (cubeCluster != null) cubeCluster.SetActive(false);
             }
             if (target == hud) { manager.ResumeGame(); }
+            economyUI?.ScreenChanged();
         }
 
         private void UpdateMenuCenterpiece(bool rebuildDecorative)

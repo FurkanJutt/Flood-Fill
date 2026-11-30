@@ -1,0 +1,24 @@
+Flood Fill 3D — Economy validation record
+30 November 2026
+
+PASS: 201 economy core assertions (Tools/FloodEconomy.Tests).
+PASS: 251 achievement assertions; 112 definitions / 242 tiers (Tools/FloodAchievements.Tests).
+PASS: 2144 balance/scoring/achievement assertions (Tools/FloodBalance.Tests).
+PASS: 895378 solver assertions and 40 benchmark cases (Tools/FloodSolver.Tests).
+
+PASS: 156 Unity economy assertions; isolated legacy/new wallet migration, seven real popup purchase paths, zero-stock solver popup, disabled advertisements, pause/input/camera/timer, actual write failure rollback/retry, capacity rejection, explicit hidden/default claims, pending persistence, reward capacity, player solver policy, First Steps completion credit, later manual rewards, developer isolation, technical refund, Undo/Continue flags, intentional-stop/no-solution behavior, repeat Play Mode and claim-marker recovery.
+PASS: 40 cold-process/backup/claim-proof/frozen-config/UI assertions; captures in /tmp/FloodEconomy*.png.
+PASS: Android player scripts compiled (70 assemblies). No physical device test.
+PASS: iOS player scripts compiled (70 assemblies). No physical device test.
+
+PASS: Victory/defeat UI sources and prefabs and the pre-existing user scene match task-start SHA-256 hashes.
+PASS: Existing prefab layouts retained; four modified UI prefabs contain only economy additions.
+PASS: git diff --check.
+
+Unity version: 6000.5.8f1. Unity tests ran in /private/tmp/FloodLevelVerify, never by batch-opening the production workspace. Test profiles used UserSettings/FloodEconomyTests and separately prefixed progression keys.
+Rendered overlay checks: 432×936 phone and 768×1024 tablet. The screenshots in Validation show actual authored UI.
+Known unrelated isolated Editor SearchDatabase startup exception appeared; all listed test runs exited successfully.
+Not performed: physical-device testing, full Android/iOS application packaging, real hardware power-loss injection, advertising, cloud integration or deployment.
+
+Follow-up: destroyed achievement-screen callback on reward claims
+PASS: 47 checks; inactive initialization/destruction, repeated enable/disable without duplicates, stale callback cleanup, full claim after clearing stock, duplicate-claim rejection and wallet notification after scene reload.

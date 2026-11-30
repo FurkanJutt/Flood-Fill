@@ -44,6 +44,7 @@ namespace FloodFill.ThreeD.Achievements
                     int cap=catalog.levelsPerCategory*(f.mode<0?catalog.modes:1)*(f.difficulty<0?catalog.difficulties:1);
                     if(d.metric==AchievementMetric.CatalogLevels&&t.target>cap||d.metric==AchievementMetric.ColorCollection&&t.target>6||d.metric==AchievementMetric.SizeCollection&&t.target>catalog.supportedSizes.Length||d.metric==AchievementMetric.FirstStarSequence&&t.target>catalog.levelsPerCategory)issues.Add("ERROR: "+at+"threshold exceeds the applicable content capacity.");
                     if(!f.allowPowerUps&&(f.minPowerUses>0||f.powerKinds>0||f.powerFinish))issues.Add("ERROR: "+at+"power use contradicts the unassisted filter.");
+                    if(!t.useDefaultEconomyRewards&&(t.rewardCoins<0||t.rewardDiamonds<0||t.randomRegularRewards<0||t.randomRegularRewards>1000||t.guaranteedPowerUps==null||t.guaranteedPowerUps.Length!=5||Array.Exists(t.guaranteedPowerUps,n=>n<0)||!d.hidden&&t.guaranteedPowerUps[4]>0))issues.Add("ERROR: "+at+"invalid economy reward; Auto Solver requires a hidden achievement.");
                     var rewardIds=new HashSet<string>();
                     if(t.rewards!=null)foreach(var r in t.rewards)if(r==null||!ValidId(r.id)||!rewardIds.Add(r.id)||r.enabled&&!r.Valid)issues.Add("ERROR: "+at+"invalid reward quantity/identifier/type or duplicate entry ID.");
                     if(f.minimumDirect>=7&&f.powerKind==2)issues.Add("WARNING: "+at+"seven direct Blast edits cannot occur on current surface boards.");

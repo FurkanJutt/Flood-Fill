@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e872e0153d414b71af30086237dd608, type: 3}
+  m_Name: FloodEconomyVisuals
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyVisuals3D
+  coin: {fileID: 1997338906, guid: 730d678b2bb3146779443d4a64543752, type: 3}
+  diamond: {fileID: 1620480033, guid: 730d678b2bb3146779443d4a64543752, type: 3}
+  powerUps:
+  - {fileID: -808313838, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
+  - {fileID: 479734822, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
+  - {fileID: -954014739, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
+  - {fileID: 21300000, guid: 2ecb4b6b0bb4047ef80107b2e8723c88, type: 3}
+  - {fileID: 21300000, guid: 22098ae37fedb41739f1873b811e8e13, type: 3}
+  panel: {fileID: -1077941834, guid: 730d678b2bb3146779443d4a64543752, type: 3}
+  button: {fileID: 505915814, guid: 23924a82e9dcd4e929f5ddf48ffbc770, type: 3}
+  primaryButton: {fileID: -646590138, guid: 23924a82e9dcd4e929f5ddf48ffbc770, type: 3}
+  rewardCard: {fileID: -1985312245, guid: 730d678b2bb3146779443d4a64543752, type: 3}
+  font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

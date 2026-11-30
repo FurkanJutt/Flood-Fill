@@ -1,4 +1,5 @@
 using System;
+using FloodFill.ThreeD.Economy;
 using System.Collections.Generic;
 using DG.Tweening;
 using TMPro;
@@ -8,7 +9,7 @@ namespace FloodFill.ThreeD.Achievements
 {
     public sealed class FloodAchievementScreen:MonoBehaviour
     {
-        public Button back;
+        public Button back,pendingRewardsButton;
         public TMP_Text summary;
         public Image summaryFill;
         public TMP_Dropdown category,filter;
@@ -29,7 +30,7 @@ namespace FloodFill.ThreeD.Achievements
         private FloodFillMobileUI3D owner;
         private AchievementDefinition detail;
         private int first=-1;
-        private bool initialized;
+        private bool initialized,subscribed;
         public void Initialize(FloodFillMobileUI3D ui)
         {
             owner=ui;if(initialized)return;initialized=true;service=FloodAchievementService.Instance;
@@ -37,21 +38,51 @@ namespace FloodFill.ThreeD.Achievements
             back.onClick.AddListener(()=>{FloodTouchInput3D.PressFeedback(back.transform);owner.CloseAchievements();});closeDetail.onClick.AddListener(()=>{FloodTouchInput3D.PressFeedback(closeDetail.transform);detailPanel.SetActive(false);});
             category.onValueChanged.AddListener(_=>Rebuild());filter.onValueChanged.AddListener(_=>Rebuild());
             scroll.onValueChanged.AddListener(_=>RefreshVisible(false));
+            if(pendingRewardsButton!=null)pendingRewardsButton.onClick.AddListener(()=>owner.OpenPendingEconomyRewards());
             for(int i=0;i<claimButtons.Length;i++){int n=i;claimButtons[i].onClick.AddListener(()=>Claim(n));}
-            if(service!=null){service.Changed+=OnChanged;service.Unlocked+=OnUnlocked;}
+            Subscribe();
         }
         private void OnEnable()
         {
             if(!initialized)Initialize(GetComponentInParent<FloodFillMobileUI3D>());
+            Subscribe();
             if(service==null||!service.Ready){summary.text="Achievements are unavailable.";return;}
-            BuildSelectors();Rebuild();
+            BuildSelectors();Rebuild();RefreshPendingRewards();
         }
-        private void OnDestroy(){if(service!=null){service.Changed-=OnChanged;service.Unlocked-=OnUnlocked;}}
+        private void RefreshPendingRewards()
+        {
+            if(pendingRewardsButton==null)return;
+            int count=0;foreach(var r in FloodEconomyService3D.Rewards)if(r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous)count++;
+            pendingRewardsButton.interactable=count>0;
+            pendingRewardsButton.GetComponentInChildren<TMP_Text>().text="REWARDS ("+count+")";
+        }
+        private void Subscribe()
+        {
+            // The canvas initializes this screen while it is inactive. Such an object can
+            // be destroyed without Unity ever calling OnDestroy, so subscribe only while enabled.
+            if(!initialized||!isActiveAndEnabled||subscribed)return;
+            if(service!=null){service.Changed+=OnChanged;service.Unlocked+=OnUnlocked;}
+            FloodEconomyService3D.Changed+=OnEconomyChanged;subscribed=true;
+        }
+        private void Unsubscribe()
+        {
+            FloodEconomyService3D.Changed-=OnEconomyChanged;
+            if(service!=null){service.Changed-=OnChanged;service.Unlocked-=OnUnlocked;}
+            subscribed=false;
+        }
+        private void OnDisable()=>Unsubscribe();
+        private void OnDestroy()=>Unsubscribe();
+        private void OnEconomyChanged()
+        {
+            if(this==null){Unsubscribe();return;}
+            if(!isActiveAndEnabled||service==null||!service.Ready)return;
+            RefreshPendingRewards();OnChanged(null);
+        }
         private void BuildSelectors()
         {
             string previous=categories.Count>category.value?categories[category.value]:"ALL CATEGORIES";
             categories.Clear();categories.Add("ALL CATEGORIES");
-            bool rewards=false;
+            bool rewards=true;
             foreach(var d in service.Engine.Catalog.achievements)if(d.enabled&&(!d.hidden||service.settings.enableHiddenAchievements||!FloodAchievementCard.IsHidden(d,service.Engine,service.settings)))
             {
                 if(!categories.Contains(d.category))categories.Add(d.category);
@@ -66,7 +97,7 @@ namespace FloodFill.ThreeD.Achievements
         private bool RewardAvailable(AchievementDefinition d)
         {
             if(FloodAchievementCard.IsHidden(d,service.Engine,service.settings))return false;
-            foreach(var t in d.tiers){var p=service.Engine.Progress(d,t);if(p.completed)foreach(var r in t.rewards)if(r.Valid&&!p.claimedRewardIds.Contains(r.id))return true;}return false;
+            foreach(var t in d.tiers){var r=FloodEconomyService3D.Reward(t.id);if(r!=null&&r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous)return true;}return false;
         }
         public void Rebuild()
         {
@@ -102,14 +133,15 @@ namespace FloodFill.ThreeD.Achievements
         }
         private void OnChanged(string id)
         {
-            if(!gameObject.activeInHierarchy)return;
-            if(string.IsNullOrEmpty(id)){BuildSelectors();Rebuild();return;}
+            if(this==null){Unsubscribe();return;}
+            if(!isActiveAndEnabled||service==null||!service.Ready)return;
+            if(string.IsNullOrEmpty(id)){BuildSelectors();Rebuild();RefreshPendingRewards();if(detailPanel.activeSelf&&detail!=null)RefreshDetail();return;}
             if(filter.value!=0){Rebuild();return;}
             foreach(var card in pool)if(card.gameObject.activeSelf&&card.Definition!=null&&card.Definition.id==id)card.Bind(card.Definition,service,OpenDetail);
-            RefreshSummary();if(detailPanel.activeSelf&&detail!=null&&detail.id==id)RefreshDetail();
+            RefreshSummary();if(detailPanel.activeSelf&&detail!=null&&(id==null||detail.id==id))RefreshDetail();
         }
         private void OnUnlocked(AchievementUnlock unlock)
-        {if(!gameObject.activeInHierarchy)return;foreach(var card in pool)if(card.gameObject.activeSelf&&card.Definition==unlock.definition)card.PopStars();}
+        {if(this==null){Unsubscribe();return;}if(!isActiveAndEnabled)return;foreach(var card in pool)if(card.gameObject.activeSelf&&card.Definition==unlock.definition)card.PopStars();}
         public void OpenDetail(AchievementDefinition d)
         {
             detail=d;detailPanel.SetActive(true);RefreshDetail();service.Engine.MarkSeen(d);FloodTouchInput3D.ShowFeedback(detailPanel.transform);
@@ -125,19 +157,26 @@ namespace FloodFill.ThreeD.Achievements
             {
                 var t=detail.tiers[i];var p=service.Engine.Progress(detail,t);text.Append("TIER ").Append(i+1).Append(" — ").AppendLine(p.completed?"COMPLETED":i==activeIndex?"CURRENT TIER":"LOCKED TIER");text.AppendLine(t.description);
                 if(!p.completed)text.Append("Progress: ").Append(p.hasValue?p.value.ToString("0.##"):"—").Append(" / ").Append(service.Engine.Target(detail,t).ToString("0.##")).AppendLine();
-                bool configured=AchievementValidation.HasRewards(t),available=false;
-                if(!configured)text.AppendLine("No Reward Configured");
-                else foreach(var r in t.rewards)if(r.Valid){bool claimed=p.claimedRewardIds.Contains(r.id);available|=!claimed;text.Append(claimed?"CLAIMED: ":"REWARD: ").Append(r.displayName??r.identifier).Append(" × ").Append(r.quantity).AppendLine();}
-                text.AppendLine();
-                if(configured&&p.completed&&available&&service.settings.enableRewardUI)
+                var reward=FloodEconomyService3D.Reward(t.id);
+                bool available=reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;
+                text.AppendLine(reward==null?"Rewards locked":reward.legacyClaimAmbiguous?"Historical reward claim preserved":reward.claimed?"Rewards claimed":available?"Rewards available — claim to collect":"Reward configuration needs review");
+                if(reward!=null&&reward.eligible)
                 {
-                    claimButtons[i].gameObject.SetActive(true);claimButtons[i].interactable=service.RewardService!=null;
-                    claimLabels[i].text=service.RewardService==null?"REWARDS COMING LATER":"CLAIM TIER "+(i+1);
+                    if(reward.contents.coins>0)text.AppendLine("Coins ×"+reward.contents.coins);
+                    if(reward.contents.diamonds>0)text.AppendLine("Diamonds ×"+reward.contents.diamonds);
+                    string[] names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
+                    for(int k=0;k<5;k++)if(reward.contents.powerUps[k]>0)text.AppendLine(names[k]+" ×"+reward.contents.powerUps[k]);
                 }
+                text.AppendLine();
+                if(p.completed&&available&&service.settings.enableRewardUI)
+                {claimButtons[i].gameObject.SetActive(true);claimButtons[i].interactable=true;claimLabels[i].text="CLAIM TIER "+(i+1);}
+
             }
             detailBody.text=text.ToString();
             detailBody.ForceMeshUpdate();var bodyRect=detailBody.rectTransform;bodyRect.sizeDelta=new Vector2(bodyRect.sizeDelta.x,Mathf.Max(900,detailBody.preferredHeight+24));
         }
-        private void Claim(int index){if(detail==null||index>=detail.tiers.Count)return;bool claimed=service.Engine.TryClaim(detail,detail.tiers[index],service.RewardService,out string error);service.Flush();RefreshDetail();if(!claimed&&!string.IsNullOrEmpty(error))detailBody.text+="\n"+error;}
+        private void Claim(int index)
+        {if(detail==null||index>=detail.tiers.Count)return;owner.OpenEconomyReward(detail.tiers[index].id);}
+
     }
 }

@@ -44,7 +44,7 @@ namespace FloodFill.ThreeD
             var definition=settings.Definition(kind);int cost=Mathf.Max(0,definition.moveCost);
             if(cost>currentMoveBudget-MoveCount)return false;
             #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(settings.Unlimited)MarkAchievementAttemptIneligible("Unlimited development inventory");
+            if(settings.Unlimited)MarkDevelopmentEconomy();
 #endif
             var before=CapturePowerUpCheckpoint();if(before==null)return false;
             // Clone only at a paid transaction boundary, not on every frame or every cube.
@@ -77,7 +77,7 @@ namespace FloodFill.ThreeD
         {
             if(!CanInteract||State!=GameState.Playing)return false;
             #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(settings.Unlimited)MarkAchievementAttemptIneligible("Unlimited development inventory");
+            if(settings.Unlimited)MarkDevelopmentEconomy();
 #endif
             var previousAchievement=achievementAttempt!=null?JsonUtility.FromJson<Achievements.AchievementAttempt>(JsonUtility.ToJson(achievementAttempt)):null;
             var previousScoring=CopyUndo(scoreAttempt);MarkScoreAssisted();

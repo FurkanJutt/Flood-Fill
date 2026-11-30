@@ -8,16 +8,17 @@ namespace FloodFill.ThreeD
         private FloodScoreAttempt3D scoreAttempt;
         public FloodScoreAttempt3D ScoringAttempt=>scoreAttempt;
         public int ScoreFormulaVersion=>scoreAttempt?.scoringVersion??1;
-        public int EarnedStars=>AttemptStars(State==GameState.Won);
+        public int EarnedStars=>EconomyEligible?AttemptStars(State==GameState.Won):Mathf.Min(1,AttemptStars(State==GameState.Won));
         private void BeginScoreAttempt()
         {
-            if(scoreAttempt!=null)return;
+            if(scoreAttempt!=null){EnsureEconomyAttempt();return;}
             if(CurrentMoveBudgetProfile.bestSolutionMoves<1)throw new InvalidOperationException("A validated reference solution is required for a new scoring attempt.");
             var balance=CurrentMoveBudgetProfile.balanceSnapshot?.Clone()??FloodGameBalance3D.Snapshot();
             string puzzle=ActiveLevelDefinition?.boardHash;
             if(puzzle==null&&boardManager.TryCapturePersistentState(out var original))puzzle=FloodFillSessionPersistence3D.BoardHash(original);
             scoreAttempt=new FloodScoreAttempt3D{puzzleKey=puzzle,scoringVersion=balance.scoringVersion,configurationVersion=balance.configurationVersion,id=Guid.NewGuid().ToString("N"),balance=balance,
                 initialRegionCount=boardManager.ScoreRegionCount,lowestRegionCount=boardManager.ScoreRegionCount,referenceSolution=CurrentMoveBudgetProfile.bestSolutionMoves,moveAllowance=currentMoveBudget,difficulty=(int)difficulty};
+            EnsureEconomyAttempt();
         }
         private void RestoreScoreAttempt(FloodFillSessionSaveData3D saved)
         {

@@ -35,7 +35,7 @@ namespace FloodFill.ThreeD.PowerUps
         private void LateUpdate()
         {
             if(game==null)game=FindAnyObjectByType<FloodFillGameManager3D>();
-            button.interactable=game!=null&&game.CanUndoLastMove;
+            button.interactable=game!=null&&(game.CanUndoLastMove||game.PowerUps!=null&&game.PowerUps.CanSelect&&FloodPowerUpInventory3D.Quantity(FloodPowerUpKind.Undo)==0);
             if(quantity!=null&&game!=null&&game.PowerUps!=null&&game.PowerUps.settings!=null)
             {
                 var settings=game.PowerUps.settings;

@@ -43,7 +43,8 @@ namespace FloodFill.ThreeD
                     if(action.action==FloodFillUIAction.PromptAutoSolver){gameplayAutoSolverButton=action.GetComponent<Button>();break;}
             if(gameplayAutoSolverButton==null)return;
             bool hasStock=AutoSolverCount>0;
-            if(gameplayAutoSolverButton.gameObject.activeSelf!=hasStock)gameplayAutoSolverButton.gameObject.SetActive(hasStock);
+            if(!gameplayAutoSolverButton.gameObject.activeSelf)gameplayAutoSolverButton.gameObject.SetActive(true);
+            if(!hasStock){gameplayAutoSolverButton.interactable=started&&manager!=null&&manager.CanChooseColor&&!autoSolverPlaybackActive;CancelAutoSolverBudgetCheck();return;}
             gameplayAutoSolverButton.interactable=false;
             if(!hasStock||autoSolverBudgetDisposed||!started||manager==null||manager.IsLoading||
                 manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard||autoSolverPlaybackActive)
@@ -95,7 +96,8 @@ namespace FloodFill.ThreeD
         private void DisposeAutoSolverBudgetCheck(){FloodAutoSolverInventory3D.Changed-=OnAutoSolverInventoryChanged;autoSolverBudgetDisposed=true;CancelAutoSolverBudgetCheck();}
         private void OpenAutoSolverConfirmation()
         {
-            if(AutoSolverCount<=0||autoSolverConfirmation==null||!hud.activeInHierarchy||manager.IsLoading||
+            if(AutoSolverCount<=0){OpenEconomyReplenishment(4);return;}
+            if(autoSolverConfirmation==null||!hud.activeInHierarchy||manager.IsLoading||
                 manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard||developmentSolver!=null||!manager.CanChooseColor||!AutoSolverFitsBudget())return;
             manager.PowerUps?.CancelActivePowerUp();
             manager.PauseGame();
@@ -105,7 +107,7 @@ namespace FloodFill.ThreeD
         {
             if(autoSolverConfirmation==null||!autoSolverConfirmation.activeInHierarchy)return;
             Show(hud);
-            if(AutoSolverCount>0&&AutoSolverFitsBudget())StartDevelopmentSolver();
+            if(AutoSolverCount>0&&AutoSolverFitsBudget())StartPlayerAutoSolver();
         }
         private void CancelAutoSolver()
         {
