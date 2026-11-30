@@ -31,7 +31,7 @@ namespace FloodFill.ThreeD.Economy
         private bool initialized,submitting,pauseHeld,stopping;
         private readonly HashSet<string> dismissed=new HashSet<string>();
         private static readonly string[] Names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
-        private static readonly string[] Descriptions={"Change one block's color.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve this level with animated playback. Solver clears unlock the next level but give at most one star, no level currency or goals, and no performance records."};
+        private static readonly string[] Descriptions={"Change one block's color.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve current level automatically."};
         public bool IsOpen=>(replenishment!=null&&replenishment.activeSelf)||(rewardPopup!=null&&rewardPopup.activeSelf);
         public void Initialize(FloodFillMobileUI3D ui)
         {
@@ -63,12 +63,13 @@ namespace FloodFill.ThreeD.Economy
             stock.text="AVAILABLE: "+(k==4?FloodAutoSolverInventory3D.Count:FloodPowerUpInventory3D.Quantity((FloodPowerUpKind)k));
             int coins=config.coinPrices[k],diamonds=config.diamondPrices[k];
             buyCoins.gameObject.SetActive(k<3&&coins>0);buyDiamonds.gameObject.SetActive(k<4&&diamonds>0);
-            coinPrice.text="Purchase ×1 — "+coins+" coins";diamondPrice.text="Purchase ×1 — "+diamonds+" diamonds";
+            coinPrice.text=coins.ToString("N0")+" - ×1";diamondPrice.text=diamonds.ToString("N0")+" - ×1";
             int count=k==4?FloodAutoSolverInventory3D.Count:FloodPowerUpInventory3D.Quantity((FloodPowerUpKind)k);
             bool capacity=count<config.maximumStock[k];
             buyCoins.interactable=!submitting&&capacity&&coins>0&&FloodEconomyService3D.Coins>=coins;
             buyDiamonds.interactable=!submitting&&capacity&&diamonds>0&&FloodEconomyService3D.Diamonds>=diamonds;
-            adLabel.text=k==4?"Watch Ad — "+config.futureAds.adsPerAutoSolver+" ads for ×1":k==3?"Watch Ad — Get ×"+config.futureAds.undoFirst:"Watch Ad — Get ×"+(k==0?config.futureAds.swapReward:k==1?config.futureAds.hintReward:config.futureAds.blastReward);
+            int adQuantity=k==4?1:k==3?config.futureAds.undoFirst:k==0?config.futureAds.swapReward:k==1?config.futureAds.hintReward:config.futureAds.blastReward;
+            adLabel.text=(k==4?config.futureAds.adsPerAutoSolver:1)+" - ×"+adQuantity;
             // This optional placeholder may be removed from a customized popup.
             if(adProgress!=null)adProgress.text=k==4?"0/"+config.futureAds.adsPerAutoSolver+" advertisements · Hidden achievement rewards also available":"Advertisements coming later";
             watchAd.interactable=false;

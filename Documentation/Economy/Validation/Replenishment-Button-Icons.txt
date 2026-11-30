@@ -1,0 +1,2 @@
+PASS: 61 checks; current customized scene with missing ad-progress label; all five zero-stock buttons; four purchases and exact charges; pause/resume; disabled ads; destroyed optional label.
+Additional checks verify coin/diamond/rewarded-ad sprite references and compact price/quantity labels for each power-up. Phone (432x936) and tablet (768x1024) screenshots were visually inspected.

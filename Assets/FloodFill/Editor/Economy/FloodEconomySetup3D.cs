@@ -63,6 +63,7 @@ namespace FloodFill.EditorTools
             finally{PrefabUtility.UnloadPrefabContents(balanceContents);}
             if(!File.Exists(Folder+"/RewardItemCard.prefab"))CreateRewardCard();
             if(!File.Exists(Folder+"/PowerUpReplenishment.prefab"))CreatePurchase();
+            UpgradeReplenishmentButtonIcons();
             if(!File.Exists(Folder+"/AchievementRewardPopup.prefab"))CreateRewardPopup();
             if(!File.Exists(Folder+"/EconomyUI.prefab"))CreateController();
             foreach(string path in new[]{Folder+"/PowerUpReplenishment.prefab",Folder+"/AchievementRewardPopup.prefab"})
@@ -142,6 +143,36 @@ namespace FloodFill.EditorTools
             var root=Rect("RewardItemCard",null,0,0,240,160);var background=root.gameObject.AddComponent<Image>();background.sprite=visuals.rewardCard;background.type=UnityEngine.UI.Image.Type.Sliced;background.raycastTarget=false;
             var card=root.gameObject.AddComponent<FloodEconomyRewardCard3D>();card.icon=Image("Icon",root,visuals.coin,0,26,92,80);card.icon.preserveAspect=true;card.quantity=Text("Quantity",root,"+15",0,-48,200,48,32);
             var layout=root.gameObject.AddComponent<LayoutElement>();layout.preferredWidth=240;layout.preferredHeight=160;Save(root,"RewardItemCard");
+        }
+        public static void UpgradeReplenishmentButtonIcons()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play Mode before editing UI prefabs.");
+            var art=AssetDatabase.LoadAssetAtPath<FloodEconomyVisuals3D>("Assets/FloodFill/Resources/FloodEconomyVisuals.asset");
+            if(art.rewardedAd==null)
+            {
+                art.rewardedAd=AssetDatabase.LoadAllAssetsAtPath("Assets/Images/Icons/Ads Icon.png").OfType<Sprite>().Single(s=>s.name=="Ads Icon_1");
+                EditorUtility.SetDirty(art);AssetDatabase.SaveAssets();
+            }
+            string path=Folder+"/PowerUpReplenishment.prefab";var root=PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                string[] names={"BuyCoins","BuyDiamonds","WatchAd"};var sprites=new[]{art.coin,art.diamond,art.rewardedAd};
+                for(int i=0;i<names.Length;i++)
+                {
+                    var button=Find<Button>(root.transform,names[i]);var label=button.GetComponentInChildren<TMP_Text>(true);
+                    if(button.transform.Find("ButtonContent")!=null)continue;
+                    var row=Rect("ButtonContent",button.transform,0,0,240,60);
+                    var group=row.gameObject.AddComponent<HorizontalLayoutGroup>();group.spacing=14;group.childAlignment=TextAnchor.MiddleCenter;
+                    group.childControlWidth=group.childControlHeight=true;group.childForceExpandWidth=group.childForceExpandHeight=false;
+                    var fit=row.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
+                    var icon=Image("Icon",row,sprites[i],0,0,44,44);icon.preserveAspect=true;
+                    var size=icon.gameObject.AddComponent<LayoutElement>();size.minWidth=size.preferredWidth=44;size.minHeight=size.preferredHeight=44;
+                    label.transform.SetParent(row,false);label.rectTransform.anchoredPosition=Vector2.zero;
+                    var config=FloodEconomyConfig3D.Values;label.text=(i==0?config.coinPrices[0]:i==1?config.diamondPrices[0]:1)+" - ×1";
+                }
+                PrefabUtility.SaveAsPrefabAsset(root,path);
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
         }
         private static RectTransform Overlay(string name,out RectTransform panel,float height)
         {
