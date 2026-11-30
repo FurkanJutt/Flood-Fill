@@ -11,8 +11,8 @@ namespace FloodFill.ThreeD
     {
         public Button home, previous, next;
         public Button[] modes, difficulties, dots;
-        public Image[] modeBackgrounds, difficultyBackgrounds, dotImages;
-        public Sprite tabNormal, tabSelected, dotNormal, dotSelected;
+        public Image[] dotImages;
+        public Sprite dotNormal, dotSelected;
         public TMP_Text completed, percentage;
         public Image fill;
         public FloodLevelButton3D levelPrefab;
@@ -114,7 +114,7 @@ namespace FloodFill.ThreeD
         private void ProgressionChanged(){if(tiles!=null)Refresh();}
         public void Refresh()
         {
-            for (int i=0;i<3;i++) modeBackgrounds[i].sprite = i==Mode ? tabSelected : tabNormal;
+            for (int i=0;i<modes.Length;i++) modes[i].GetComponent<FloodFillUIState3D>()?.Apply(i==Mode);
             bool unavailable=Mode==2;
             if(itemsComingSoon!=null)itemsComingSoon.SetActive(unavailable);
             if(itemsLevelContent!=null)for(int i=0;i<itemsLevelContent.Length;i++)
@@ -122,7 +122,7 @@ namespace FloodFill.ThreeD
             if(unavailable){fill.DOKill();return;}
             for (int i=0;i<4;i++)
             {
-                difficultyBackgrounds[i].sprite = i==Difficulty ? tabSelected : tabNormal;
+                difficulties[i].GetComponent<FloodFillUIState3D>()?.Apply(i==Difficulty);
                 bool activePage = i == Page;
                 dots[i].gameObject.SetActive(i<FloodLevelProgression3D.ConfiguredPageCount);
                 dotImages[i].sprite = activePage ? dotSelected : dotNormal;

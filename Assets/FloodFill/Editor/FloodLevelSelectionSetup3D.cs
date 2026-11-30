@@ -39,6 +39,12 @@ namespace FloodFill.EditorTools
             var c=b.colors;c.disabledColor=new Color(.45f,.5f,.6f,.65f);c.pressedColor=new Color(.65f,.85f,1);b.colors=c;
             return b;
         }
+        private static void ConfigureTabState(Button button)
+        {
+            var state=button.gameObject.AddComponent<FloodFillUIState3D>();
+            state.normalSprite=S(0);state.selectedSprite=skin.Find("Primary");
+            state.normalColor=state.selectedColor=button.image.color;
+        }
         [MenuItem("Tools/Flood Fill/UI/Install Level Selection")]
         public static void Install()
         {
@@ -66,23 +72,22 @@ namespace FloodFill.EditorTools
                 var cyan=new Color(0,.85f,1);
                 Img("LeftAccent",header,null,-185,790,70,2).color=cyan;Img("RightAccent",header,null,185,790,70,2).color=cyan;
                 var modeRow=Rect("GameModeTabs",content,0,674,810,94);
-                c.modes=new Button[3];c.modeBackgrounds=new Image[3];
+                c.modes=new Button[3];
                 string[] names={"FULL GRID","RANDOM SHAPE","ITEMS"};
                 for(int i=0;i<3;i++)
                 {
-                    var b=Button(names[i],modeRow,S(0),(i-1)*270,0,260,94);c.modes[i]=b;c.modeBackgrounds[i]=b.image;
+                    var b=Button(names[i],modeRow,S(0),(i-1)*270,0,260,94);c.modes[i]=b;ConfigureTabState(b);
                     Text("Label",b.transform,names[i],17,0,-28,246,30);
                     if(i==0) for(int q=0;q<4;q++) Img("GridIcon",b.transform,null,(q%2)*22-11,21-(q/2)*22,19,19).color=Color.white;
                     else if(i==1) {for(int q=0;q<3;q++) Img("ConnectedCube",b.transform,skin.Find("Custom"),q==0?0:q==1?-14:14,q==0?24:2,27,28);}
                     else Img("ItemsIcon",b.transform,skin.Find("Custom"),0,13,45,46);
                 }
-                c.tabNormal=S(0);c.tabSelected=skin.Find("Primary");
                 var difficultyRow=Rect("DifficultyTabs",content,0,553,816,82);
-                c.difficulties=new Button[4];c.difficultyBackgrounds=new Image[4];
+                c.difficulties=new Button[4];
                 string[] labels={"EASY","MEDIUM","HARD","EXPERT"};
                 for(int i=0;i<4;i++)
                 {
-                    var b=Button(labels[i],difficultyRow,S(0),(i-1.5f)*205,0,194,82);c.difficulties[i]=b;c.difficultyBackgrounds[i]=b.image;
+                    var b=Button(labels[i],difficultyRow,S(0),(i-1.5f)*205,0,194,82);c.difficulties[i]=b;ConfigureTabState(b);
                     for(int q=0;q<=i;q++) {var star=Rect("Star",b.transform,(q-i*.5f)*29,13,26,26).gameObject.AddComponent<FloodLevelStarGraphic3D>();star.raycastTarget=false;star.color=new Color(.9f,.96f,1);}
                     Text("Label",b.transform,labels[i],17,0,-22,180,25);
                 }

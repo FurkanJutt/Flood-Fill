@@ -10,9 +10,13 @@ namespace FloodFill.ThreeD
         public Sprite normalSprite;
         public bool normalOverrideSize;
         public Vector2 normalSize = new Vector2(100, 100);
+        public bool normalOverridePixelsPerUnit;
+        [Min(0.01f)] public float normalPixelsPerUnitMultiplier = 1f;
         public Sprite selectedSprite;
         public bool selectedOverrideSize;
         public Vector2 selectedSize = new Vector2(100, 100);
+        public bool selectedOverridePixelsPerUnit;
+        [Min(0.01f)] public float selectedPixelsPerUnitMultiplier = 1f;
         public Color normalColor = Color.white;
         public Color selectedColor = Color.white;
         public Sprite disabledSprite;
@@ -20,11 +24,16 @@ namespace FloodFill.ThreeD
         private bool selectedState;
         private bool sizeOverridden;
         private Vector2 originalSizeDelta;
+        private bool pixelsPerUnitOverridden;
+        private float originalPixelsPerUnitMultiplier;
+        private bool imageTypeOverridden;
+        private Image.Type originalImageType;
 
         private void Reset()
         {
             var rect = (RectTransform)transform;
             normalSize = selectedSize = rect.rect.size;
+            normalPixelsPerUnitMultiplier = selectedPixelsPerUnitMultiplier = GetComponent<Image>().pixelsPerUnitMultiplier;
         }
 
         public void SwapSprite()
@@ -43,6 +52,31 @@ namespace FloodFill.ThreeD
             Image image = GetComponent<Image>();
             image.sprite = disabled && disabledSprite != null ? disabledSprite : selected ? selectedSprite : normalSprite;
             image.color = disabled ? disabledColor : selected ? selectedColor : normalColor;
+            bool overridePixels = selected ? selectedOverridePixelsPerUnit : normalOverridePixelsPerUnit;
+            // Simple images ignore the multiplier. Bordered sprites need sliced geometry to show it.
+            bool needsSlicing = overridePixels && image.sprite != null && image.sprite.border.sqrMagnitude > 0;
+            if (needsSlicing && image.type == Image.Type.Simple)
+            {
+                originalImageType = image.type;
+                imageTypeOverridden = true;
+                image.type = Image.Type.Sliced;
+            }
+            else if (!needsSlicing && imageTypeOverridden)
+            {
+                image.type = originalImageType;
+                imageTypeOverridden = false;
+            }
+            if (overridePixels)
+            {
+                if (!pixelsPerUnitOverridden) originalPixelsPerUnitMultiplier = image.pixelsPerUnitMultiplier;
+                pixelsPerUnitOverridden = true;
+                image.pixelsPerUnitMultiplier = Mathf.Max(0.01f, selected ? selectedPixelsPerUnitMultiplier : normalPixelsPerUnitMultiplier);
+            }
+            else if (pixelsPerUnitOverridden)
+            {
+                image.pixelsPerUnitMultiplier = originalPixelsPerUnitMultiplier;
+                pixelsPerUnitOverridden = false;
+            }
             var rect = image.rectTransform;
             if (selected ? selectedOverrideSize : normalOverrideSize)
             {
