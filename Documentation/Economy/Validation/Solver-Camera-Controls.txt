@@ -1,0 +1,1 @@
+PASS: 85 checks; actual player solver completes while orbit/pan/zoom work across moves; color/move/power-up input remains locked; pause/confirmation still block camera.

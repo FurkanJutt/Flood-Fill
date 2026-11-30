@@ -123,6 +123,7 @@ namespace FloodFill.ThreeD
         public int MoveCount { get; private set; }
         public int Score { get; private set; }
         public GameState State { get; private set; }
+        public bool IsResultReady { get; private set; }
         public int SelectedColorIndex { get; private set; } = -1;
         public VoxelBoardManager3D.VoxelVolumeMode SelectedBoardMode { get; private set; } =
             VoxelBoardManager3D.VoxelVolumeMode.Procedural;
@@ -420,6 +421,7 @@ namespace FloodFill.ThreeD
         {
             string denied=RestartLockMessage();
             if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
+            IsResultReady=false;
             CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
@@ -1106,6 +1108,7 @@ namespace FloodFill.ThreeD
         private void ScheduleResult(GameState state)
         {
             if((State==GameState.Won||State==GameState.Lost)&&scoreAttempt?.finalized==true)return;
+            IsResultReady=false;
             FinalizeAttemptScore(state==GameState.Won);
             State = state;
             FloodAudioSignals.Result(state == GameState.Won);
@@ -1168,7 +1171,7 @@ namespace FloodFill.ThreeD
             if (capturedText != null) capturedText.text = $"Captured: {displayedPercentage}%";
             if (scoreText != null) scoreText.text = $"Score: {Score:N0}";
             SetColorInputEnabled(CanChooseColor);
-            orbitCamera?.SetInputEnabled(!IsLoading && string.IsNullOrEmpty(LoadingError) && !boardManager.IsStartAnimationPlaying && !audioPaused && !solverInputLocked);
+            orbitCamera?.SetInputEnabled(!IsLoading && string.IsNullOrEmpty(LoadingError) && !boardManager.IsStartAnimationPlaying && !audioPaused);
             if (difficultyDropdown != null)
             {
                 difficultyDropdown.interactable = State == GameState.Playing &&
@@ -1238,6 +1241,7 @@ namespace FloodFill.ThreeD
             Score = Mathf.Max(0, saved.score);
             RestoreScoreAttempt(saved);
             RestoreEconomyAttempt(saved);
+            IsResultReady=false;
             currentMoveBudget = Mathf.Max(1, saved.currentMoveBudget);
             CurrentMoveBudgetProfile = saved.moveBudgetProfile;
             LastSolverResult = null;
@@ -1374,6 +1378,7 @@ namespace FloodFill.ThreeD
 
         private void ShowResultPanel(GameState state)
         {
+            IsResultReady=true;
             if (resultText != null)
             {
                 resultText.text = state == GameState.Won

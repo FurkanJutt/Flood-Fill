@@ -1,0 +1,1 @@
+PASS: 12 checks: zero-stock hiding/no replenishment popup; owned legal availability; spare stock; depletion and regrant.

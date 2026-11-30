@@ -1,0 +1,1 @@
+PASS: 42 checks; actual player Auto Solver and manual wins preserve the final recolor, visible win celebration and configured reveal delay; forced early UI refreshes do not open results; new-level readiness resets; loss also waits for final wave.

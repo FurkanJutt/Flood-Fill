@@ -706,6 +706,7 @@ namespace FloodFill.ThreeD
             }
             if (manager.State == FloodFillGameManager3D.GameState.Won || manager.State == FloodFillGameManager3D.GameState.Lost)
             {
+                if(!manager.IsResultReady)return;
                 bool won = manager.State == FloodFillGameManager3D.GameState.Won;
                 if (won && victoryPopup != null)
                 {

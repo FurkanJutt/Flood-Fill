@@ -66,7 +66,7 @@ namespace FloodFill.ThreeD
         private void StartPlayerAutoSolver()=>StartEconomicSolver(false);
         private void StartEconomicSolver(bool development)
         {
-            if(!development&&AutoSolverCount<=0){OpenEconomyReplenishment(4);return;}
+            if(!development&&AutoSolverCount<=0)return;
             StopDevelopmentSolver();
             if(manager.IsLoading||manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard)
             {developmentMessage="Start or Continue an unfinished level first.";RefreshDevelopmentStatus();return;}
