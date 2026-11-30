@@ -86,7 +86,7 @@ namespace FloodFill.ThreeD
             if(!string.IsNullOrEmpty(pendingAchievementAbandonId))service.Engine.AbandonById(pendingAchievementAbandonId,pendingAchievementRestart);
             pendingAchievementAbandonId=pendingAchievementAbandonKey=null;pendingAchievementRestart=false;
             var board=boardManager;string hash="";
-            if(board.TryCapturePersistentState(out var initial))hash=FloodFillSessionPersistence3D.BoardHash(initial);
+            if(scoreAttempt?.puzzleKey!=null)hash=scoreAttempt.puzzleKey;else if(board.TryCapturePersistentState(out var initial))hash=FloodFillSessionPersistence3D.BoardHash(initial);
             if(NumberedLevel>0&&ActiveLevelDefinition!=null)hash=ActiveLevelDefinition.boardHash;
             bool custom=NumberedLevel==0&&!IsCampaignGame;
             string key=NumberedLevel>0?AchievementEngine.NumberedKey(NumberedMode,(int)difficulty,NumberedLevel):(custom?"custom:":"campaign:")+hash;
@@ -209,7 +209,7 @@ namespace FloodFill.ThreeD
             a.lastAction=new AchievementAction{sequence=++a.sequence,kind=kind,direct=probe.direct,connected=connected,merged=merged,
                 rawConnected=probe.rawConnected,rawMerged=probe.rawMerged,resultingComponent=boardManager.CapturedVoxelCount,revisitedCubes=boardManager.CapturedVoxelCount-achievementFreshIds.Count,
                 capturePercent=boardManager.TotalVoxelCount>0?connected*100.0/boardManager.TotalVoxelCount:0,
-                multiplier=achievementLastMultiplier,scoreDelta=Math.Max(0,Score-probe.score),scoreAfter=Score,targetColor=probe.color,hintFollowed=kind==-1&&probe.followed,freshCubeIds=achievementFreshIds.ToArray()};
+                multiplier=achievementLastMultiplier,scoreDelta=Math.Max(0,Score-probe.score),scoreAfter=Score,regionsEliminated=scoreAttempt!=null&&scoreAttempt.scoringVersion>=2?scoreAttempt.lastActualReduction:0,qualifyingRegions=scoreAttempt!=null&&scoreAttempt.scoringVersion>=2?scoreAttempt.lastQualifyingReduction:0,targetColor=probe.color,hintFollowed=kind==-1&&probe.followed,freshCubeIds=achievementFreshIds.ToArray()};
             QueueAchievementAction(a);
             a.peakCapture=Math.Max(a.peakCapture,connected);a.peakMerge=Math.Max(a.peakMerge,merged);
             a.hintPaid=false;a.hintPrimary=Array.Empty<int>();a.hintColor=-1;
@@ -232,6 +232,7 @@ namespace FloodFill.ThreeD
         private AchievementAttempt AchievementCheckpoint()
         {
             if(achievementAttempt==null)return null;
+            achievementAttempt.scoreVersion=ScoreFormulaVersion;achievementAttempt.assisted|=scoreAttempt?.assisted==true;
             achievementAttempt.moves=MoveCount;achievementAttempt.score=Score;achievementAttempt.seconds=ElapsedSeconds;
             achievementAttempt.finalColor=CurrentPlayerColor;return achievementAttempt;
         }

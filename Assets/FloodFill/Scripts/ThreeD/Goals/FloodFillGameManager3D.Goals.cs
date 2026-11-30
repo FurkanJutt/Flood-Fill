@@ -52,9 +52,9 @@ namespace FloodFill.ThreeD
             SelectedBoardSize=definition.board.width;
             if(boardSizeDropdown!=null)boardSizeDropdown.SetValueWithoutNotify(Array.IndexOf(BoardSizeOptions,SelectedBoardSize));
             AuthorizeSessionRestart();
-            ActiveLevelDefinition=definition;LastSolverResult=definition.SolverResult();CurrentMoveBudgetProfile=definition.budgetProfile;currentMoveBudget=definition.moveBudget;
+            ActiveLevelDefinition=definition;LastSolverResult=definition.SolverResult();CurrentMoveBudgetProfile=MoveBudgetCalculator3D.Calculate(definition.budgetProfile.bestSolutionMoves>0?definition.budgetProfile.bestSolutionMoves:definition.witnessColors.Length,definition.regionCount,definition.budgetProfile.isProvenOptimal,new MoveSolverSettings{balance=FloodGameBalance3D.Snapshot()});currentMoveBudget=CurrentMoveBudgetProfile.GetMoves(difficulty);
             SecondaryGoals=new FloodSecondaryGoalTracker3D(definition.id,definition.goals,definition.initialCaptured,colors.Length);
-            State=GameState.Playing;
+            State=GameState.Playing;BeginScoreAttempt();
             if(boardManager.TryGetWorldBounds(out Bounds bounds))orbitCamera.FrameBounds(bounds);
             SaveSession();return true;
         }

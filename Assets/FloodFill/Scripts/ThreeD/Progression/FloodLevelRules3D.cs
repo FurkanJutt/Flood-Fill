@@ -34,7 +34,7 @@ namespace FloodFill.ThreeD
         public bool independentCustomModes=true, customDifficultyFollowsNumbered=true;
         public bool[] eligibleCustomModes={true,true,false};
         public static readonly int[] SupportedSizes={4,6,8,10,12,15,18,20};
-        [Header("Existing Star Ratings")]
+        [Header("Legacy Attempt Star Ratings (Version 1 Only)")]
         [Range(.01f, 1)] public float threeStarBudgetRatio = .7f;
         [Range(.01f, 1)] public float twoStarBudgetRatio = .9f;
         public Color progressColor = new Color(0, .85f, 1);

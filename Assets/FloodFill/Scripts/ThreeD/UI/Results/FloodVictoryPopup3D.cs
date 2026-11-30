@@ -43,7 +43,7 @@ namespace FloodFill.ThreeD
             if(!IsCountingStatistics)SetStatistics(finalMoves,finalElapsedSeconds);
             int bestMoves=game.NumberedLevel>0?FloodLevelProgression3D.Get(game.NumberedMode,(int)game.SelectedDifficulty,game.NumberedLevel).bestMoves:game.MoveCount;
             best.text=(bestMoves>0?bestMoves:game.MoveCount).ToString();
-            int earned=FloodLevelProgression3D.Stars(game.MoveCount,game.CurrentMoveBudget);
+            int earned=game.EarnedStars;
             for(int i=0;i<stars.Length;i++)stars[i].GetComponent<FloodFillUIState3D>()?.Apply(i<earned);
             bool last=game.NumberedLevel==FloodLevelProgression3D.LevelCount;
             primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";primaryLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,primaryLabel.GetPreferredValues(primaryLabel.text).x+8);levelsButton.SetActive(!last);

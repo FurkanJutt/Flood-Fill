@@ -1,0 +1,36 @@
+Flood Fill 3D rebalance verification — 30 November 2026
+
+PASS: 2,144 pure balance/scoring/achievement assertions.
+PASS: 251 existing achievement assertions; archive 112 definitions / 242 tiers.
+PASS: existing solver suite: 7,026 unit assertions; 895,378 total assertions including 40 benchmark cases.
+The solver budget checks use this engine’s own budget and do not prove optimality.
+
+PASS: 656 Unity assertions. Real numbered gameplay, scoring, Undo, Continue frozen configuration, legacy checkpoint, restart, immutable definition bytes, bonus idempotence, permanent stars, both available custom modes completed, hint assistance, direct power-up win, failure score/record protection, all 12 mode/difficulty initial allowances, independent graph comparisons on every supported size 4 through 20 and normal/swap/blast changes. Isolated profile only.
+
+PASS: authoritative Resources asset assigned; gameplay snapshot follows asset edits; Unity Undo restores authoring values; preview calculations leave isolated player files byte-identical; editor window opens. Visual mouse interaction was not tested.
+
+PASS: Android production player scripts compiled (70 assemblies). No device build/test.
+PASS: iOS production player scripts compiled (70 assemblies). No device build/test.
+
+PASS: git diff --check.
+Result presentation diff: only the earned-star value binding changed.
+No result prefab, scene, image, animation, button or layout asset modifications.
+The existing LiberationSans fallback asset change was present before this task and left alone.
+
+Result-related source hashes at completion:
+890b3f52fda4eb185ac3d817fca049a461cd0d74e4fc5a4834661b9b10c5a067  Assets/FloodFill/Scripts/ThreeD/UI/Results/FloodFillResultButtonSlot3D.cs
+4ddcd6c5909fd0c8e75d6f5b0f93902fe63d0cb99780e125252a3f8dce9a32db  Assets/FloodFill/Scripts/ThreeD/UI/Results/FloodVictoryPopup3D.cs
+
+Reproduction:
+  dotnet run --project Tools/FloodBalance.Tests --artifacts-path /tmp/FloodBalanceArtifacts
+  dotnet run --project Tools/FloodAchievements.Tests --artifacts-path /tmp/FloodAchievementBalanceArtifacts
+  dotnet run --project Tools/FloodSolver.Tests --artifacts-path /tmp/FloodSolverBalanceArtifacts
+  In an isolated /tmp Unity project copy only:
+  -executeMethod FloodFill.EditorTools.FloodGameBalanceVerification3D.BeginBatch
+  -executeMethod FloodFill.EditorTools.FloodGameBalanceVerification3D.CompilePlayersBatch
+The latter also executes ValidateEditorBatch. These guarded batch methods have no Tools menu item.
+
+Not performed: physical-device playtest, packaged mobile app build, full 1,200-level playthrough,
+manual touch/camera/audio regression, or human interaction with every Editor GUI control.
+Existing Unity search-cache startup exception and platform/package warnings occurred separately.
+Game verification files reported PASS, both player script compiles succeeded and Unity exited successfully.

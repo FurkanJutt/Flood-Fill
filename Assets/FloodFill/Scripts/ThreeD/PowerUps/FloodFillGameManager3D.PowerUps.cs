@@ -49,21 +49,23 @@ namespace FloodFill.ThreeD
             var before=CapturePowerUpCheckpoint();if(before==null)return false;
             // Clone only at a paid transaction boundary, not on every frame or every cube.
             var rollback=JsonUtility.FromJson<FloodFillSessionSaveData3D>(JsonUtility.ToJson(before));var randomState=UnityEngine.Random.state;var previousSolver=LastSolverResult;
+            int regionsBefore=ScoreRegionsBeforeAction();
             var previousUndo=undoMove;var moveUndo=CaptureMoveUndo(target);
             var achievementProbe=BeforeDirectAchievementAction(target,color,kind==FloodPowerUpKind.ColorBlast);
             if(!boardManager.TryPowerRecolor(target,color,kind==FloodPowerUpKind.ColorBlast,settings))return false;
             MoveCount+=cost;CommitMoveUndo(moveUndo);powerUpAttempt.scoreGuardActive=true;
             int fresh=PowerUpScoreCount(boardManager.LastNewlyCapturedCount);
-            if(settings.awardScoreForPowerUpCaptures)AwardScore(fresh);
+            if(ScoreFormulaVersion>=2)ScoreDirectPowerAction(regionsBefore);
+            else if(settings.awardScoreForPowerUpCaptures)AwardLegacyScore(fresh);
             if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)kind]++;
             SecondaryGoals?.PowerUpChange(MoveCount,boardManager.LastNewlyCapturedCount,boardManager.CapturedVoxelCount,settings.allowCompatibleGoalProgressFromPowerUps);
             RecordAchievementAction(achievementProbe,(int)kind);
             LastSolverResult=null;var after=CapturePowerUpCheckpoint();
-            if(boardManager.IsFullyCaptured)after.gameState=(int)GameState.Won;
+            if(boardManager.IsFullyCaptured){FinalizeAttemptScore(true);after=CapturePowerUpCheckpoint();after.gameState=(int)GameState.Won;}
             else if(MoveCount>=currentMoveBudget)after.gameState=(int)GameState.Lost;
             if(!FloodPowerUpInventory3D.Commit(kind,after))
             {
-                undoMove=previousUndo;boardManager.RestorePersistentState(rollback.board,colors);MoveCount=rollback.moveCount;Score=rollback.score;RestorePowerUpAttempt(rollback.powerUpAttempt);RestoreSecondaryAttempt(rollback);achievementAttempt=rollback.achievementAttempt;RestoreAchievementConnections();UnityEngine.Random.state=randomState;LastSolverResult=previousSolver;
+                undoMove=previousUndo;boardManager.RestorePersistentState(rollback.board,colors);MoveCount=rollback.moveCount;Score=rollback.score;RestoreScoreAttempt(rollback);RestorePowerUpAttempt(rollback.powerUpAttempt);RestoreSecondaryAttempt(rollback);achievementAttempt=rollback.achievementAttempt;RestoreAchievementConnections();UnityEngine.Random.state=randomState;LastSolverResult=previousSolver;
                 RefreshUI();return false;
             }
             if(boardManager.IsFullyCaptured)ScheduleResult(GameState.Won);
@@ -78,10 +80,11 @@ namespace FloodFill.ThreeD
             if(settings.Unlimited)MarkAchievementAttemptIneligible("Unlimited development inventory");
 #endif
             var previousAchievement=achievementAttempt!=null?JsonUtility.FromJson<Achievements.AchievementAttempt>(JsonUtility.ToJson(achievementAttempt)):null;
+            var previousScoring=CopyUndo(scoreAttempt);MarkScoreAssisted();
             RecordAchievementHint();
             if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)FloodPowerUpKind.SmartHint]++;
             if(FloodPowerUpInventory3D.Commit(FloodPowerUpKind.SmartHint,CapturePowerUpCheckpoint()))return true;
-            achievementAttempt=previousAchievement;
+            achievementAttempt=previousAchievement;scoreAttempt=previousScoring;
             if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)FloodPowerUpKind.SmartHint]--;return false;
         }
         public void ExecuteHintMove(VoxelCell3D cube,int color){SelectColor(color);HandleVoxelClicked(cube);}

@@ -92,9 +92,14 @@ namespace FloodFill.ThreeD.PowerUps
                         var tracker=new Goals.FloodSecondaryGoalTracker3D(level.id,level.goals,level.initialCaptured,level.palette.Length,saved.secondaryGoalAttempt);
                         FloodLevelProgression3D.RecordSecondaryGoals(saved.numberedMode,saved.difficulty,saved.numberedLevel,level.goals,tracker.Complete(true,saved.moveCount,saved.board.currentPlayerColor,saved.elapsedSeconds),saved.elapsedSeconds);
                     }
-                    FloodLevelProgression3D.Record(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.moveCount,FloodLevelProgression3D.Stars(saved.moveCount,saved.currentMoveBudget));
+                    FloodLevelProgression3D.Record(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.moveCount,FloodLevelProgression3D.Stars(saved));
                 }
                 catch(Exception e){LastError="Winning power-up transaction will be recovered later: "+e.Message;return;}
+            }
+            if(data.pendingSession.gameState==(int)FloodFillGameManager3D.GameState.Won)
+            {
+                var saved=data.pendingSession;string key=saved.numberedLevel>0?FloodFillSessionPersistence3D.LevelId(saved.numberedMode,saved.difficulty,saved.numberedLevel):"custom:"+(saved.scoring?.puzzleKey??saved.achievementAttempt?.puzzleHash);
+                FloodLevelProgression3D.RecordScore(key,saved.scoring?.scoringVersion??1,saved.scoring?.assisted==true&&saved.scoring?.balance?.separateAssistedRecords!=false,saved.score);
             }
             Achievements.FloodAchievementService.RecoverCheckpoint(data.pendingSession);
             var pending=data.pendingSession;data.pendingSession=null;data.hasPendingSession=false;if(!Write()){data.pendingSession=pending;data.hasPendingSession=true;}

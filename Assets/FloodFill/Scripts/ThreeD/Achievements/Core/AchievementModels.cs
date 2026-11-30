@@ -41,6 +41,8 @@ namespace FloodFill.ThreeD.Achievements
         AllNonHidden = 33,
         AchievementCount = 34,
         TierCount = 35,
+        RegionReductionPeak = 36,
+        QualifyingRegionPeak = 37,
     }
     public enum AchievementCalculation { Absolute, Percentage }
     public enum AchievementAggregation { Count, UniqueLevels, Maximum, Minimum }
@@ -134,12 +136,16 @@ namespace FloodFill.ThreeD.Achievements
         public List<int> recentColors=new List<int>();
         public int[] colorCounts=new int[6];
     }
+    [Serializable] public sealed class AchievementScoreRecord
+    {public int version;public bool assisted;public int score;}
     [Serializable] public sealed class AchievementLevelRecord
     {
         public string key;
         public int mode,difficulty,level,size,occupied,budget,stars,bestMoves,failures;
         public bool completed,hasTime,hasScore,legacy,goalsKnown,custom,swapFinish,blastFinish,hadOneStar;
         public double bestSeconds;
+        public int scoreVersion=1;
+        public List<AchievementScoreRecord> scoreRecords=new List<AchievementScoreRecord>();
         public int bestScore;
         public List<string> earnedGoals=new List<string>(),assignedGoals=new List<string>();
         // One bit per logical voxel, not an indefinitely growing capture event history.
@@ -153,18 +159,20 @@ namespace FloodFill.ThreeD.Achievements
     {
         public string attemptId,statisticKey;
         public int sequence;
-        public bool terminal;
+        public bool terminal,scoreCredited;
+        public int scoreVersion=1,currentScore;
         public double creditedSeconds;
         public List<AchievementDeferred> pending=new List<AchievementDeferred>();
     }
     [Serializable] public sealed class AchievementStatistics
     {
         public string key;
+        public int scoreVersion=1;
         public int mode,difficulty,size;public bool custom;
         public long attempts,wins,failures,abandons,restarts,replayWins,normalMoves,capturedCubes,score,savedMoves,hintsFollowed,maxMultiplierUses,swapMerge3Uses;
         public int[] powerUses=new int[4];
         public long[] powerDirectCubes=new long[4],powerConnectedCubes=new long[4],powerMergedRegions=new long[4];
-        public int peakRawCapture,peakRawMerge,peakComponentSize;
+        public int peakRawCapture,peakRawMerge,peakComponentSize,peakRegionReduction,peakQualifyingRegions;
         public long zeroCaptureMoves;
         public int peakCapture,peakMerge,peakScore,peakCaptureChain,peakMultiplierChain;
         public double peakCapturePercent,activeSeconds;
@@ -184,6 +192,7 @@ namespace FloodFill.ThreeD.Achievements
     }
     [Serializable] public sealed class AchievementAction
     {
+        public int regionsEliminated,qualifyingRegions;
         public int sequence,kind=-1,direct,connected,merged,rawConnected,rawMerged,resultingComponent,revisitedCubes,multiplier,scoreDelta,scoreAfter,targetColor=-1;
         public double capturePercent;
         public bool hintFollowed,finishing;
@@ -191,6 +200,7 @@ namespace FloodFill.ThreeD.Achievements
     }
     [Serializable] public sealed class AchievementAttempt
     {
+        public int scoreVersion=1;
         public string id,key,puzzleHash;
         public bool eligible=true,custom,assisted,historyComplete=true,wasCompleted;
         public string ineligibleReason;

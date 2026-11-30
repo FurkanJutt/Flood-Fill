@@ -11,7 +11,7 @@ namespace FloodFill.ThreeD
         public static int ConfiguredPageCount=>(LevelCount+PageSize-1)/PageSize;
         private const string Key = "FloodFill3D.LevelCatalog.v1";
         [Serializable] public sealed class Result { public bool completed; public int stars; public int bestMoves; public double bestCompletionSeconds; public bool hasCompletionTime; public string[] earnedGoalIds; }
-        [Serializable] public sealed class Catalog { public int version = 1; public Result[] levels = new Result[1200]; public int configurationVersion; public bool[] unlockedDifficulties=new bool[12]; public bool[] unlockedCustomModes=new bool[3]; public bool customAccess; public string[] shownNotices=Array.Empty<string>(); }
+        [Serializable] public sealed class Catalog { public System.Collections.Generic.List<ScoreRecord> scoreRecords=new System.Collections.Generic.List<ScoreRecord>(); public int version = 1; public Result[] levels = new Result[1200]; public int configurationVersion; public bool[] unlockedDifficulties=new bool[12]; public bool[] unlockedCustomModes=new bool[3]; public bool customAccess; public string[] shownNotices=Array.Empty<string>(); }
         private static Catalog data;
         private static int[] completedCounts,nextLevels;
         private static FloodLevelRules3D rules;
@@ -134,6 +134,14 @@ namespace FloodFill.ThreeD
             RefreshNext(mode*4+difficulty);
             RefreshUnlocks();Save();Changed?.Invoke();
         }
+        [Serializable] public sealed class ScoreRecord {public string key;public int scoringVersion;public bool assisted;public int bestScore;}
+        public static void RecordScore(string key,int version,bool assisted,int score)
+        {
+            var catalog=Data;if(catalog.scoreRecords==null)catalog.scoreRecords=new System.Collections.Generic.List<ScoreRecord>();
+            var record=catalog.scoreRecords.Find(r=>r.key==key&&r.scoringVersion==version&&r.assisted==assisted);
+            if(record==null){record=new ScoreRecord{key=key,scoringVersion=version,assisted=assisted};catalog.scoreRecords.Add(record);}
+            record.bestScore=Math.Max(record.bestScore,score);Save();
+        }
         public static event Action<int,int,int,string> SecondaryGoalEarned;
         public static bool GoalEarned(int mode,int difficulty,int level,string id) => Array.IndexOf(Get(mode,difficulty,level).earnedGoalIds ?? Array.Empty<string>(),id)>=0;
         public static int SecondaryStars(int mode,int difficulty,int level) => Get(mode,difficulty,level).earnedGoalIds?.Length ?? 0;
@@ -146,6 +154,14 @@ namespace FloodFill.ThreeD
             result.earnedGoalIds=ids.ToArray();result.bestCompletionSeconds=result.hasCompletionTime?Math.Min(result.bestCompletionSeconds,seconds):seconds;result.hasCompletionTime=true;
             Data.levels[index]=result;PlayerPrefs.SetString(Key,JsonUtility.ToJson(Data));PlayerPrefs.Save();
             foreach(string id in newlyEarned)SecondaryGoalEarned?.Invoke(mode,difficulty,level,id);
+        }
+        public static int Stars(FloodFillSessionSaveData3D saved)
+        {
+            var score=saved.scoring;
+            if(score!=null&&score.scoringVersion>=2)return Solver.FloodGameBalanceMath3D.Stars(saved.gameState==(int)FloodFillGameManager3D.GameState.Won,saved.moveCount,score.referenceSolution,saved.currentMoveBudget,score.balance);
+            if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Won)return 0;
+            float ratio=saved.moveCount/(float)Math.Max(1,saved.currentMoveBudget);
+            return score==null||string.IsNullOrEmpty(score.id)?Stars(saved.moveCount,saved.currentMoveBudget):ratio<=(float)Math.Min(score.legacyThree,score.legacyTwo)?3:ratio<=(float)Math.Max(score.legacyThree,score.legacyTwo)?2:1;
         }
         public static int Stars(int moves, int budget)
         {

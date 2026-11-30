@@ -107,11 +107,12 @@ namespace FloodFill.ThreeD.Achievements
             if(!string.IsNullOrEmpty(data.abandonedAchievementAttemptId)){service.Engine.AbandonById(data.abandonedAchievementAttemptId,data.abandonedAchievementWasRestart);service.changedAttempts.Add(data.abandonedAchievementAttemptId);}
             var a=data.achievementAttempt;
             if(a==null){service.Flush();return;}
+            a.scoreVersion=data.scoring?.scoringVersion??1;a.assisted|=data.scoring?.assisted==true;
             a.moves=data.moveCount;a.score=data.score;a.seconds=data.elapsedSeconds;a.budget=data.currentMoveBudget;a.finalColor=data.board?.currentPlayerColor??-1;
             bool won=data.gameState==(int)FloodFillGameManager3D.GameState.Won,lost=data.gameState==(int)FloodFillGameManager3D.GameState.Lost;
             if(won)
             {
-                a.stars=FloodLevelProgression3D.Stars(a.moves,a.budget);
+                a.stars=FloodLevelProgression3D.Stars(data);
                 if(a.lastAction!=null)a.lastAction.finishing=true;
                 // Derive one terminal goal mask from the same checkpoint, including recovered power-up wins.
                 if(data.numberedLevel>0&&data.secondaryGoalAttempt!=null&&FloodFillSessionPersistence3D.TryLoadLevel(data.numberedMode,data.difficulty,data.numberedLevel,out var definition,out _))

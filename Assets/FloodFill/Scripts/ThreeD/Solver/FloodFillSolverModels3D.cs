@@ -13,6 +13,8 @@ namespace FloodFill.ThreeD.Solver
     [Serializable]
     public sealed class MoveSolverSettings
     {
+        public FloodGameBalanceValues3D balance;
+        public bool legacyAllowance;
         public int exactSolverRegionThreshold = 128;
         public int beamWidth = 128;
         public int greedyRuns = 6;
@@ -104,6 +106,7 @@ namespace FloodFill.ThreeD.Solver
     [Serializable]
     public struct MoveBudgetProfile
     {
+        public FloodGameBalanceValues3D balanceSnapshot;
         public int bestSolutionMoves;
         public int easyMoves;
         public int normalMoves;

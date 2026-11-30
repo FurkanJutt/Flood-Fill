@@ -28,6 +28,7 @@ namespace FloodFill.ThreeD
         public PowerUps.FloodPowerUpAttempt3D powerUpAttempt;
         public double elapsedSeconds;
         public int score;
+        public FloodScoreAttempt3D scoring;
         public int currentMoveBudget;
         public int selectedColorIndex = -1;
         public int gameState;

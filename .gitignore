@@ -143,3 +143,5 @@ crashlytics-build.properties
 # If your project generates Burst "DoNotShip" folders, prefer adding a
 # generic pattern only after confirming the exact naming convention used
 # by your Unity/Burst version.
+# Handwritten balance regression test project
+!/Tools/FloodBalance.Tests/FloodBalance.Tests.csproj

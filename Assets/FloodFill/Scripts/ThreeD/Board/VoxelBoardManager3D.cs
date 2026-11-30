@@ -610,8 +610,9 @@ namespace FloodFill.ThreeD
             }
 
             RecalculateCapturedRegion(voxel);
+            MergeScoringRegion();
             VisualsSettledAt = Time.time + LastRecolorAnimationDuration;
-            MarkPowerUpBoardChanged();
+            MarkPowerUpBoardChanged(true);
             FloodAudioSignals.BeginFlood(new FloodAudioSignals.FloodWave(
                 visited.Count + LastNewlyCapturedCount - audioRecoloredUncaptured, LastNewlyCapturedCount,
                 LastRecolorAnimationDuration, audioLastWaveStart, waveStepDelay, float.IsPositiveInfinity(audioFirstWaveStart) ? 0f : audioFirstWaveStart));

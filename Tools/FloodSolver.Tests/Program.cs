@@ -131,9 +131,8 @@ internal static class Program
         foreach(int moves in new[]{1,24,35,64})foreach(int regions in new[]{10,80,150,250,400})
         {
             var settings=new MoveSolverSettings();var profile=MoveBudgetCalculator3D.Calculate(moves,regions,false,settings);
-            int Round(double x)=>(int)Math.Round(x,MidpointRounding.AwayFromZero);
-            int Bonus(int min,double fraction)=>Math.Max(1,Round(Math.Max(min,Round(moves*fraction))*profile.complexityMultiplier));
-            Check(profile.perfectMoves==moves&&profile.hardMoves==moves+Bonus(1,.08)&&profile.normalMoves==moves+Bonus(3,.23)&&profile.easyMoves==moves+Bonus(5,.38),"Difficulty percentages and rounding");
+            var expected=FloodGameBalanceMath3D.Allowances(moves,regions,new FloodGameBalanceValues3D());
+            Check(profile.perfectMoves==expected[3]&&profile.hardMoves==expected[2]&&profile.normalMoves==expected[1]&&profile.easyMoves==expected[0],"Difficulty percentages and rounding");
         }
         // A long enough request guarantees cancellation after its initial completion.
         var cancelGraph=Graph(Board(12,1103,"shell"));var delayed=new CancellationTokenSource();delayed.CancelAfter(100);

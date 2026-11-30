@@ -386,6 +386,7 @@ namespace FloodFill.ThreeD
             if (PowerUps != null && PowerUps.HandleCube(voxel)) return;
             if (SelectedColorIndex < 0) return;
 
+            int regionsBefore=ScoreRegionsBeforeAction();
             var moveUndo = CaptureMoveUndo(voxel);
             var achievementProbe = BeforeAchievementAction(voxel, SelectedColorIndex, false);
             if (!boardManager.RecolorConnectedRegion(voxel, SelectedColorIndex))
@@ -396,7 +397,7 @@ namespace FloodFill.ThreeD
             MoveCount++;
             CommitMoveUndo(moveUndo);
             SecondaryGoals?.Move(MoveCount, boardManager.LastNewlyCapturedCount, boardManager.CapturedVoxelCount);
-            AwardScore(PowerUpScoreCount(boardManager.LastNewlyCapturedCount));
+            ScoreNormalAction(regionsBefore);
             RecordAchievementAction(achievementProbe, -1);
             RefreshUI();
             if (boardManager.IsFullyCaptured)
@@ -421,7 +422,7 @@ namespace FloodFill.ThreeD
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
             elapsedTimerActive = false; ElapsedSeconds = 0;
-            ActiveLevelDefinition = null; SecondaryGoals = null; preparedGoalTrace = null;
+            ActiveLevelDefinition = null; SecondaryGoals = null; preparedGoalTrace = null; scoreAttempt=null;
             HasSavedSession = false; availableSession = null; failedToRestoreSession = false;
             CancelPendingSolver();
             solverGenerationId++;
@@ -517,6 +518,7 @@ namespace FloodFill.ThreeD
             loadingCoroutine = null;
             boardManager.PlayStartAnimation();
             elapsedTimerActive = true;
+            BeginScoreAttempt();
             BeginAchievementAttempt();
             RefreshUI();
             if (boardManager.IsFullyCaptured) ScheduleResult(GameState.Won);
@@ -910,6 +912,7 @@ namespace FloodFill.ThreeD
             solverCancellation = new CancellationTokenSource();
             CancellationToken token = solverCancellation.Token;
             MoveSolverSettings settingsCopy = CopySolverSettings(solverSettings);
+            settingsCopy.legacyAllowance=scoreAttempt?.scoringVersion==1;
             int goalDifficulty = NumberedLevel > 0 ? (int)difficulty : -1;
             int traceLimit = GoalSettings.validationMoveLimit;
             Task<SolverPreparation> task = Task.Run(() => PrepareSolver(snapshot, settingsCopy, token, goalDifficulty, traceLimit), token);
@@ -980,6 +983,7 @@ namespace FloodFill.ThreeD
             currentMoveBudget = CurrentMoveBudgetProfile.GetMoves(difficulty);
             if (NumberedLevel > 0 && !PublishNumberedDefinition(result)) return;
             State = GameState.Playing;
+            BeginScoreAttempt();
             RefreshUI();
             SaveSession();
             if (solverSettings.logSolverPerformance)
@@ -990,17 +994,7 @@ namespace FloodFill.ThreeD
 
         private void ApplyEmergencyMoveBudget(int logicalCount)
         {
-            if (NumberedLevel > 0) { FailLoading("Level search was inconclusive. No verified level was saved. Please retry."); return; }
-            int guaranteedMoves = Mathf.Max(1, logicalCount - 1);
-            CurrentMoveBudgetProfile = MoveBudgetCalculator3D.Calculate(
-                guaranteedMoves,
-                logicalCount,
-                false,
-                solverSettings);
-            currentMoveBudget = CurrentMoveBudgetProfile.GetMoves(difficulty);
-            State = GameState.Playing;
-            RefreshUI();
-            SaveSession();
+            FailLoading("No validated solution was found. Please retry; no new attempt was created.");
         }
 
         private void LogSolverPerformance(FloodFillSolverResult result, bool asynchronous)
@@ -1055,6 +1049,7 @@ namespace FloodFill.ThreeD
                 lookaheadBranchLimit = source.lookaheadBranchLimit,
                 lookaheadNodeLimit = source.lookaheadNodeLimit,
                 logSolverPerformance = source.logSolverPerformance,
+                balance=FloodGameBalance3D.Snapshot(),
                 complexityThreshold1 = source.complexityThreshold1,
                 complexityThreshold2 = source.complexityThreshold2,
                 complexityThreshold3 = source.complexityThreshold3,
@@ -1080,7 +1075,7 @@ namespace FloodFill.ThreeD
             }
         }
 
-        private void AwardScore(int newlyCapturedCount)
+        private void AwardLegacyScore(int newlyCapturedCount)
         {
             if (newlyCapturedCount <= 0)
             {
@@ -1108,6 +1103,8 @@ namespace FloodFill.ThreeD
 
         private void ScheduleResult(GameState state)
         {
+            if((State==GameState.Won||State==GameState.Lost)&&scoreAttempt?.finalized==true)return;
+            FinalizeAttemptScore(state==GameState.Won);
             State = state;
             FloodAudioSignals.Result(state == GameState.Won);
             SetColorInputEnabled(false);
@@ -1119,9 +1116,10 @@ namespace FloodFill.ThreeD
                     catch (System.Exception error) { Debug.LogWarning("Secondary goal rewards could not be saved: " + error.Message); }
                 }
                 AdvanceCampaignAfterWin();
-                if (NumberedLevel > 0) FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, FloodLevelProgression3D.Stars(MoveCount, currentMoveBudget));
+                if (NumberedLevel > 0) FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, EarnedStars);
             }
             if (state == GameState.Lost) SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
+            if(state==GameState.Won)RecordSuccessfulScore();
             SaveSession();
             if (resultCoroutine != null)
             {
@@ -1232,6 +1230,7 @@ namespace FloodFill.ThreeD
             RestorePowerUpAttempt(saved.powerUpAttempt);
             MoveCount = Mathf.Max(0, saved.moveCount);
             Score = Mathf.Max(0, saved.score);
+            RestoreScoreAttempt(saved);
             currentMoveBudget = Mathf.Max(1, saved.currentMoveBudget);
             CurrentMoveBudgetProfile = saved.moveBudgetProfile;
             LastSolverResult = null;
@@ -1354,6 +1353,7 @@ namespace FloodFill.ThreeD
                 elapsedSeconds = ElapsedSeconds,
                 secondaryGoalAttempt = SecondaryGoals?.Attempt,
                 score = Score,
+                scoring = scoreAttempt,
                 currentMoveBudget = currentMoveBudget,
                 selectedColorIndex = SelectedColorIndex,
                 gameState = (int)State,

@@ -87,6 +87,7 @@ namespace FloodFill.EditorTools
                 else EditorGUILayout.LabelField("Aggregation",metric==AchievementMetric.FastestSeconds?"Best (minimum) successful time":"Defined by the selected condition");
                 if(metric==AchievementMetric.CatalogLevels||metric==AchievementMetric.FullCategories||metric==AchievementMetric.TouchedCategories)Field(data,"calculation");else data.FindPropertyRelative("calculation").enumValueIndex=0;
                 EditorGUILayout.HelpBox("Condition/threshold edits preserve completed tier IDs and claim receipts. Increase the definition version for a released rules change. Presentation changes never reset progress.",MessageType.Info);
+                if(metric==AchievementMetric.RegionReductionPeak||metric==AchievementMetric.QualifyingRegionPeak)EditorGUILayout.HelpBox("Region Reduction Peak measures actual normal-move reductions. Qualifying Region Peak measures only new-low reductions eligible for score. Capture and merge conditions retain their original cube/history statistics.",MessageType.Info);
                 Header("Gameplay Filters");DrawFilters(data.FindPropertyRelative("filters"),selected.definition.metric);
                 Header("Tiers & Rewards");DrawTiers(data.FindPropertyRelative("tiers"));
                 if(serialized.ApplyModifiedProperties()){EditorUtility.SetDirty(selected);validation=AchievementValidation.Validate(database.Load());}
@@ -133,7 +134,7 @@ namespace FloodFill.EditorTools
             if(!catalog&&metric!=AchievementMetric.ActiveHours)foreach(string field in new[]{"allowReplays","allowPowerUps"})Field(f,field);
             EditorGUILayout.LabelField("-1 = any mode/difficulty/game kind. Custom: 0 numbered/legacy, 1 custom.",EditorStyles.wordWrappedMiniLabel);
             if(metric==AchievementMetric.StarLevels)Field(f,"stars");
-            bool action=metric==AchievementMetric.ActionCount||metric>=AchievementMetric.CapturedCubes&&metric<=AchievementMetric.CaptureChain||metric==AchievementMetric.MultiplierCount||metric==AchievementMetric.MultiplierChain;
+            bool action=metric==AchievementMetric.RegionReductionPeak||metric==AchievementMetric.QualifyingRegionPeak||metric==AchievementMetric.ScoreTotal||metric==AchievementMetric.ScorePeak||metric==AchievementMetric.ActionCount||metric>=AchievementMetric.CapturedCubes&&metric<=AchievementMetric.CaptureChain||metric==AchievementMetric.MultiplierCount||metric==AchievementMetric.MultiplierChain;
             bool win=metric==AchievementMetric.WinCount||metric==AchievementMetric.WinStreak||metric==AchievementMetric.FastestSeconds||metric>=AchievementMetric.ColorCollection&&metric<=AchievementMetric.ColorRotation||metric==AchievementMetric.ReturnAfterDays;
             if(action)
             {

@@ -1,0 +1,286 @@
+Flood Fill 3D — Move Allowance, Stars and Scoring Rebalance
+Implementation report — 30 November 2026
+
+1. FILES CREATED
+  Documentation/Balance/GameBalance-Rebalance-Implementation.txt
+  Documentation/Balance/Verification-results.txt
+  Assets/FloodFill/Editor/Balance/FloodGameBalanceVerification3D.cs
+  Assets/FloodFill/Editor/Balance/FloodGameBalanceWindow3D.cs
+  Assets/FloodFill/Resources/FloodGameBalance.asset
+  Assets/FloodFill/Scripts/ThreeD/Board/VoxelBoardManager3D.Scoring.cs
+  Assets/FloodFill/Scripts/ThreeD/Gameplay/FloodFillGameManager3D.Balance.cs
+  Assets/FloodFill/Scripts/ThreeD/Progression/FloodGameBalance3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Solver/FloodGameBalanceValues3D.cs
+  Tools/FloodBalance.Tests/FloodBalance.Tests.csproj
+  Tools/FloodBalance.Tests/Program.cs
+Unity .meta files accompany the new Assets files and Balance folder. The resource
+asset has its real script GUID assigned; it is not an unreferenced example asset.
+
+2. FILES MODIFIED
+  .gitignore
+  Assets/FloodFill/Achievements/Definitions/ff3d.087.asset
+  Assets/FloodFill/Achievements/Definitions/ff3d.088.asset
+  Assets/FloodFill/Editor/Achievements/FloodAchievementMenu.cs
+  Assets/FloodFill/Editor/Achievements/FloodAchievementSetup.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementEngine.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementModels.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/FloodAchievementService.cs
+  Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/FloodFillGameManager3D.Achievements.cs
+  Assets/FloodFill/Scripts/ThreeD/Board/VoxelBoardManager3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Gameplay/FloodFillGameManager3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Goals/FloodFillGameManager3D.Goals.cs
+  Assets/FloodFill/Scripts/ThreeD/Persistence/FloodFillSessionPersistence3D.cs
+  Assets/FloodFill/Scripts/ThreeD/PowerUps/FloodFillGameManager3D.PowerUps.cs
+  Assets/FloodFill/Scripts/ThreeD/PowerUps/FloodFillGameManager3D.Undo.cs
+  Assets/FloodFill/Scripts/ThreeD/PowerUps/FloodPowerUpInventory3D.cs
+  Assets/FloodFill/Scripts/ThreeD/PowerUps/VoxelBoardManager3D.PowerUps.cs
+  Assets/FloodFill/Scripts/ThreeD/Progression/FloodLevelProgression3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Progression/FloodLevelRules3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Solver/FloodFillSolverModels3D.cs
+  Assets/FloodFill/Scripts/ThreeD/Solver/MoveBudgetCalculator3D.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Results/FloodVictoryPopup3D.cs
+  Tools/FloodSolver.Tests/Program.cs
+The pre-existing LiberationSans SDF fallback asset change was left alone.
+
+3. FINAL MOVE ALLOWANCE FORMULAS
+S = validated best-known solution length, not a claim of optimality and not the
+player's personal best. C = initial face-connected color region count.
+Easy percentage/minimum = .50 / 6; Medium = .30 / 4;
+Hard = .15 / 4; Expert = .05 / 3.
+BaseExtra = max(minimum, roundAwayFromZero(S * percentage)).
+AdjustedExtra = roundAwayFromZero(BaseExtra * Complexity(C)).
+Raw allowance = S + AdjustedExtra.
+Resolve Expert first, then Hard >= Expert + adjacentDifference,
+Medium >= Hard + adjacentDifference, Easy >= Medium + adjacentDifference.
+Default adjacentDifference = 1. Complexity applies only to extras.
+C < 80: 1.00; C >= 80: 1.10; >= 150: 1.25; >= 250: 1.40; >= 400: 1.60.
+The central resource is Assets/FloodFill/Resources/FloodGameBalance.asset.
+Normal/Perfect remain the internal enum names for Medium/Expert.
+
+4. FINAL GOLD-STAR FORMULAS
+E = max(0, B - S), where B is the frozen allowance.
+Three-star limit = S + floor(E * .25).
+Two-star limit = S + floor(E * .65).
+A win at/below the first limit earns 3; at/below the second earns 2;
+any other win earns 1; a loss earns 0.
+Matching or beating S earns 3. Assistance does not reduce earned stars.
+Current-run stars go to the existing victory binding; permanent stars use max
+and cannot be downgraded. Goal diamonds and achievement tier visuals stay separate.
+
+5. FINAL SCORING FORMULAS
+For a valid normal move:
+  ActualReduction = max(0, RegionsBefore - RegionsAfter).
+  QualifyingReduction = min(ActualReduction, max(0, PreviousLowest - RegionsAfter)).
+  Points = R * 10 + max(0, R - 1) * 5, where R is QualifyingReduction.
+  Lowest = min(PreviousLowest, RegionsAfter).
+Live score is accumulated move points. There is no RNG in scoring version 2.
+Final successful score = roundAwayFromZero((Accumulated + 500) * D * F).
+D: Easy 1.00, Medium 1.25, Hard 1.50, Expert 2.00.
+F = clamp(1 + .50 * max(0, B - M) / (B - S), 1, 1.75).
+Only the final result is rounded, not intermediate multiplier products.
+When B - S <= 0: matching S uses 1.50, beating S uses 1.75, otherwise 1.00.
+A failed attempt retains its accumulated score without bonus or multipliers.
+Finalization retains a flag and a final value; it never reuses final score as
+accumulated input. Repeated result callbacks cannot apply the bonus again.
+
+6. MOVE ALLOWANCE EXAMPLES
+S = 20; order Easy / Medium / Hard / Expert:
+  Low complexity (79 regions): 30 / 26 / 24 / 23.
+  High complexity (400 regions): 36 / 30 / 26 / 25.
+For S = 1 at low complexity the raw extras would tie Medium/Hard; the strict
+ordering safeguard separates easier difficulties instead of granting equal budgets.
+
+7. STAR RATING EXAMPLES
+S = 20, low complexity:
+  Difficulty   Allowance   Three stars at most   Two stars at most   One star
+  Easy         30          22                    26                  27–30
+  Medium       26          21                    23                  24–26
+  Hard         24          21                    22                  23–24
+  Expert       23          20                    21                  22–23
+All ranges require a successful completion. Exact threshold boundaries are tested.
+
+8. SCORE EXAMPLES
+Qualifying reductions 0 / 1 / 2 / 3 / 4 / 5 / 10 / 20 / 50 award
+0 / 10 / 25 / 40 / 55 / 70 / 145 / 295 / 745 points.
+Requested example: accumulated 1200, Medium, S20, B26, M21:
+  Remaining 5; efficiency 1 + .5 * 5/6 = 1.4166666667.
+  (1200 + 500) * 1.25 * 1.4166666667 = 3010.4166667 -> 3,010.
+At the final available move, accumulated 1000 becomes 1500 / 1875 / 2250 /
+3000 on Easy / Medium / Hard / Expert. A failed attempt stays at 1000.
+
+9. SCORE FARMING PREVENTION
+The lowest region count is independent of current capture percentage.
+A split can increase the current count but never raises the low-water mark.
+Reconnecting back to the old low awards zero. Only progress below it qualifies.
+Example: 50 -> 45 -> 42 awards 70 + 40; a power-up split 42 -> 47 awards
+nothing; 47 -> 42 awards nothing; 42 -> 40 awards 25.
+A direct reduction 40 -> 35 consumes the new low without normal move points.
+Undo restores the low-water mark and accumulated score from before its move.
+Replaying the move earns its points again after the previous points were removed.
+
+10. POWER-UP SCORING BEHAVIOR
+Swap and Blast award zero direct points by default and update actual region count
+and lowest-region tracking. Their existing configured move costs remain unchanged
+(the current defaults are zero). Hint activation awards zero and costs no normal
+move; a following normal move uses normal scoring. Undo marks assistance too.
+Only successful inventory transactions retain assistance; rollback restores scoring.
+Power-up inventory schema, slots, quantities, targeting and cosmetic animations
+were not redesigned. The independent Auto Solver stock remains independent and
+is not a power-up classification change. Auto Solver playback performs normal moves.
+Assistance is not a score penalty. Separate assisted records are enabled by default.
+The requested authoring toggles permit opting into direct power scoring or disabling
+separation/farming protection; recommended defaults retain the required behavior.
+
+11. UNDO AND CONTINUE COMPATIBILITY
+Undo stores the full attempt scoring state alongside the existing board, camera,
+move, goal and achievement snapshots. It restores accumulated points, low-water
+mark and scoring peaks. Assistance is historical and survives Undo. Consumed
+power-ups remain consumed. The reverse animation and camera return are unchanged.
+Continue restores original B, S, initial and lowest region counts, accumulated score,
+configuration snapshot/version, formula version, assistance and Undo snapshot.
+Editing the balance asset does not alter an already started version 2 attempt.
+
+12. EXISTING SAVE MIGRATION
+Session schema remains additive version 1. Existing immutable numbered definitions
+are read and validated through the existing board hash, witness and goal checks.
+New attempts reuse their stored board/seed, reference and region count, calculate
+a new allowance, and leave definition bytes and goal definitions untouched.
+Legacy unfinished attempts retain scoring version 1 random scoring, original
+allowance, existing move count/score and legacy star behavior. Legacy star ratios
+are frozen from the existing level-rules asset when a legacy session is restored;
+older saves did not contain a historical ratio snapshot, so no older ratio is invented.
+Restart creates a fresh version 2 attempt without resetting permanent progression.
+Unity inline-class null serialization is handled: a missing attempt ID identifies
+an empty legacy scoring object rather than treating it as a corrupt version 2 save.
+Invalid nonempty version 2 checkpoints fail restoration and preserve the file.
+No production player profile was used by the automated Unity verification.
+
+13. SCORE VERSIONING
+Legacy random formula = 1. Region formula = 2. Configuration version defaults to 2.
+Successful progression score records key level/custom puzzle, formula version and
+assistance. Achievement best-score records use the same separate classifications.
+Version 2 personal-best improvements compare only the matching version and
+assistance category. A first record establishes a baseline, not an improvement.
+Existing legacy bestScore/hasScore fields remain intact. No mathematical score
+conversion or score rescaling is attempted. Failed attempts do not update success
+records. Power-up transaction recovery also records successful custom/numbered
+outcomes, so an interrupted win does not lose its score record.
+
+14. ACHIEVEMENT COMPATIBILITY
+Star/capture/goal/move-efficiency/score evaluators were inspected. New stars flow
+through authoritative completion and recovery. Actual budget continues to feed
+saved-move and ratio conditions; their configured thresholds were not edited.
+Cube-capture and historical merge-dedup measurements retain their original meaning.
+Two additional stable editor metrics were appended: RegionReductionPeak (36) and
+QualifyingRegionPeak (37). They expose actual versus score-eligible normal reductions;
+no existing metric IDs were renumbered and no arbitrary new achievement was added.
+Achievement Editor also exposes win filters for score metrics.
+Version 2 cumulative score is credited once at terminal outcome (win/failure) or
+abandon/restart, using receipt IDs. It does not add live accumulated score and final
+score as two separate awards. Deferring the lifetime credit also prevents Undo loops
+from farming score totals. Live HUD score still updates immediately. Existing
+historical cumulative progress remains credited; new score-statistic buckets carry
+an explicit formula version. Existing completed tiers and claim IDs are preserved.
+Capture deduplication and monotonic peak metrics remain safe on replay/Continue.
+
+15. ACHIEVEMENTS REQUIRING REBALANCING
+ff3d.087 Maximum Reward: legacy maximum x7 multiplier usage count.
+ff3d.088 Combo King: consecutive legacy maximum-multiplier moves.
+Both definitions are disabled with an explicit rebalancing reason. Stable IDs,
+thresholds, tiers and rewards remain unchanged; historical progress and claims
+remain in the save. The setup importer also keeps newly recreated definitions
+for these two IDs disabled. The original Catalog.v1.json is retained as an archive.
+Recommended replacements, pending approval/calibration (no thresholds assigned):
+  Maximum Reward: count normal moves achieving an approved qualifying-region
+  reduction target, or an approved region-score target.
+  Combo King: a chain of normal moves each achieving an approved qualifying-region
+  target, explicitly excluding direct power changes and Undo repeats.
+These replacements require approved targets and reducer conditions before enabling.
+Other score thresholds remain unchanged; real player calibration may still be useful.
+
+16. USING TOOLS/FLOODFILL/GAME BALANCE
+Open Tools > FloodFill > Game Balance. This exact menu path was requested; existing
+unrelated menus under Tools > Flood Fill were not moved or duplicated.
+The window uses the fixed authoritative Resources asset, not an unrelated selected
+asset. Its nine sections cover moves, complexity, stars, region scoring, difficulty
+score multipliers, efficiency, calculators, validation and management.
+Edit fields to author real asset values with Unity serialized-property Undo support.
+Save Configuration persists valid values. Validate Configuration and Refresh Preview
+refresh feedback. Restore Recommended Defaults requires confirmation and Unity Undo;
+it changes balance only, never player progress or inventory.
+Enter S and initial regions to compare all four allowances and star limits. The score
+calculator accepts difficulty/moves/accumulated/win/assistance. Region preview accepts
+before/after/previous lowest. All previews call the same pure math as runtime.
+They do not create sessions, grant items or write score/achievement records.
+Missing references and invalid arrays, percentages, minima, region thresholds/order,
+star fractions, score values, multipliers and efficiency ranges are reported.
+Runtime invalid/missing configuration logs an error and uses validated recommended
+fallbacks; it does not silently run malformed math. Versions other than scoring 2
+cannot be authored through this balance configuration.
+
+17. PERFORMANCE AND NUMERIC SAFETY
+The balance resource is cached; an attempt owns a cloned immutable-in-use snapshot.
+Initial region count/reference are cached per attempt. A reusable union table tracks
+actual board regions: normal whole-component recolors union only the affected
+component. Direct edits, restoration and Undo dirty the table for one lazy rebuild.
+There is no new graph allocation or full-board scan per normal scoring action.
+Independent full graphs occur in verification, not normal scoring. Score arithmetic
+uses long accumulation, saturated integer display/final scores, guarded lifetime
+addition and double only for multiplier calculations. Impossible near-Int32-max
+reference ranges fail explicitly rather than wrapping four ordered allowances.
+No new per-frame scorer, event subscription, UI rebuild or balance asset load loop
+was introduced. Persistence uses existing gameplay/checkpoint transaction boundaries.
+
+18. TESTS PERFORMED
+See the verification-results text beside this report for exact final counts.
+Pure balance tests cover all requested examples, complexity boundaries, rounding,
+strict ordering, star boundaries/failure, efficiency/zero-extra/cap, deterministic
+points, split/reconnect prevention, overflow, legacy allowances/caps, configuration
+cloning/validation, achievement score dedup, versioned/assisted PBs, new region metrics
+and preservation of completed/claimed history.
+The existing achievement reducer/catalog regression suite passes. The original
+catalog test archive contains 112 definitions/242 tiers; runtime definitions intentionally
+have the two obsolete multiplier entries disabled.
+The solver regression/benchmark suite passes; budgets are checked against the new
+formula. Its benchmark checks solver validity, not an independent optimality claim.
+Unity isolated tests exercise a real scene and unique disposable test player profile:
+normal wins; hint/Undo/Continue; frozen config; legacy Continue; restart/reset;
+byte-identical immutable level definitions; repeated result callbacks; permanent-star
+monotonicity; direct power-up win; failure score and success-record protection;
+all 12 mode/difficulty initial budgets; independent graph/DSU comparisons across
+all supported board sizes and volume modes with normal and Swap/Blast changes;
+and both available custom modes completed with persisted custom score records.
+Production Android and iOS player scripts compile, 70 assemblies per target.
+Source review confirms the result presentation change is only the star-value binding.
+No result prefab, scene, sprite, layout, animation, audio or button asset was changed.
+
+19. REMAINING LIMITATIONS
+No physical Android/iOS device playtest, packaged app build, touch/camera manual
+regression or exhaustive playthrough of all 1,200 numbered levels was performed.
+The existing solver remains bounded and generally best-known, not proven optimal.
+No result UI redesign, extra score field, new leaderboard or new wallet/rewards logic
+was added. Placeholder rewards and all existing result cosmetics remain as before.
+Items remain coming-soon in the existing player UI; backend generation was tested.
+Existing Unity/package startup search-cache and platform-extension warnings occur
+in the isolated editor and are separate from the passing game checks.
+Actual human interaction with every balance-window control was not simulated;
+compilation, shared calculator math, asset assignment and authoring Undo are verified.
+
+20. VICTORY AND DEFEAT UI PRESERVATION
+Confirmed by diff: the only changed result presentation code replaces the old
+star calculator call with game.EarnedStars. The existing scene/prefab/assets/layout,
+fonts, colors, sprites, text styles, sizes, positions, audio, buttons and animation
+code were not visually modified by this task. Score flows through game.Score and
+existing result data fields. No new visible result score slot was added.
+
+21. IMPLEMENTATION DECISIONS AND DEVIATIONS
+Version 2 lifetime score credit waits for a committed outcome/abandon instead of
+crediting each reversible live-score increment. This avoids double credit and Undo
+farming while preserving immediate live score updates.
+An unvalidated emergency cube-count estimate is no longer allowed to start a new
+attempt: loading reports retry rather than inventing S. This follows the required
+validated-reference rule; valid persisted definitions are reused as before.
+Legacy in-flight random scoring remains intentionally available only for version 1
+compatibility. There is no random component in version 2.
+No intentional change to campaign sizes/unlocks, generation algorithms, secondary
+goals, rewards, standalone solver stock, unrelated gameplay visuals or inventories.

@@ -21,7 +21,7 @@ namespace FloodFill.ThreeD
         public VoxelCell3D CellAtLogical(int index)=>GetCell(index%width,index/width%height,index/(width*height));
         private readonly List<VoxelCell3D> powerEditCells=new List<VoxelCell3D>(7);
         private readonly Color[] powerOldColors=new Color[7];
-        private void MarkPowerUpBoardChanged(){PowerUpRevision++;PowerUpBoardChanged?.Invoke();}
+        private void MarkPowerUpBoardChanged(bool mergedOnly=false){if(!mergedOnly)scoreRegionsDirty=true;PowerUpRevision++;PowerUpBoardChanged?.Invoke();}
         public bool IsValidPowerTarget(VoxelCell3D cell)=>cell!=null&&cell.gameObject.activeInHierarchy&&GetCell(cell.X,cell.Y,cell.Z)==cell;
         public int GetPowerTargets(VoxelCell3D center,bool blast,List<VoxelCell3D> output)
         {

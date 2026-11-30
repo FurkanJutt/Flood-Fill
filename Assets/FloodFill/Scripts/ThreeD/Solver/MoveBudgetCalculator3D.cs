@@ -10,64 +10,26 @@ namespace FloodFill.ThreeD.Solver
             bool provenOptimal,
             MoveSolverSettings settings)
         {
-            int solution = Math.Max(1, bestSolutionMoves);
-            float multiplier = GetComplexityMultiplier(regionCount, settings);
-            int hardExtra = ScaleExtra(Math.Max(1, Round(solution * 0.08)), multiplier);
-            int normalExtra = ScaleExtra(Math.Max(3, Round(solution * 0.23)), multiplier);
-            int easyExtra = ScaleExtra(Math.Max(5, Round(solution * 0.38)), multiplier);
-            int configuredMaximum = Math.Max(4, settings?.maximumMoveBudget ?? 1000000);
-            int maximum = Math.Max(configuredMaximum, solution + 3);
-
-            int perfect = solution;
-            int hard = Math.Min(maximum - 2, Math.Max(perfect + 1, solution + hardExtra));
-            int normal = Math.Min(maximum - 1, Math.Max(hard + 1, solution + normalExtra));
-            int easy = Math.Min(maximum, Math.Max(normal + 1, solution + easyExtra));
-            return new MoveBudgetProfile
-            {
-                bestSolutionMoves = solution,
-                perfectMoves = perfect,
-                hardMoves = hard,
-                normalMoves = normal,
-                easyMoves = easy,
-                isProvenOptimal = provenOptimal,
-                complexityMultiplier = multiplier
-            };
+            if(settings?.legacyAllowance==true)return Legacy(bestSolutionMoves,regionCount,provenOptimal,settings);
+            int solution=Math.Max(1,bestSolutionMoves);
+            var balance=settings?.balance??FloodGameBalanceMath3D.Recommended;
+            var moves=FloodGameBalanceMath3D.Allowances(solution,regionCount,balance);
+            return new MoveBudgetProfile{balanceSnapshot=balance.Clone(),bestSolutionMoves=solution,perfectMoves=moves[3],hardMoves=moves[2],normalMoves=moves[1],easyMoves=moves[0],isProvenOptimal=provenOptimal,complexityMultiplier=(float)FloodGameBalanceMath3D.Complexity(regionCount,balance)};
         }
 
+        private static MoveBudgetProfile Legacy(int moves,int regions,bool proven,MoveSolverSettings settings)
+        {
+            int s=Math.Max(1,moves);double k=regions>=settings.complexityThreshold4?settings.complexityMultiplier4:regions>=settings.complexityThreshold3?settings.complexityMultiplier3:regions>=settings.complexityThreshold2?settings.complexityMultiplier2:regions>=settings.complexityThreshold1?settings.complexityMultiplier1:1;
+            int hard=s+Math.Max(1,FloodGameBalanceMath3D.RoundInt(Math.Max(1,FloodGameBalanceMath3D.RoundInt(s*.08))*k));
+            int normal=Math.Max(hard+1,s+Math.Max(1,FloodGameBalanceMath3D.RoundInt(Math.Max(3,FloodGameBalanceMath3D.RoundInt(s*.23))*k)));
+            int easy=Math.Max(normal+1,s+Math.Max(1,FloodGameBalanceMath3D.RoundInt(Math.Max(5,FloodGameBalanceMath3D.RoundInt(s*.38))*k)));
+            int maximum=Math.Max(Math.Max(4,settings.maximumMoveBudget),s+3);
+            hard=Math.Min(maximum-2,hard);normal=Math.Min(maximum-1,normal);easy=Math.Min(maximum,easy);
+            return new MoveBudgetProfile{bestSolutionMoves=s,perfectMoves=s,hardMoves=hard,normalMoves=normal,easyMoves=easy,isProvenOptimal=proven,complexityMultiplier=(float)k};
+        }
         public static float GetComplexityMultiplier(int regionCount, MoveSolverSettings settings)
         {
-            if (settings == null)
-            {
-                return 1f;
-            }
-
-            if (regionCount >= settings.complexityThreshold4)
-            {
-                return Math.Max(1f, settings.complexityMultiplier4);
-            }
-            if (regionCount >= settings.complexityThreshold3)
-            {
-                return Math.Max(1f, settings.complexityMultiplier3);
-            }
-            if (regionCount >= settings.complexityThreshold2)
-            {
-                return Math.Max(1f, settings.complexityMultiplier2);
-            }
-            if (regionCount >= settings.complexityThreshold1)
-            {
-                return Math.Max(1f, settings.complexityMultiplier1);
-            }
-            return 1f;
-        }
-
-        private static int ScaleExtra(int extra, float multiplier)
-        {
-            return Math.Max(1, Round(extra * multiplier));
-        }
-
-        private static int Round(double value)
-        {
-            return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+            return (float)FloodGameBalanceMath3D.Complexity(regionCount,settings?.balance??FloodGameBalanceMath3D.Recommended);
         }
     }
 }

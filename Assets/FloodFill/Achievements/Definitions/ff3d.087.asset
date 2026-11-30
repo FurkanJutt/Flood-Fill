@@ -24,10 +24,10 @@ MonoBehaviour:
       maximum score multiplier 500 times.'
     category: Score
     iconKey: achievement.087
-    disabledReason: 
+    disabledReason: Requires rebalancing - the legacy x7 capture multiplier was removed by scoring version 2.
     order: 87
     version: 1
-    enabled: 1
+    enabled: 0
     hidden: 0
     metric: 22
     aggregation: 0

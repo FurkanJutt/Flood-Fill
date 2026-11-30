@@ -78,6 +78,7 @@ namespace FloodFill.EditorTools
                 var existing=db.definitions.FirstOrDefault(a=>a!=null&&a.definition.id==data.id);
                 if(existing==null)
                 {
+                    if(data.id=="ff3d.087"||data.id=="ff3d.088"){data.enabled=false;data.disabledReason="Requires rebalancing - the legacy x7 capture multiplier was removed by scoring version 2.";}
                     existing=ScriptableObject.CreateInstance<FloodAchievementDefinition>();existing.definition=data;
                     AssetDatabase.CreateAsset(existing,Definitions+"/"+data.id+".asset");db.definitions.Add(existing);
                 }

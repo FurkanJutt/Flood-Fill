@@ -18,6 +18,7 @@ namespace FloodFill.ThreeD
         public SecondaryGoalAttempt goals;
         public FloodPowerUpAttempt3D powers;
         public AchievementAttempt achievements;
+        public Solver.FloodScoreAttempt3D scoring;
         public UnityEngine.Random.State random;
     }
     public sealed partial class FloodFillGameManager3D
@@ -35,7 +36,7 @@ namespace FloodFill.ThreeD
             if(target==null||!boardManager.TryCapturePersistentState(out var board))return null;
             return new FloodUndoMove3D{board=board,camera=orbitCamera.CapturePersistentState(),moves=MoveCount,score=Score,
                 selectedColor=SelectedColorIndex,target=boardManager.LogicalIndex(target),goals=CopyUndo(SecondaryGoals?.Attempt),
-                powers=CopyUndo(CapturePowerUpAttempt()),achievements=CopyUndo(achievementAttempt),random=UnityEngine.Random.state};
+                scoring=CopyUndo(scoreAttempt),powers=CopyUndo(CapturePowerUpAttempt()),achievements=CopyUndo(achievementAttempt),random=UnityEngine.Random.state};
         }
         private void CommitMoveUndo(FloodUndoMove3D snapshot)
         {if(snapshot!=null){snapshot.afterMoves=MoveCount;undoMove=snapshot;}}
@@ -50,7 +51,8 @@ namespace FloodFill.ThreeD
             if(!boardManager.CanRestoreUndo(snapshot.board))return false;
             var after=CapturePowerUpCheckpoint();if(after==null)return false;
             after.undoMove=null;after.hasUndoMove=false;after.board=snapshot.board;after.camera=snapshot.camera;
-            after.moveCount=snapshot.moves;after.score=snapshot.score;after.selectedColorIndex=snapshot.selectedColor;
+            after.moveCount=snapshot.moves;after.score=snapshot.score;after.scoring=CopyUndo(snapshot.scoring);
+            if(after.scoring!=null)after.scoring.assisted=true;after.selectedColorIndex=snapshot.selectedColor;
             after.secondaryGoalAttempt=CopyUndo(snapshot.goals);
             after.powerUpAttempt=CopyUndo(snapshot.powers);
             // A consumed power-up or paid hint stays consumed when its board move is undone.
@@ -78,7 +80,7 @@ namespace FloodFill.ThreeD
             // Persist the entire restored checkpoint before playing cosmetics; failed writes leave gameplay unchanged.
             if(!FloodPowerUpInventory3D.Commit(FloodPowerUpKind.Undo,after))return false;
             undoMove=null;activeUndo=snapshot;undoInProgress=true;undoCameraInput=orbitCamera.UndoInputEnabled;
-            MoveCount=after.moveCount;Score=after.score;SelectedColorIndex=after.selectedColorIndex;
+            MoveCount=after.moveCount;Score=after.score;RestoreScoreAttempt(after);SelectedColorIndex=after.selectedColorIndex;
             RestorePowerUpAttempt(after.powerUpAttempt);achievementAttempt=restored;RestoreAchievementConnections();
             if(ActiveLevelDefinition!=null)SecondaryGoals=new FloodSecondaryGoalTracker3D(ActiveLevelDefinition.id,ActiveLevelDefinition.goals,ActiveLevelDefinition.initialCaptured,colors.Length,after.secondaryGoalAttempt);
             LastSolverResult=null;UnityEngine.Random.state=snapshot.random;

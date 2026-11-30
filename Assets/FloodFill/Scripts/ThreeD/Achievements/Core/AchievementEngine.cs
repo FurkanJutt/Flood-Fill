@@ -54,7 +54,7 @@ namespace FloodFill.ThreeD.Achievements
             if(m<=AchievementMetric.FullGoalCategory||m==AchievementMetric.SizeCollection)return AchievementEvent.Catalog;
             switch(m)
             {
-                case AchievementMetric.ActionCount:case AchievementMetric.CapturedCubes:case AchievementMetric.CapturePeak:case AchievementMetric.MergePeak:case AchievementMetric.CapturePercentPeak:case AchievementMetric.CaptureChain:case AchievementMetric.MultiplierCount:case AchievementMetric.MultiplierChain:case AchievementMetric.ScoreTotal:case AchievementMetric.ScorePeak:return AchievementEvent.Action;
+                case AchievementMetric.RegionReductionPeak:case AchievementMetric.QualifyingRegionPeak:case AchievementMetric.ActionCount:case AchievementMetric.CapturedCubes:case AchievementMetric.CapturePeak:case AchievementMetric.MergePeak:case AchievementMetric.CapturePercentPeak:case AchievementMetric.CaptureChain:case AchievementMetric.MultiplierCount:case AchievementMetric.MultiplierChain:case AchievementMetric.ScoreTotal:case AchievementMetric.ScorePeak:return AchievementEvent.Action;
                 case AchievementMetric.WinStreak:case AchievementMetric.ColorRotation:return AchievementEvent.Outcome;
                 case AchievementMetric.ActiveHours:return AchievementEvent.Time;
                 case AchievementMetric.ActiveDays:case AchievementMetric.DailyStreak:return AchievementEvent.Day;
@@ -75,7 +75,7 @@ namespace FloodFill.ThreeD.Achievements
         private AchievementReceipt Receipt(AchievementAttempt a)
         {
             if(receipts.TryGetValue(a.id,out var r))return r;
-            r=new AchievementReceipt{attemptId=a.id,statisticKey=Bucket(a).key};receipts[a.id]=r;Data.receipts.Add(r);if(a.historyComplete)Bucket(a).attempts++;return r;
+            r=new AchievementReceipt{attemptId=a.id,statisticKey=Bucket(a).key,scoreVersion=a.scoreVersion};receipts[a.id]=r;Data.receipts.Add(r);if(a.historyComplete)Bucket(a).attempts++;return r;
         }
         public void Import(IEnumerable<AchievementLevelRecord> records)
         {
@@ -181,6 +181,7 @@ namespace FloodFill.ThreeD.Achievements
             if(a==null||!a.eligible||string.IsNullOrEmpty(a.id))return;
             if(a.powerUses==null||a.powerUses.Length<4)Array.Resize(ref a.powerUses,4);
             var receipt=Receipt(a);if(receipt.terminal)return;
+            if(a.scoreVersion>=2)receipt.currentScore=a.score;
             ObserveTime(a,a.seconds);var record=Level(a.key);
             var action=a.lastAction;
             if(a.pendingActions!=null&&a.pendingActions.Count>0)
@@ -190,10 +191,12 @@ namespace FloodFill.ThreeD.Achievements
             else if(action!=null)CommitAction(a,record,receipt,action);
             if(won||lost)
             {
+                if(a.scoreVersion>=2)CreditAttemptScore(receipt,a.score);
                 a.wasCompleted=record.completed;a.previousFailures=record.failures;
                 a.improvedMoves=won&&record.completed&&a.moves<record.bestMoves;
                 a.improvedTime=won&&record.hasTime&&a.seconds<record.bestSeconds;
-                a.improvedScore=won&&record.hasScore&&a.score>record.bestScore;
+                var versioned=record.scoreRecords?.Find(s=>s.version==a.scoreVersion&&s.assisted==a.assisted);
+                a.improvedScore=won&&(a.scoreVersion>=2?versioned!=null&&a.score>versioned.score:record.hasScore&&a.score>record.bestScore);
                 a.oneToThreeStars=won&&record.completed&&(record.hadOneStar||record.stars==1)&&record.stars<3&&a.stars==3;
                 int freshGoals=0;foreach(string id in a.earnedGoalIds)if(!record.earnedGoals.Contains(id))freshGoals++;
                 a.improvedGoals=won&&record.completed&&freshGoals>0;
@@ -204,6 +207,7 @@ namespace FloodFill.ThreeD.Achievements
                     UpdateRecord(record,a);Evaluate(AchievementEvent.Catalog,a,action,true,0);
                 }
                 else {record.failures++;Bucket(a).failures++;receipt.pending.Clear();}
+                if(a.scoreVersion>=2)EvaluateScoreCompletion(a,won);
                 Evaluate(AchievementEvent.Outcome,a,action,won,0);receipt.terminal=true;
                 EvaluateMeta();Dirty?.Invoke(true);
             }
@@ -213,11 +217,11 @@ namespace FloodFill.ThreeD.Achievements
         {
             if(action==null||action.sequence<=receipt.sequence)return;
             int unique=CreditCubes(record,action.freshCubeIds);receipt.sequence=action.sequence;
-            var stats=Bucket(a);stats.capturedCubes+=unique;stats.score+=Math.Max(0,action.scoreDelta);stats.peakScore=Math.Max(stats.peakScore,action.scoreAfter>0?action.scoreAfter:a.score);
+            var stats=Bucket(a);stats.capturedCubes+=unique;if(a.scoreVersion<2)stats.score=SafeScoreSum(stats.score,Math.Max(0,action.scoreDelta));stats.peakScore=Math.Max(stats.peakScore,action.scoreAfter>0?action.scoreAfter:a.score);
             if(action.kind>=0&&action.kind<4){stats.powerUses[action.kind]++;stats.powerDirectCubes[action.kind]+=action.direct;stats.powerConnectedCubes[action.kind]+=action.connected;stats.powerMergedRegions[action.kind]+=action.merged;}
             stats.peakRawCapture=Math.Max(stats.peakRawCapture,action.rawConnected);stats.peakRawMerge=Math.Max(stats.peakRawMerge,action.rawMerged);stats.peakComponentSize=Math.Max(stats.peakComponentSize,action.resultingComponent);if(action.kind==-1&&action.connected==0)stats.zeroCaptureMoves++;
             if(action.kind==0&&action.merged>=3)stats.swapMerge3Uses++;
-            if(action.kind==-1){stats.normalMoves++;if(action.hintFollowed)stats.hintsFollowed++;if(action.multiplier==7)stats.maxMultiplierUses++;stats.peakCapture=Math.Max(stats.peakCapture,action.connected);stats.peakMerge=Math.Max(stats.peakMerge,action.merged);stats.peakCapturePercent=Math.Max(stats.peakCapturePercent,action.capturePercent);stats.peakCaptureChain=Math.Max(stats.peakCaptureChain,a.captureChain);stats.peakMultiplierChain=Math.Max(stats.peakMultiplierChain,a.multiplierChain);}
+            if(action.kind==-1){stats.peakRegionReduction=Math.Max(stats.peakRegionReduction,action.regionsEliminated);stats.peakQualifyingRegions=Math.Max(stats.peakQualifyingRegions,action.qualifyingRegions);stats.normalMoves++;if(action.hintFollowed)stats.hintsFollowed++;if(action.multiplier==7)stats.maxMultiplierUses++;stats.peakCapture=Math.Max(stats.peakCapture,action.connected);stats.peakMerge=Math.Max(stats.peakMerge,action.merged);stats.peakCapturePercent=Math.Max(stats.peakCapturePercent,action.capturePercent);stats.peakCaptureChain=Math.Max(stats.peakCaptureChain,a.captureChain);stats.peakMultiplierChain=Math.Max(stats.peakMultiplierChain,a.multiplierChain);}
             Activity();Evaluate(AchievementEvent.Action,a,action,false,unique);EvaluateMeta();
         }
         public int Sequence(string attemptId)=>receipts.TryGetValue(attemptId,out var r)?r.sequence:0;
@@ -230,15 +234,38 @@ namespace FloodFill.ThreeD.Achievements
             if(string.IsNullOrEmpty(attemptId))return;
             if(!receipts.TryGetValue(attemptId,out var r)){r=new AchievementReceipt{attemptId=attemptId};receipts[attemptId]=r;Data.receipts.Add(r);}
             if(r.terminal)return;
+            if(r.scoreVersion>=2)CreditAttemptScore(r,r.currentScore);
             Evaluate(AchievementEvent.Outcome,null,null,false,0);r.pending.Clear();r.terminal=true;
             if(!string.IsNullOrEmpty(r.statisticKey)&&statistics.TryGetValue(r.statisticKey,out var stats)){stats.abandons++;if(restart)stats.restarts++;}
+            if(r.scoreVersion>=2)foreach(var d in index[AchievementEvent.Action])if(d.metric==AchievementMetric.ScoreTotal)foreach(var t in d.tiers)
+            {var f=d.Filters(t);if(f.allowPowerUps&&f.allowReplays&&!f.requireWin){var p=Progress(d,t);Set(d,t,p,Math.Max(p.value,Statistics(f).score),false);}}
             Dirty?.Invoke(true);
+        }
+        private void EvaluateScoreCompletion(AchievementAttempt a,bool won)
+        {
+            foreach(var d in index[AchievementEvent.Action])
+            {
+                if(d.metric!=AchievementMetric.ScoreTotal&&d.metric!=AchievementMetric.ScorePeak)continue;
+                foreach(var t in d.tiers)
+                {
+                    var p=Progress(d,t);var f=d.Filters(t);if(p.completed||!f.Matches(a)||f.requireWin&&!won)continue;
+                    Set(d,t,p,d.metric==AchievementMetric.ScoreTotal?p.value+Math.Max(0,a.score):Math.Max(p.value,a.score),false);
+                }
+            }
+        }
+        private static long SafeScoreSum(long a,long b)=>b>0&&a>long.MaxValue-b?long.MaxValue:a+b;
+        private void CreditAttemptScore(AchievementReceipt receipt,int value)
+        {
+            if(receipt.scoreCredited)return;
+            if(statistics.TryGetValue(receipt.statisticKey,out var bucket))
+            {bucket.score=SafeScoreSum(bucket.score,Math.Max(0,value));bucket.peakScore=Math.Max(bucket.peakScore,value);}
+            receipt.scoreCredited=true;
         }
         private AchievementStatistics Bucket(AchievementAttempt a)
         {
-            string key=a.mode+":"+a.difficulty+":"+(a.custom?1:0)+":"+a.size;
+            string key=a.mode+":"+a.difficulty+":"+(a.custom?1:0)+":"+a.size+(a.scoreVersion>=2?":score"+a.scoreVersion:"");
             if(statistics.TryGetValue(key,out var result))return result;
-            result=new AchievementStatistics{key=key,mode=a.mode,difficulty=a.difficulty,custom=a.custom,size=a.size};statistics[key]=result;Data.statistics.Add(result);return result;
+            result=new AchievementStatistics{scoreVersion=a.scoreVersion,key=key,mode=a.mode,difficulty=a.difficulty,custom=a.custom,size=a.size};statistics[key]=result;Data.statistics.Add(result);return result;
         }
         public AchievementStatistics Statistics(AchievementFilters f=null)
         {
@@ -246,9 +273,9 @@ namespace FloodFill.ThreeD.Achievements
             foreach(var s in Data.statistics)
             {
                 if(f!=null&&(f.mode>=0&&f.mode!=s.mode||f.difficulty>=0&&f.difficulty!=s.difficulty||f.custom>=0&&f.custom!=(s.custom?1:0)||f.size>0&&f.size!=s.size))continue;
-                result.attempts+=s.attempts;result.wins+=s.wins;result.failures+=s.failures;result.abandons+=s.abandons;result.restarts+=s.restarts;result.replayWins+=s.replayWins;result.normalMoves+=s.normalMoves;result.capturedCubes+=s.capturedCubes;result.score+=s.score;result.savedMoves+=s.savedMoves;result.hintsFollowed+=s.hintsFollowed;result.swapMerge3Uses+=s.swapMerge3Uses;result.maxMultiplierUses+=s.maxMultiplierUses;result.activeSeconds+=s.activeSeconds;
+                result.attempts+=s.attempts;result.wins+=s.wins;result.failures+=s.failures;result.abandons+=s.abandons;result.restarts+=s.restarts;result.replayWins+=s.replayWins;result.normalMoves+=s.normalMoves;result.capturedCubes+=s.capturedCubes;result.score=SafeScoreSum(result.score,s.score);result.savedMoves+=s.savedMoves;result.hintsFollowed+=s.hintsFollowed;result.swapMerge3Uses+=s.swapMerge3Uses;result.maxMultiplierUses+=s.maxMultiplierUses;result.activeSeconds+=s.activeSeconds;
                 for(int k=0;k<4;k++){result.powerUses[k]+=s.powerUses[k];result.powerDirectCubes[k]+=s.powerDirectCubes[k];result.powerConnectedCubes[k]+=s.powerConnectedCubes[k];result.powerMergedRegions[k]+=s.powerMergedRegions[k];}
-                result.peakRawCapture=Math.Max(result.peakRawCapture,s.peakRawCapture);result.peakRawMerge=Math.Max(result.peakRawMerge,s.peakRawMerge);result.peakComponentSize=Math.Max(result.peakComponentSize,s.peakComponentSize);result.zeroCaptureMoves+=s.zeroCaptureMoves;
+                result.peakRegionReduction=Math.Max(result.peakRegionReduction,s.peakRegionReduction);result.peakQualifyingRegions=Math.Max(result.peakQualifyingRegions,s.peakQualifyingRegions);result.peakRawCapture=Math.Max(result.peakRawCapture,s.peakRawCapture);result.peakRawMerge=Math.Max(result.peakRawMerge,s.peakRawMerge);result.peakComponentSize=Math.Max(result.peakComponentSize,s.peakComponentSize);result.zeroCaptureMoves+=s.zeroCaptureMoves;
                 result.peakCapture=Math.Max(result.peakCapture,s.peakCapture);result.peakMerge=Math.Max(result.peakMerge,s.peakMerge);result.peakScore=Math.Max(result.peakScore,s.peakScore);result.peakCaptureChain=Math.Max(result.peakCaptureChain,s.peakCaptureChain);result.peakMultiplierChain=Math.Max(result.peakMultiplierChain,s.peakMultiplierChain);result.peakCapturePercent=Math.Max(result.peakCapturePercent,s.peakCapturePercent);
             }
             return result;
@@ -260,7 +287,11 @@ namespace FloodFill.ThreeD.Achievements
             if(r.stars==1||r.stars<1&&a.stars==1)r.hadOneStar=true;
             r.bestMoves=r.completed?Math.Min(r.bestMoves,a.moves):a.moves;r.completed=true;r.stars=Math.Max(r.stars,a.stars);
             r.bestSeconds=r.hasTime?Math.Min(r.bestSeconds,a.seconds):a.seconds;r.hasTime=true;
-            r.bestScore=r.hasScore?Math.Max(r.bestScore,a.score):a.score;r.hasScore=true;
+            if(r.scoreRecords==null)r.scoreRecords=new List<AchievementScoreRecord>();
+            var score=r.scoreRecords.Find(s=>s.version==a.scoreVersion&&s.assisted==a.assisted);
+            if(score==null){score=new AchievementScoreRecord{version=a.scoreVersion,assisted=a.assisted};r.scoreRecords.Add(score);}
+            score.score=Math.Max(score.score,a.score);
+            if(a.scoreVersion<2){r.bestScore=r.hasScore?Math.Max(r.bestScore,a.score):a.score;r.hasScore=true;r.scoreVersion=1;}
             if(a.lastAction!=null&&a.lastAction.finishing){r.swapFinish|=a.lastAction.kind==0;r.blastFinish|=a.lastAction.kind==2;}
             r.assignedGoals=new List<string>(a.assignedGoalIds);r.goalsKnown=true;
             foreach(string id in a.earnedGoalIds)if(!r.earnedGoals.Contains(id))r.earnedGoals.Add(id);
@@ -299,6 +330,7 @@ namespace FloodFill.ThreeD.Achievements
                 }
                 if(e==AchievementEvent.Action)
                 {
+                    if(a.scoreVersion>=2&&(d.metric==AchievementMetric.ScoreTotal||d.metric==AchievementMetric.ScorePeak&&f.requireWin))continue;
                     if(d.metric==AchievementMetric.CaptureChain||d.metric==AchievementMetric.MultiplierChain)
                     {
                         if(action.kind==1)continue; // Revealing advice is not a move.
@@ -356,7 +388,7 @@ namespace FloodFill.ThreeD.Achievements
                         else value=totals.normalMoves+(long)totals.powerUses[0]+totals.powerUses[1]+totals.powerUses[2]+totals.powerUses[3];
                         Set(d,t,p,value,false);return;
                     case AchievementMetric.CapturedCubes:Set(d,t,p,totals.capturedCubes,false);return;
-                    case AchievementMetric.ScoreTotal:Set(d,t,p,totals.score,false);return;
+                    case AchievementMetric.ScoreTotal:if(a.scoreVersion<2)Set(d,t,p,Math.Max(p.value,totals.score),false);return;
                     case AchievementMetric.ScorePeak:Set(d,t,p,totals.peakScore,false);return;
                     case AchievementMetric.MultiplierCount:Set(d,t,p,totals.maxMultiplierUses,false);return;
                 }
@@ -364,9 +396,11 @@ namespace FloodFill.ThreeD.Achievements
             switch(d.metric)
             {
                 case AchievementMetric.ActionCount:value++;break;
-                case AchievementMetric.ScoreTotal:value+=Math.Max(0,x.scoreDelta);break;
+                case AchievementMetric.ScoreTotal:if(a.scoreVersion>=2)return;value+=Math.Max(0,x.scoreDelta);break;
                 case AchievementMetric.ScorePeak:value=Math.Max(value,a.score);break;
                 case AchievementMetric.CapturedCubes:value+=unique;break;
+                case AchievementMetric.RegionReductionPeak:if(x.kind==-1)value=Math.Max(value,x.regionsEliminated);break;
+                case AchievementMetric.QualifyingRegionPeak:if(x.kind==-1)value=Math.Max(value,x.qualifyingRegions);break;
                 case AchievementMetric.CapturePeak:if(x.kind==-1)value=Math.Max(value,x.connected);break;
                 case AchievementMetric.MergePeak:if(x.kind==-1)value=Math.Max(value,x.merged);break;
                 case AchievementMetric.CapturePercentPeak:if(x.kind==-1)value=Math.Max(value,x.capturePercent);break;
@@ -386,6 +420,8 @@ namespace FloodFill.ThreeD.Achievements
                 case AchievementMetric.ActionCount:pending.value++;break;
                 case AchievementMetric.CapturedCubes:pending.value+=unique;break;
                 case AchievementMetric.ScoreTotal:pending.value+=Math.Max(0,x.scoreDelta);break;
+                case AchievementMetric.RegionReductionPeak:if(x.kind==-1)pending.value=Math.Max(pending.value,x.regionsEliminated);break;
+                case AchievementMetric.QualifyingRegionPeak:if(x.kind==-1)pending.value=Math.Max(pending.value,x.qualifyingRegions);break;
                 case AchievementMetric.ScorePeak:pending.value=Math.Max(pending.value,a.score);break;
                 case AchievementMetric.MultiplierCount:if(x.kind==-1&&x.multiplier==7)pending.value++;break;
                 default:pending.value=Math.Max(pending.value,d.metric==AchievementMetric.CapturePeak?x.connected:d.metric==AchievementMetric.MergePeak?x.merged:d.metric==AchievementMetric.CapturePercentPeak?x.capturePercent:p.current);break;
