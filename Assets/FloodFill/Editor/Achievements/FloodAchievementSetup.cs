@@ -125,7 +125,7 @@ namespace FloodFill.EditorTools
             card.title=Text("Name",root,"Achievement",30,-35,65,620,44,TextAlignmentOptions.Left);
             card.requirement=Text("Requirement",root,"Requirement",23,-20,14,650,65,TextAlignmentOptions.Left);card.requirement.fontStyle=FontStyles.Normal;card.requirement.color=Muted;
             card.tierText=Text("Tier",root,"TIER 1 OF 3",18,332,66,230,34);
-            card.progressFill=Fill("Progress",root,-30,-54,610,16);card.progressText=Text("ProgressValue",root,"0 / 25",20,357,-54,190,34);
+            card.progressFill=Fill("Progress",root,-30,-54,610,16);card.progressFill.gameObject.AddComponent<FloodFillUIState3D>().uiType=FloodFillUIState3D.UIType.Slider;card.progressText=Text("ProgressValue",root,"0 / 25",20,357,-54,190,34);
             card.rewardText=Text("Rewards",root,"",16,15,-88,880,24);card.rewardText.color=Cyan;
             for(int i=0;i<3;i++){card.stars[i]=Img("Star"+(i+1),root,null,286+i*53,5,47,47);card.stars[i].preserveAspect=true;card.stars[i].type=Image.Type.Simple;}
             return Save(root,"AchievementCard");

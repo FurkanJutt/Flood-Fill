@@ -789,6 +789,7 @@ GameObject:
   - component: {fileID: 9134292818304963324}
   - component: {fileID: 4576981158058633145}
   - component: {fileID: 7470263436022232319}
+  - component: {fileID: 900000000000000101}
   m_Layer: 5
   m_Name: Fill
   m_TagString: Untagged
@@ -813,7 +814,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 610, y: 16}
+  m_SizeDelta: {x: 625.5, y: 16}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4576981158058633145
 CanvasRenderer:
@@ -848,11 +849,40 @@ MonoBehaviour:
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 0
-  m_FillAmount: 0
+  m_FillAmount: 1
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 5
+--- !u!114 &900000000000000101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4487439112612679491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  uiType: 1
+  sliderOverridePixelsPerUnit: 1
+  sliderPixelsPerUnitMultiplier: 5
+  normalSprite: {fileID: 0}
+  normalOverrideSize: 0
+  normalSize: {x: 100, y: 100}
+  normalOverridePixelsPerUnit: 0
+  normalPixelsPerUnitMultiplier: 1
+  selectedSprite: {fileID: 0}
+  selectedOverrideSize: 0
+  selectedSize: {x: 100, y: 100}
+  selectedOverridePixelsPerUnit: 0
+  selectedPixelsPerUnitMultiplier: 1
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedColor: {r: 1, g: 1, b: 1, a: 1}
+  disabledSprite: {fileID: 0}
+  disabledColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &4629692525403080610
 GameObject:
   m_ObjectHideFlags: 0
@@ -1226,6 +1256,7 @@ GameObject:
   - component: {fileID: 5441985025956552642}
   - component: {fileID: 2428535665594244606}
   - component: {fileID: 5618286446204511027}
+  - component: {fileID: 5008225779890050578}
   m_Layer: 5
   m_Name: Progress
   m_TagString: Untagged
@@ -1291,3 +1322,16 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 5
+--- !u!114 &5008225779890050578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178601220170634049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 1

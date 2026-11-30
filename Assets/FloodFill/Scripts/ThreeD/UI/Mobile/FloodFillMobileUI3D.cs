@@ -193,6 +193,7 @@ namespace FloodFill.ThreeD
             GameObject fill = MakeImage("ProgressFill", barBack.transform, Vector2.zero, new Vector2(790, 18), Accent);
             RectTransform fr = fill.GetComponent<RectTransform>(); fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0, 1); fr.pivot = new Vector2(0, .5f); fr.anchoredPosition = Vector2.zero;
             progress = fill.GetComponent<Image>();
+            fill.AddComponent<FloodFillUIState3D>().uiType = FloodFillUIState3D.UIType.Slider;
             progress.type = Image.Type.Filled;
             progress.fillMethod = Image.FillMethod.Horizontal;
             AddText(hud.transform, "Choose a color to expand your connected region.", 26, FontStyles.Normal, new Vector2(0, -680), new Vector2(900, 90), Muted, true);

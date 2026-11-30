@@ -97,7 +97,7 @@ namespace FloodFill.EditorTools
                 Img("VoxelIcon",progress,skin.Find("Custom"),-330,0,68,70);
                 c.completed=Text("Completed",progress,"0 / 100 COMPLETED",20,-24,23,460,34);
                 Img("Track",progress,S(4),-5,-23,486,24);
-                c.fill=Img("Fill",progress,S(5),-5,-23,486,24);c.fill.type=Image.Type.Filled;c.fill.fillMethod=Image.FillMethod.Horizontal;c.fill.fillAmount=0;
+                c.fill=Img("Fill",progress,S(5),-5,-23,486,24);c.fill.gameObject.AddComponent<FloodFillUIState3D>().uiType=FloodFillUIState3D.UIType.Slider;c.fill.type=Image.Type.Filled;c.fill.fillMethod=Image.FillMethod.Horizontal;c.fill.fillAmount=0;
                 c.percentage=Text("Percentage",progress,"0%",43,330,1,140,64);c.percentage.color=cyan;
                 c.grid=Rect("LevelGrid",content,0,-133,818,908);
                 var layout=c.grid.gameObject.AddComponent<GridLayoutGroup>();layout.cellSize=new Vector2(150,134);layout.spacing=new Vector2(17,20);layout.constraint=GridLayoutGroup.Constraint.FixedColumnCount;layout.constraintCount=5;layout.childAlignment=TextAnchor.UpperCenter;
