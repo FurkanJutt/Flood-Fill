@@ -170,6 +170,8 @@ namespace FloodFill.EditorTools
                     label.transform.SetParent(row,false);label.rectTransform.anchoredPosition=Vector2.zero;
                     var config=FloodEconomyConfig3D.Values;label.text=(i==0?config.coinPrices[0]:i==1?config.diamondPrices[0]:1)+" - ×1";
                 }
+                var adIcon=Find<Button>(root.transform,"WatchAd").transform.Find("ButtonContent/Icon");
+                if(adIcon.GetComponent<FloodAdIconAttention3D>()==null)adIcon.gameObject.AddComponent<FloodAdIconAttention3D>();
                 PrefabUtility.SaveAsPrefabAsset(root,path);
             }
             finally{PrefabUtility.UnloadPrefabContents(root);}

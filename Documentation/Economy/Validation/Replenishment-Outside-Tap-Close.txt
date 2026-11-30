@@ -1,0 +1,1 @@
+PASS: 99 checks; backdrop raycasts and inside taps; reverse close, duplicate outside taps, purchases blocked while closing, unscaled completion, interrupted opening/navigation; five origins, ad animation and existing purchases.

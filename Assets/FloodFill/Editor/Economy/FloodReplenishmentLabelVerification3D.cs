@@ -1,6 +1,10 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using System.Reflection;
+using DG.Tweening;
+using UnityEngine.EventSystems;
 using FloodFill.ThreeD;
 using FloodFill.ThreeD.Economy;
 using FloodFill.ThreeD.PowerUps;
@@ -13,7 +17,16 @@ namespace FloodFill.EditorTools
     public static class FloodReplenishmentLabelVerification3D
     {
         private static string root;
-        private static double deadline;
+        private static double deadline,animationReady;
+        private static long closeCoins,closeDiamonds;
+        private static Vector3 closingScale;
+        private static Vector3 restingPosition,restingScale;
+        private static float pausedTime,attentionAngle,attentionPulse;
+        private static Transform attentionIcon;
+        private static Vector3 attentionScale;
+        private static Quaternion attentionRotation;
+        private static double attentionStart,attentionLast,attentionRest,attentionLongestRest;
+        private static bool attentionRepeated;
         private static int stage,checks,kind;
         private static bool errors;
         private static void Check(bool ok,string message){checks++;if(!ok)throw new Exception(message);}
@@ -35,6 +48,18 @@ namespace FloodFill.EditorTools
             var picture=new Texture2D(width,height,TextureFormat.RGB24,false);picture.ReadPixels(new Rect(0,0,width,height),0,0);picture.Apply();File.WriteAllBytes(path,picture.EncodeToPNG());
             RenderTexture.active=null;camera.targetTexture=null;camera.cullingMask=mask;canvas.renderMode=mode;canvas.worldCamera=oldCamera;target.Release();UnityEngine.Object.DestroyImmediate(target);UnityEngine.Object.DestroyImmediate(picture);
         }
+        private static void CloseAndFinish(FloodEconomyUI3D view)
+        {
+            view.closePurchase.onClick.Invoke();
+            (typeof(FloodEconomyUI3D).GetField("purchaseAnimation",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(view) as Sequence)?.Complete();
+        }
+        private static void OutsideClick(FloodEconomyUI3D view)
+        {
+            var data=new PointerEventData(EventSystem.current){position=new Vector2(2,2),button=PointerEventData.InputButton.Left};
+            var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(data,hits);Check(hits.Count>0,"Outside tap hits the modal backdrop");
+            data.pointerPressRaycast=hits[0];Check(hits[0].gameObject.transform.IsChildOf(view.transform),"Backdrop blocks underlying game buttons");
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,data,ExecuteEvents.pointerClickHandler);
+        }
         private static void Tick()
         {
             try
@@ -51,14 +76,66 @@ namespace FloodFill.EditorTools
                     Check(FloodPowerUpInventory3D.SaveIsolatedTestProfile(root,profile.economy,profile.stock,out var error),"Isolated empty inventory fixture: "+error);
                     ui.StartSelectedLevel(0,0,1);stage=1;return;
                 }
+                if(stage==2)
+                {
+                    double now=EditorApplication.timeSinceStartup;
+                    float angle=Quaternion.Angle(attentionIcon.localRotation,attentionRotation),pulse=attentionIcon.localScale.x/attentionScale.x;
+                    attentionAngle=Mathf.Max(attentionAngle,angle);attentionPulse=Mathf.Max(attentionPulse,pulse);
+                    if(angle<.01f&&Mathf.Abs(pulse-1)<.001f)attentionRest+=now-attentionLast;else attentionRest=0;
+                    attentionLongestRest=Math.Max(attentionLongestRest,attentionRest);attentionLast=now;
+                    if(now-attentionStart>1.3&&angle>.1f)attentionRepeated=true;
+                    if(now<animationReady)return;
+                    Check(attentionAngle>.5f&&attentionPulse>1.03f,"Ad icon shakes and pulses while scaled time is paused");
+                    Check(attentionLongestRest>.3&&attentionRepeated,"Ad icon pauses at rest then repeats the burst");
+                    Check(Mathf.Approximately(Time.time,pausedTime),"Scaled clock stayed frozen");
+                    Check(Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Popup finishes at authored position/scale while timeScale is zero");
+                    Check(Mathf.Approximately(view.replenishmentCard.GetComponent<CanvasGroup>().alpha,1),"Popup fully visible after animation");
+                    var canvas=ui.GetComponent<Canvas>();var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+                    var inside=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(camera,view.replenishmentCard.TransformPoint(view.replenishmentCard.rect.center)),button=PointerEventData.InputButton.Left};
+                    view.OnPointerClick(inside);Check(view.buyCoins.interactable&&view.replenishment.activeSelf,"Inside tap keeps popup open");
+                    closeCoins=FloodEconomyService3D.Coins;closeDiamonds=FloodEconomyService3D.Diamonds;closingScale=view.replenishmentCard.localScale;
+                    Check(view.purchaseFeedback.text=="","Affordable popup has no unnecessary feedback");
+                    OutsideClick(view);Check(view.replenishment.activeSelf&&game.IsGamePaused&&!view.buyCoins.interactable,"Outside tap starts reverse and keeps gameplay paused");
+                    Check(view.purchaseFeedback.text=="","Closing does not create an insufficient-currency message");
+                    OutsideClick(view);view.buyCoins.onClick.Invoke();Check(FloodEconomyService3D.Coins==closeCoins&&FloodEconomyService3D.Diamonds==closeDiamonds,"Closing cannot trigger a purchase");
+                    animationReady=EditorApplication.timeSinceStartup+view.replenishmentOpenDuration*.55;stage=3;return;
+                }
+                if(stage==3)
+                {
+                    if(EditorApplication.timeSinceStartup<animationReady)return;
+                    Check(view.replenishment.activeSelf&&view.replenishmentCard.localScale.x<closingScale.x,"Reverse shrinks popup before disabling it");
+                    animationReady=EditorApplication.timeSinceStartup+view.replenishmentOpenDuration+.1;stage=4;return;
+                }
+                if(stage==4)
+                {
+                    if(EditorApplication.timeSinceStartup<animationReady)return;
+                    Check(!view.replenishment.activeSelf&&!game.IsGamePaused,"Reverse finishes unscaled and resumes gameplay");
+                    Check(Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Reverse close restores authored pose");
+                    Check(Quaternion.Angle(attentionIcon.localRotation,attentionRotation)<.01f&&Vector3.Distance(attentionIcon.localScale,attentionScale)<.001f,"Closing resets ad icon rotation and scale");
+                    var lowFunds=FloodPowerUpInventory3D.ReadIsolatedTestProfile(root);lowFunds.economy.coins=lowFunds.economy.diamonds=0;
+                    Check(FloodPowerUpInventory3D.SaveIsolatedTestProfile(root,lowFunds.economy,lowFunds.stock,out _),"Isolated insufficient-funds fixture");
+                    Check(view.OpenPurchase(0),"Animated popup reopens");var position=view.replenishmentCard.localPosition;var scale=view.replenishmentCard.localScale;
+                    Check(view.purchaseFeedback.text=="Not enough coins or diamonds.","Required insufficient-funds warning remains visible");
+                    OutsideClick(view);Check(Vector3.Distance(view.replenishmentCard.localPosition,position)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,scale)<.001f,"Dismiss during opening reverses without jumping");
+                    ui.OpenLevelSelection();Time.timeScale=1;
+                    Check(!view.replenishment.activeSelf&&Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Navigation cancels reverse and restores authored transform");
+                    Check(!errors,"No null/destroyed-reference exceptions");File.WriteAllText("/tmp/FloodReplenishmentLabelVerification.txt","PASS: "+checks+" checks; backdrop raycasts and inside taps; reverse close, duplicate outside taps, purchases blocked while closing, unscaled completion, interrupted opening/navigation; five origins, ad animation and existing purchases.\n");
+                    EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);return;
+                }
                 if(stage==1)
                 {
                     if(game.IsLoading||!game.CanChooseColor||Time.time<game.BoardManager.VisualsSettledAt)return;
                     long coins=FloodEconomyService3D.Coins,diamonds=FloodEconomyService3D.Diamonds;
+                    restingPosition=view.replenishmentCard.localPosition;restingScale=view.replenishmentCard.localScale;
+                    var origin=(RectTransform)(kind<3?ui.GetComponentInChildren<FloodPowerUpBar3D>(true).buttons[kind].transform:kind==3?ui.GetComponentInChildren<FloodUndoButton3D>(true).transform:ui.GetComponentsInChildren<FloodFillUIAction3D>(true).Single(a=>a.action==FloodFillUIAction.PromptAutoSolver).transform);
+                    Vector3 originCenter=origin.TransformPoint(origin.rect.center);
+
                     if(kind<3)ui.GetComponentInChildren<FloodPowerUpBar3D>(true).buttons[kind].onClick.Invoke();
                     else if(kind==3)ui.GetComponentInChildren<FloodUndoButton3D>(true).GetComponent<Button>().onClick.Invoke();
                     else ui.ExecuteAuthoredAction(FloodFillUIAction.PromptAutoSolver,0);
                     Check(view.replenishment.activeSelf,"Zero-stock button opens popup without optional label: "+kind);
+                    Check(Vector3.Distance(view.replenishmentCard.TransformPoint(view.replenishmentCard.rect.center),originCenter)<.05f,"Popup starts within the tapped button: "+kind);
+                    Check(view.replenishmentCard.localScale.magnitude<restingScale.magnitude*.5f,"Popup starts small: "+kind);
                     var purchaseButtons=new[]{view.buyCoins,view.buyDiamonds,view.watchAd};var expectedIcons=new[]{view.visuals.coin,view.visuals.diamond,view.visuals.rewardedAd};
                     for(int i=0;i<3;i++)
                     {
@@ -69,7 +146,6 @@ namespace FloodFill.EditorTools
                     if(kind<3)Check(view.coinPrice.text==config.coinPrices[kind].ToString("N0")+" - ×1","Compact coin label: "+kind);
                     if(kind<4)Check(view.diamondPrice.text==config.diamondPrices[kind].ToString("N0")+" - ×1","Compact diamond label: "+kind);
                     Check(view.adLabel.text==(kind==4?config.futureAds.adsPerAutoSolver:1)+" - ×"+(kind==3?config.futureAds.undoFirst:kind==4?1:kind==0?config.futureAds.swapReward:kind==1?config.futureAds.hintReward:config.futureAds.blastReward),"Compact ad label: "+kind);
-                    if(kind==0){Capture(ui,432,936,"/tmp/FloodReplenishmentIcons.png");Capture(ui,768,1024,"/tmp/FloodReplenishmentIconsTablet.png");}
                     Check(game.IsGamePaused&&!game.CanInteract,"Popup pauses gameplay: "+kind);Check(!view.watchAd.interactable,"Ads remain disabled: "+kind);
                     if(kind<4)
                     {
@@ -80,18 +156,20 @@ namespace FloodFill.EditorTools
                     else
                     {
                         Check(!view.buyCoins.gameObject.activeSelf&&!view.buyDiamonds.gameObject.activeSelf,"Auto Solver cannot be purchased");
-                        view.watchAd.onClick.Invoke();Check(FloodAutoSolverInventory3D.Count==0,"Ad placeholder grants no solver");view.closePurchase.onClick.Invoke();
+                        view.watchAd.onClick.Invoke();Check(FloodAutoSolverInventory3D.Count==0,"Ad placeholder grants no solver");CloseAndFinish(view);
                     }
-                    Check(!game.IsGamePaused,"Gameplay resumes after popup: "+kind);kind++;
+                    Check(!game.IsGamePaused,"Gameplay resumes after popup: "+kind);
+                    Check(Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Early close restores transform: "+kind);kind++;
                     if(kind<5)return;
                     // Also cover an Inspector reference whose assigned Unity object was destroyed.
                     var text=new GameObject("Destroyed optional ad-progress label",typeof(RectTransform),typeof(TMPro.TextMeshProUGUI)).GetComponent<TMPro.TMP_Text>();view.adProgress=text;UnityEngine.Object.DestroyImmediate(text.gameObject);
-                    Check(view.OpenPurchase(0),"Destroyed optional Unity label is safe");view.closePurchase.onClick.Invoke();
-                    Check(!errors,"No null/destroyed-reference exceptions");File.WriteAllText("/tmp/FloodReplenishmentLabelVerification.txt","PASS: "+checks+" checks; current customized scene with missing ad-progress label; all five zero-stock buttons; four purchases and exact charges; pause/resume; disabled ads; destroyed optional label.\n");
-                    EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+                    Check(view.OpenPurchase(0),"Destroyed optional Unity label is safe");CloseAndFinish(view);
+                    Check(view.OpenPurchase(0),"Open for unscaled timing check");Time.timeScale=0;pausedTime=Time.time;
+                    attentionIcon=view.watchAd.transform.Find("ButtonContent/Icon");Check(attentionIcon.GetComponent<FloodAdIconAttention3D>()!=null,"Ad icon has authored attention component");
+                    attentionScale=attentionIcon.localScale;attentionRotation=attentionIcon.localRotation;attentionStart=attentionLast=EditorApplication.timeSinceStartup;animationReady=attentionStart+2.7;stage=2;
                 }
             }
-            catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodReplenishmentLabelVerification.txt","FAIL: "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+            catch(Exception e){Time.timeScale=1;Debug.LogException(e);File.WriteAllText("/tmp/FloodReplenishmentLabelVerification.txt","FAIL: "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
         }
     }
 }

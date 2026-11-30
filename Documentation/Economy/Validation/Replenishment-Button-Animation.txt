@@ -1,0 +1,1 @@
+PASS: 82 checks; five button origins and initial fit; purchases during opening; transform reset; unscaled animation completion; navigation interruption; existing prices, inventory, pause/resume and optional-label behavior.
