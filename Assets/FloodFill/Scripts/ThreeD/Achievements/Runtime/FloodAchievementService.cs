@@ -8,11 +8,12 @@ namespace FloodFill.ThreeD.Achievements
     public sealed class FloodAchievementService:MonoBehaviour
     {
         private static FloodAchievementService instance;
+        private static bool shuttingDown;
         public static FloodAchievementService Instance
         {
             get
             {
-                if(instance==null&&Application.isPlaying)
+                if(instance==null&&Application.isPlaying&&!shuttingDown)
                 {
                     var go=new GameObject("FloodAchievementService");instance=go.AddComponent<FloodAchievementService>();
                 }
@@ -30,7 +31,14 @@ namespace FloodFill.ThreeD.Achievements
         private float saveAt;
         public event Action<AchievementUnlock> Unlocked;
         public event Action<string> Changed;
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]private static void ResetStatics(){instance=null;}
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            instance=null;shuttingDown=false;
+            Application.quitting-=StopCreatingInstances;
+            Application.quitting+=StopCreatingInstances;
+        }
+        private static void StopCreatingInstances(){shuttingDown=true;}
         private void Awake()
         {
             if(instance!=null&&instance!=this){Destroy(gameObject);return;}instance=this;DontDestroyOnLoad(gameObject);
@@ -93,8 +101,15 @@ namespace FloodFill.ThreeD.Achievements
         }
         private void OnApplicationPause(bool paused){applicationPaused=paused;if(paused&&settings!=null&&settings.saveOnPause)Flush();}
         private void OnApplicationFocus(bool focused){if(!focused&&settings!=null&&settings.saveOnPause)Flush();}
-        private void OnApplicationQuit(){applicationQuitting=true;if(settings!=null&&settings.saveOnExit)Flush();}
-        private void OnDestroy(){if(instance==this){Flush();instance=null;}}
+        private void OnApplicationQuit(){StopCreatingInstances();applicationQuitting=true;if(settings!=null&&settings.saveOnExit)Flush();}
+        private void OnDestroy()
+        {
+            if(instance!=this)return;
+            // A later scene object's OnDestroy may save a checkpoint and request Instance.
+            // Never resurrect this session's service while the scene is being torn down.
+            StopCreatingInstances();
+            try{Flush();}finally{instance=null;}
+        }
         public static void RecoverCheckpoint(FloodFillSessionSaveData3D data)
         {
             try { RecoverCheckpointCore(data); }
