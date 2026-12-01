@@ -633,7 +633,7 @@ namespace FloodFill.ThreeD
         }
         private void OpenSettings()
         {
-            StopDevelopmentSolver();
+            SuspendEconomicSolver();
             settingsReturnScreen = pause.activeSelf ? pause : menu;
             RefreshShowCurrentBlockToggle();
             RefreshAudioControls();
@@ -741,11 +741,14 @@ namespace FloodFill.ThreeD
             {
                 Show(hud);
             }
+            TryResumeEconomicSolver();
         }
 
         private GameObject audioScreen;
         private void Show(GameObject target)
         {
+            if(target==menu||levelSelection!=null&&target==levelSelection.gameObject)SuspendEconomicSolver();
+            solverResumeBlocked=target!=hud;
             economyUI?.CloseForNavigation();
             if (target == hud && (manager.IsLoading || !string.IsNullOrEmpty(manager.LoadingError))) target = loading;
             if (target == loading && loading.activeSelf) return;
@@ -861,7 +864,13 @@ namespace FloodFill.ThreeD
         private static void Stretch(RectTransform rect) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero; }
 #endif
 
-        private void OnDestroy() { DisposeAutoSolverBudgetCheck(); FloodLevelProgression3D.Changed-=RefreshProgressionUI;StopDevelopmentSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
+        private void OnApplicationQuit(){SuspendEconomicSolver();}
+        private void OnApplicationPause(bool paused)
+        {
+            if(paused)SuspendEconomicSolver();
+            else if(built&&PowerUpGameplayVisible){solverResumeBlocked=false;TryResumeEconomicSolver();}
+        }
+        private void OnDestroy() { DisposeAutoSolverBudgetCheck(); FloodLevelProgression3D.Changed-=RefreshProgressionUI;SuspendEconomicSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
     }
 
 }

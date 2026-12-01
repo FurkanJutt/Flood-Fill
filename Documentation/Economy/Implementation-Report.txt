@@ -25,7 +25,7 @@ Auto Solver policy
 
 The separate player Auto Solver inventory API remains independent of the four power-up kinds. Its count now resides in the existing atomic inventory file, so consuming a unit and saving the attempt's assistance flag cannot separate. Existing legacy PlayerPrefs stock migrates once.
 
-Player activation validates a solution within the remaining legal move budget before charging. The existing solver and animated move path are reused. Input is locked while playing. No valid plan means no charge. An interrupted or technically invalid playback restores one consumed unit once; deliberate Stop, navigation or abandonment does not refund an activated unit. Continue and Undo retain assistance flags. Interrupted activation recovery uses the saved activation ID and unfinished checkpoint.
+Player activation validates a solution within the remaining legal move budget before charging. The existing solver and animated move path are reused. Input is locked while playing. No valid plan means no charge. Menu navigation and application shutdown preserve the paid activation, its validated target/color sequence and its initial move offset. Continue automatically resumes the remaining validated moves, with manual input locked and no additional stock charge. Normal interruption never refunds the consumed unit. A genuine technical playback failure still refunds exactly once; deliberate Stop or restart does not refund. Continue and Undo retain assistance flags. Older active saves without a stored plan validate a newly calculated remainder without another charge.
 
 Solver wins complete/unlock a numbered level, award at most one star, preserve prior better progress, and grant no ordinary currency, new permanent goals, score/time/move bests or skill achievements. A later manual win retains the full opportunity to earn eligible first-completion, star and goal rewards.
 
@@ -41,7 +41,7 @@ No Firebase or other cloud dependency was added. Stable profile/reward/attempt I
 
 Persistence, migration and recovery
 
-The existing power-up-inventory-v1.json remains the single wallet/inventory authority. Additive fields hold economy schema 1, profile UUID, Coins/Diamonds, separate Auto Solver quantity, developer provenance, permanent level reward high-water marks, frozen achievement snapshots, solver activation state, owed currency and the latest 128 audit records. This is not a second power-up inventory.
+The existing power-up-inventory-v1.json remains the single wallet/inventory authority. Additive fields hold economy schema 1, profile UUID, Coins/Diamonds, separate Auto Solver quantity, developer provenance, permanent level reward high-water marks, frozen achievement snapshots, solver activation state and its resumable validated move plan, owed currency and the latest 128 audit records. This is not a second power-up inventory.
 
 Transactions stage a complete copy, check overflow/capacity/eligibility, write and flush a temporary file, atomically replace the primary with a backup, and only then publish events. The existing complete-session write-ahead checkpoint is retained for consumable gameplay actions. Failed writes roll back the staged balances/stock/claim state. The primary and backup are read on recovery; unreadable inventory files are preserved and made read-only rather than replaced with free starter stock.
 

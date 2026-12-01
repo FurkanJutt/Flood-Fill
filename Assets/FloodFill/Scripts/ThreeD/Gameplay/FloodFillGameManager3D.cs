@@ -333,6 +333,7 @@ namespace FloodFill.ThreeD
 
         public void ReturnToMenu()
         {
+            PowerUps?.ui?.SuspendEconomicSolver();
             CompleteUndoImmediately();
             elapsedTimerActive = false;
             if (IsLoading || !string.IsNullOrEmpty(LoadingError))
@@ -421,6 +422,8 @@ namespace FloodFill.ThreeD
         {
             string denied=RestartLockMessage();
             if(denied!=null){FloodLevelProgression3D.Notify(denied);return;}
+            PowerUps?.ui?.SuspendEconomicSolver();
+            Economy.FloodEconomyService3D.AbandonPendingSolver();
             IsResultReady=false;
             CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();

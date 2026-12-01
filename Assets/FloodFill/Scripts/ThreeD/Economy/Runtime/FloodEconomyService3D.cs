@@ -176,7 +176,15 @@ namespace FloodFill.ThreeD.Economy
             if(attempt!=null&&Data.solver!=null&&Data.solver.active&&Data.solver.id==attempt.solverActivationId&&saved.gameState!=(int)FloodFillGameManager3D.GameState.Playing)
                 EndSolver(attempt.solverActivationId,false);
         }
-        public static bool BeginSolver(FloodFillSessionSaveData3D saved,bool development,out string error)
+        public static bool HasPendingSolver(FloodEconomyAttempt3D attempt)=>attempt!=null&&attempt.autoSolverUsed&&Ensure()&&Data.solver!=null&&Data.solver.active&&!Data.solver.refunded&&Data.solver.id==attempt.solverActivationId&&Data.solver.attemptId==attempt.id;
+        public static bool TryGetPendingSolverPlan(FloodEconomyAttempt3D attempt,int moveCount,out int[] targets,out int[] colors)
+        {
+            targets=colors=null;if(!HasPendingSolver(attempt))return false;
+            var solver=Data.solver;int offset=moveCount-solver.startMoveCount;
+            if(solver.logicalTargets==null||solver.colorSequence==null||solver.logicalTargets.Length!=solver.colorSequence.Length||offset<0||offset>=solver.logicalTargets.Length)return false;
+            int count=solver.logicalTargets.Length-offset;targets=new int[count];colors=new int[count];Array.Copy(solver.logicalTargets,offset,targets,0,count);Array.Copy(solver.colorSequence,offset,colors,0,count);return true;
+        }
+        public static bool BeginSolver(FloodFillSessionSaveData3D saved,bool development,out string error,int[] targets=null,int[] colors=null)
         {
             error=null;if(saved==null||!Ensure()){error=LastError??"No active attempt.";return false;}
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Playing||saved.currentMoveBudget<=saved.moveCount||Data.solver?.active==true){error="Solver activation is not available.";return false;}
@@ -191,7 +199,7 @@ namespace FloodFill.ThreeD.Economy
                 bool developmentSource=development||s.developmentAutoSolvers>=s.autoSolvers;
                 if(!development){s.autoSolvers--;if(developmentSource)s.developmentAutoSolvers=Math.Max(0,s.developmentAutoSolvers-1);}
                 saved.economyAttempt.development|=developmentSource;
-                s.economy.solver=new FloodSolverActivation3D{id=activation,attemptId=saved.economyAttempt.id,active=!development,developmentSource=developmentSource};
+                s.economy.solver=new FloodSolverActivation3D{id=activation,attemptId=saved.economyAttempt.id,active=!development,developmentSource=developmentSource,startMoveCount=saved.moveCount,logicalTargets=targets==null?null:(int[])targets.Clone(),colorSequence=colors==null?null:(int[])colors.Clone()};
                 FloodEconomyRules3D.Audit(s.economy,activation,development?"development solver":"player solver consumed");
                 s.pendingSession=saved;s.hasPendingSession=true;saved.powerUpRevision=checked(s.revision+1);return true;
             },out error);
@@ -206,11 +214,15 @@ namespace FloodFill.ThreeD.Economy
                 s.economy.solver.active=false;FloodEconomyRules3D.Audit(s.economy,"end:"+activation,technicalFailure?"technical solver refund":"solver finished or abandoned");return true;
             },out _);
         }
+        public static void AbandonPendingSolver()
+        {if(Ensure()&&Data.solver?.active==true)EndSolver(Data.solver.id,false);}
         public static void RecoverInterruptedSolver(FloodFillSessionSaveData3D saved)
         {
             if(!Ensure()||Data.solver==null||!Data.solver.active)return;
-            bool same=saved?.economyAttempt?.solverActivationId==Data.solver.id;
-            EndSolver(Data.solver.id,same&&saved.gameState==(int)FloodFillGameManager3D.GameState.Playing);
+            // Quitting is not a technical playback failure. Keep the paid activation so
+            // Continue can resume its saved plan, without refunding or charging again.
+            if(saved?.gameState==(int)FloodFillGameManager3D.GameState.Playing&&HasPendingSolver(saved.economyAttempt))return;
+            EndSolver(Data.solver.id,false);
         }
     }
 }

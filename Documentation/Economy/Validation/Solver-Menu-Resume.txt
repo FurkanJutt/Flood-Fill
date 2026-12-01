@@ -1,0 +1,1 @@
+PASS: 2466 checks; home/menu Continue resumes the paid plan with zero stock and manual input locked; quitting retains the active plan and charge for a cold process

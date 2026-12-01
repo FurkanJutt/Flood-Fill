@@ -61,26 +61,45 @@ namespace FloodFill.ThreeD
             RefreshDevelopmentStatus();
         }
         private bool solverIsDevelopment;
+        private bool solverTransitioning,solverResumeBlocked;
         private string economicSolverActivation;
         public void StartDevelopmentSolver()=>StartEconomicSolver(true);
         private void StartPlayerAutoSolver()=>StartEconomicSolver(false);
-        private void StartEconomicSolver(bool development)
+        private void TryResumeEconomicSolver()
         {
-            if(!development&&AutoSolverCount<=0)return;
-            StopDevelopmentSolver();
-            if(manager.IsLoading||manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard)
-            {developmentMessage="Start or Continue an unfinished level first.";RefreshDevelopmentStatus();return;}
-            solverIsDevelopment=development;economicSolverActivation=null;
-            autoSolverPlaybackActive=true;CancelAutoSolverBudgetCheck();RefreshAutoSolverAvailability();
-            manager.PowerUps?.CancelActivePowerUp();manager.BoardManager.SetBoardVisible(true);Show(hud);manager.SetSolverInputLocked(true);
-            developmentSolver=StartCoroutine(GuardSolverPlayback());
+            if(solverTransitioning||solverResumeBlocked||autoSolverPlaybackActive||developmentSolver!=null||manager==null||!PowerUpGameplayVisible||!manager.CanSolverStep||!Economy.FloodEconomyService3D.HasPendingSolver(manager.EconomyAttempt))return;
+            StartEconomicSolver(false,true);
+        }
+        private void StartEconomicSolver(bool development,bool resume=false)
+        {
+            if(solverTransitioning||!development&&!resume&&AutoSolverCount<=0)return;
+            solverTransitioning=true;
+            try
+            {
+                if(resume)SuspendEconomicSolver();else StopDevelopmentSolver();
+                if(manager.IsLoading||manager.State!=FloodFillGameManager3D.GameState.Playing||!manager.BoardManager.HasActiveBoard)
+                {developmentMessage="Start or Continue an unfinished level first.";RefreshDevelopmentStatus();return;}
+                solverIsDevelopment=development;economicSolverActivation=resume?manager.EconomyAttempt.solverActivationId:null;
+                autoSolverPlaybackActive=true;CancelAutoSolverBudgetCheck();RefreshAutoSolverAvailability();
+                manager.PowerUps?.CancelActivePowerUp();manager.BoardManager.SetBoardVisible(true);Show(hud);manager.SetSolverInputLocked(true);
+                developmentSolver=StartCoroutine(GuardSolverPlayback());
+            }
+            finally{solverTransitioning=false;}
+        }
+        public void SuspendEconomicSolver()
+        {
+            solverResumeBlocked=true;
+            if(developmentCancellation!=null){try{developmentCancellation.Cancel();}catch(ObjectDisposedException){}developmentCancellation=null;}
+            if(developmentSolver!=null){StopCoroutine(developmentSolver);developmentSolver=null;developmentMessage="Stopped.";}
+            economicSolverActivation=null;autoSolverPlaybackActive=false;
         }
         public void StopDevelopmentSolver()
         {
-            if(developmentCancellation!=null){try{developmentCancellation.Cancel();}catch(ObjectDisposedException){}developmentCancellation=null;}
-            if(developmentSolver!=null){StopCoroutine(developmentSolver);developmentSolver=null;developmentMessage="Stopped.";}
-            if(!string.IsNullOrEmpty(economicSolverActivation))Economy.FloodEconomyService3D.EndSolver(economicSolverActivation,false);
-            economicSolverActivation=null;autoSolverPlaybackActive=false;if(manager!=null)manager.SetSolverInputLocked(false);
+            string activation=economicSolverActivation;
+            if(string.IsNullOrEmpty(activation)&&manager!=null&&Economy.FloodEconomyService3D.HasPendingSolver(manager.EconomyAttempt))activation=manager.EconomyAttempt.solverActivationId;
+            SuspendEconomicSolver();
+            if(!string.IsNullOrEmpty(activation))Economy.FloodEconomyService3D.EndSolver(activation,false);
+            if(manager!=null)manager.SetSolverInputLocked(false);
             RefreshAutoSolverAvailability();RefreshDevelopmentStatus();
         }
         private IEnumerator GuardSolverPlayback()
@@ -103,11 +122,14 @@ namespace FloodFill.ThreeD
             while (manager.State == FloodFillGameManager3D.GameState.Playing && (manager.IsLoading || !manager.CanSolverStep || Time.time < manager.BoardManager.VisualsSettledAt)) yield return null;
             if (manager.State != FloodFillGameManager3D.GameState.Playing) { FinishDevelopmentSolver("Level is no longer playing."); yield break; }
             var board = manager.BoardManager;
-            if (!board.TryCreateSolverSnapshot(out var snapshot)) { FinishDevelopmentSolver("Board could not be read."); yield break; }
+            if (!board.TryCreateSolverSnapshot(out var snapshot)) { FinishDevelopmentSolver("Board could not be read.",true); yield break; }
             string attempt = manager.CurrentAchievementAttempt?.id;
             int moves = manager.MoveCount;
             long revision = board.PowerUpRevision;
-            if(!TryGetAutoSolverPlan(out var graph,out var result))
+            int[] logicalTargets=null,colors=null;
+            bool savedPlan=!string.IsNullOrEmpty(economicSolverActivation)&&Economy.FloodEconomyService3D.TryGetPendingSolverPlan(manager.EconomyAttempt,moves,out logicalTargets,out colors);
+            FloodFillRegionGraph3D graph=null;FloodFillSolverResult result=null;
+            if(!savedPlan&&!TryGetAutoSolverPlan(out graph,out result))
             {
                 var cancellation = new CancellationTokenSource(); developmentCancellation = cancellation;
                 var task = Task.Run(() =>
@@ -122,35 +144,54 @@ namespace FloodFill.ThreeD
                 _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                 while (!task.IsCompleted) yield return null;
                 developmentCancellation = null;
-                if (task.IsFaulted) { Debug.LogException(task.Exception); FinishDevelopmentSolver("Solver failed. Try again."); yield break; }
+                if (task.IsFaulted) { Debug.LogException(task.Exception); FinishDevelopmentSolver("Solver failed. Try again.",true); yield break; }
                 if (task.IsCanceled) { FinishDevelopmentSolver("Stopped."); yield break; }
                 (graph, result) = task.Result;
             }
-            if (graph == null || result == null || !result.SolutionValidated) { FinishDevelopmentSolver("No validated solution found."); yield break; }
-            if (result.BestMoveCount > manager.CurrentMoveBudget - manager.MoveCount)
-            { FinishDevelopmentSolver($"Needs {result.BestMoveCount} moves; only {manager.CurrentMoveBudget-manager.MoveCount} remain."); yield break; }
-            for (int i = 0; i < result.BestMoveCount; i++)
+            if(savedPlan)
+            {
+                if(!ValidateResumedPlan(snapshot,logicalTargets,colors)){FinishDevelopmentSolver("Saved solver plan could not be validated.",true);yield break;}
+            }
+            else
+            {
+                if(graph==null||result==null||!result.SolutionValidated){FinishDevelopmentSolver("No validated solution found.",true);yield break;}
+                logicalTargets=new int[result.BestMoveCount];colors=(int[])result.BestColorSequence.Clone();
+                for(int i=0;i<logicalTargets.Length;i++)logicalTargets[i]=graph.RepresentativeLogicalIndices[result.BestRegionSequence[i]];
+            }
+            if (logicalTargets.Length > manager.CurrentMoveBudget - manager.MoveCount)
+            { FinishDevelopmentSolver($"Needs {logicalTargets.Length} moves; only {manager.CurrentMoveBudget-manager.MoveCount} remain.",true); yield break; }
+            for (int i = 0; i < logicalTargets.Length; i++)
             {
                 while (!manager.IsLoading && manager.State == FloodFillGameManager3D.GameState.Playing &&
                     (!manager.CanSolverStep || Time.time < board.VisualsSettledAt)) yield return null;
                 if (manager.CurrentAchievementAttempt?.id != attempt || manager.IsLoading || manager.State != FloodFillGameManager3D.GameState.Playing || manager.MoveCount != moves || board.PowerUpRevision != revision)
                 { FinishDevelopmentSolver("Board changed. Start solver again.",true); yield break; }
-                var cell = board.CellAtLogical(graph.RepresentativeLogicalIndices[result.BestRegionSequence[i]]);
+                var cell = board.CellAtLogical(logicalTargets[i]);
                 if (cell == null) { FinishDevelopmentSolver("Solver target is unavailable.",true); yield break; }
-                developmentMessage = $"Solving {i+1} / {result.BestMoveCount}";
+                developmentMessage = $"Solving {i+1} / {logicalTargets.Length}";
                 // Charge once, only when the validated plan is ready to play its first move.
-                if(i==0)
+                if(i==0&&string.IsNullOrEmpty(economicSolverActivation))
                 {
-                    if(!manager.BeginEconomicSolver(solverIsDevelopment,out var activationError)){FinishDevelopmentSolver(activationError??"Activation could not be saved.");yield break;}
+                    if(!manager.BeginEconomicSolver(solverIsDevelopment,out var activationError,logicalTargets,colors)){FinishDevelopmentSolver(activationError??"Activation could not be saved.");yield break;}
                     economicSolverActivation=manager.EconomyAttempt.solverActivationId;
                 }
-                manager.ExecuteEconomicSolverMove(cell, result.BestColorSequence[i]);
+                manager.ExecuteEconomicSolverMove(cell, colors[i]);
                 if (manager.MoveCount != moves + 1) { FinishDevelopmentSolver("Move was not accepted. Start solver again.",true); yield break; }
                 moves = manager.MoveCount; revision = board.PowerUpRevision;
                 yield return new WaitForSecondsRealtime(.4f);
             }
             bool completed=manager.State == FloodFillGameManager3D.GameState.Won;
             FinishDevelopmentSolver(completed ? "Level completed." : "The validated solution did not finish the level. Auto Solver refunded.",!completed);
+        }
+        private static bool ValidateResumedPlan(FloodFillBoardSnapshot3D snapshot,int[] targets,int[] colors)
+        {
+            if(targets==null||colors==null||targets.Length==0||targets.Length!=colors.Length||!FloodFillRegionGraph3D.TryBuild(snapshot,out var graph))return false;
+            var regions=new System.Collections.Generic.Dictionary<int,int>();
+            var indices=snapshot.LogicalIndices;
+            for(int i=0;i<indices.Length;i++)regions[indices[i]]=graph.VoxelRegionIds[i];
+            var moves=new FloodFillSolverMove3D[targets.Length];
+            for(int i=0;i<targets.Length;i++){if(!regions.TryGetValue(targets[i],out int region))return false;moves[i]=new FloodFillSolverMove3D(region,colors[i]);}
+            return FloodSolverValidator.Validate(graph,moves,out _);
         }
         private void FinishDevelopmentSolver(string message,bool technicalFailure=false)
         {

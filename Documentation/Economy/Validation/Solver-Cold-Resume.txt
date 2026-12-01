@@ -1,0 +1,1 @@
+PASS: 65 checks; fresh-process Continue resumes paid plan without refund/recharge; manual input remains locked; exact move count and assisted win restrictions persist; genuine technical playback failure still refunds once

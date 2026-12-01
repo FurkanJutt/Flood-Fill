@@ -73,7 +73,11 @@ namespace FloodFill.ThreeD.Economy
         public long coins,diamonds,revision;
     }
     [Serializable] public sealed class FloodSolverActivation3D
-    {public string id,attemptId;public bool active,refunded,developmentSource;}
+    {
+        public string id,attemptId;public bool active,refunded,developmentSource;
+        public int startMoveCount;
+        public int[] logicalTargets,colorSequence;
+    }
     [Serializable] public sealed class FloodEconomyData3D
     {
         public int schemaVersion=1;

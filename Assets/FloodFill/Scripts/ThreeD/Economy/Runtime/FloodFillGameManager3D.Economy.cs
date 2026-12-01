@@ -28,13 +28,13 @@ namespace FloodFill.ThreeD
             if(economyAttempt==null||string.IsNullOrEmpty(economyAttempt.id))economyAttempt=new FloodEconomyAttempt3D{id=scoreAttempt?.id??CurrentAchievementAttempt?.id??System.Guid.NewGuid().ToString("N")};
         }
         private void RestoreEconomyAttempt(FloodFillSessionSaveData3D saved)
-        {economyAttempt=saved.economyAttempt;EnsureEconomyAttempt();solverInputLocked=solverDriving=false;}
-        public bool BeginEconomicSolver(bool development,out string error)
+        {economyAttempt=saved.economyAttempt;EnsureEconomyAttempt();solverInputLocked=FloodEconomyService3D.HasPendingSolver(economyAttempt);solverDriving=false;}
+        public bool BeginEconomicSolver(bool development,out string error,int[] targets=null,int[] colors=null)
         {
             if(!CanSolverStep){error="The level is not ready for Auto Solver.";return false;}
             EnsureEconomyAttempt();
             var saved=JsonUtility.FromJson<FloodFillSessionSaveData3D>(JsonUtility.ToJson(CapturePowerUpCheckpoint()));
-            if(!FloodEconomyService3D.BeginSolver(saved,development,out error))return false;
+            if(!FloodEconomyService3D.BeginSolver(saved,development,out error,targets,colors))return false;
             economyAttempt=saved.economyAttempt;if(scoreAttempt!=null)scoreAttempt.assisted=true;
             achievementAttempt=saved.achievementAttempt;RefreshUI();return true;
         }
