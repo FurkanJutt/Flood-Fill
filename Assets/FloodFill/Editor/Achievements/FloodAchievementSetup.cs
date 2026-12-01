@@ -35,7 +35,13 @@ namespace FloodFill.EditorTools
             if(settings.emptyStar==null||settings.hiddenIcon==null)throw new Exception("Existing empty star/lock sprites not found.");
             var card=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementCard.prefab")??CreateCard();settings.cardPrefab=card;
             var cardContents=PrefabUtility.LoadPrefabContents(UIFolder+"/AchievementCard.prefab");
-            try {var c=cardContents.GetComponent<FloodAchievementCard>();if(c.rewardText==null){c.rewardText=Text("Rewards",c.transform,"",16,15,-88,880,24);c.rewardText.color=Cyan;PrefabUtility.SaveAsPrefabAsset(cardContents,UIFolder+"/AchievementCard.prefab");}}
+            try
+            {
+                var c=cardContents.GetComponent<FloodAchievementCard>();bool changed=false;
+                if(c.rewardText==null){c.rewardText=Text("Rewards",c.transform,"",16,15,-88,880,24);c.rewardText.color=Cyan;changed=true;}
+                if(c.rewardState==null){ConfigureRewardState(c);changed=true;}
+                if(changed)PrefabUtility.SaveAsPrefabAsset(cardContents,UIFolder+"/AchievementCard.prefab");
+            }
             finally {PrefabUtility.UnloadPrefabContents(cardContents);}
             var detail=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementDetail.prefab")??CreateDetail(settings);settings.detailPrefab=detail;
             var screen=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementScreen.prefab")??CreateScreen(card,detail);settings.screenPrefab=screen;
@@ -117,10 +123,19 @@ namespace FloodFill.EditorTools
         }
         private static GameObject Save(RectTransform root,string filename)
         {try{return PrefabUtility.SaveAsPrefabAsset(root.gameObject,UIFolder+"/"+filename+".prefab");}finally{UnityEngine.Object.DestroyImmediate(root.gameObject);}}
+        private static void ConfigureRewardState(FloodAchievementCard card)
+        {
+            var state=card.GetComponent<FloodFillUIState3D>()??card.gameObject.AddComponent<FloodFillUIState3D>();
+            state.normalSprite=card.GetComponent<Image>().sprite;
+            state.selectedSprite=Sprites("Assets/Images/Spritesheets/powerups_sprite_sheet.png").Single(s=>s.name=="powerups_sprite_sheet_1");
+            state.normalSize=state.selectedSize=((RectTransform)card.transform).rect.size;
+            card.rewardState=state;
+        }
         private static GameObject CreateCard()
         {
             var root=Rect("AchievementCard",null,0,0,980,208);var panel=root.gameObject.AddComponent<Image>();panel.sprite=skin.Find("ResultPanel")??skin.Find("Secondary");panel.type=Image.Type.Sliced;
             var card=root.gameObject.AddComponent<FloodAchievementCard>();card.button=root.gameObject.AddComponent<Button>();card.button.targetGraphic=panel;
+            ConfigureRewardState(card);
             card.icon=Img("Icon",root,null,-414,12,112,112);card.icon.preserveAspect=true;card.icon.type=Image.Type.Simple;
             card.title=Text("Name",root,"Achievement",30,-35,65,620,44,TextAlignmentOptions.Left);
             card.requirement=Text("Requirement",root,"Requirement",23,-20,14,650,65,TextAlignmentOptions.Left);card.requirement.fontStyle=FontStyles.Normal;card.requirement.color=Muted;

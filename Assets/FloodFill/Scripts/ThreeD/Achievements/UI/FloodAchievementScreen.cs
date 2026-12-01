@@ -83,7 +83,7 @@ namespace FloodFill.ThreeD.Achievements
             string previous=categories.Count>category.value?categories[category.value]:"ALL CATEGORIES";
             categories.Clear();categories.Add("ALL CATEGORIES");
             bool rewards=true;
-            foreach(var d in service.Engine.Catalog.achievements)if(d.enabled&&(!d.hidden||service.settings.enableHiddenAchievements||!FloodAchievementCard.IsHidden(d,service.Engine,service.settings)))
+            foreach(var d in service.Engine.Catalog.achievements)if((d.enabled||RewardAvailable(d))&&(!d.hidden||service.settings.enableHiddenAchievements||!FloodAchievementCard.IsHidden(d,service.Engine,service.settings)))
             {
                 if(!categories.Contains(d.category))categories.Add(d.category);
                 foreach(var t in d.tiers)rewards|=AchievementValidation.HasRewards(t);
@@ -101,12 +101,12 @@ namespace FloodFill.ThreeD.Achievements
         }
         public void Rebuild()
         {
-            if(service==null||!service.Ready)return;visible.Clear();
+            if(service==null||!service.Ready)return;visible.Clear();int pendingCount=0;
             foreach(var d in service.Engine.Catalog.achievements)
             {
-                if(!d.enabled||d.hidden&&!service.settings.enableHiddenAchievements&&FloodAchievementCard.IsHidden(d,service.Engine,service.settings)||category.value>0&&d.category!=categories[category.value])continue;
+                if(!d.enabled&&!RewardAvailable(d)||d.hidden&&!service.settings.enableHiddenAchievements&&FloodAchievementCard.IsHidden(d,service.Engine,service.settings)||category.value>0&&d.category!=categories[category.value])continue;
                 bool done=Complete(d);if(filter.value==1&&done||filter.value==2&&!done||filter.value==3&&!RewardAvailable(d))continue;
-                visible.Add(d);
+                if(RewardAvailable(d))visible.Insert(pendingCount++,d);else visible.Add(d);
             }
             content.sizeDelta=new Vector2(content.sizeDelta.x,visible.Count*rowHeight);content.anchoredPosition=Vector2.zero;first=-1;
             RefreshVisible(true);RefreshSummary();detailPanel.SetActive(false);
@@ -135,10 +135,10 @@ namespace FloodFill.ThreeD.Achievements
         {
             if(this==null){Unsubscribe();return;}
             if(!isActiveAndEnabled||service==null||!service.Ready)return;
-            if(string.IsNullOrEmpty(id)){BuildSelectors();Rebuild();RefreshPendingRewards();if(detailPanel.activeSelf&&detail!=null)RefreshDetail();return;}
-            if(filter.value!=0){Rebuild();return;}
-            foreach(var card in pool)if(card.gameObject.activeSelf&&card.Definition!=null&&card.Definition.id==id)card.Bind(card.Definition,service,OpenDetail);
-            RefreshSummary();if(detailPanel.activeSelf&&detail!=null&&(id==null||detail.id==id))RefreshDetail();
+            bool detailWasOpen=detailPanel.activeSelf&&detail!=null;
+            if(string.IsNullOrEmpty(id))BuildSelectors();
+            Rebuild();RefreshPendingRewards();
+            if(detailWasOpen){detailPanel.SetActive(true);RefreshDetail();}
         }
         private void OnUnlocked(AchievementUnlock unlock)
         {if(this==null){Unsubscribe();return;}if(!isActiveAndEnabled)return;foreach(var card in pool)if(card.gameObject.activeSelf&&card.Definition==unlock.definition)card.PopStars();}
@@ -159,7 +159,7 @@ namespace FloodFill.ThreeD.Achievements
                 if(!p.completed)text.Append("Progress: ").Append(p.hasValue?p.value.ToString("0.##"):"—").Append(" / ").Append(service.Engine.Target(detail,t).ToString("0.##")).AppendLine();
                 var reward=FloodEconomyService3D.Reward(t.id);
                 bool available=reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;
-                text.AppendLine(reward==null?"Rewards locked":reward.legacyClaimAmbiguous?"Historical reward claim preserved":reward.claimed?"Rewards claimed":available?"Rewards available — claim to collect":"Reward configuration needs review");
+                if(reward!=null&&reward.legacyClaimAmbiguous)text.AppendLine("Historical reward claim preserved");
                 if(reward!=null&&reward.eligible)
                 {
                     if(reward.contents.coins>0)text.AppendLine("Coins ×"+reward.contents.coins);
@@ -168,7 +168,7 @@ namespace FloodFill.ThreeD.Achievements
                     for(int k=0;k<5;k++)if(reward.contents.powerUps[k]>0)text.AppendLine(names[k]+" ×"+reward.contents.powerUps[k]);
                 }
                 text.AppendLine();
-                if(p.completed&&available&&service.settings.enableRewardUI)
+                if(available&&service.settings.enableRewardUI)
                 {claimButtons[i].gameObject.SetActive(true);claimButtons[i].interactable=true;claimLabels[i].text="CLAIM TIER "+(i+1);}
 
             }

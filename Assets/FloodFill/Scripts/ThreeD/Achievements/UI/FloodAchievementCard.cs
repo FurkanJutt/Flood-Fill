@@ -12,11 +12,13 @@ namespace FloodFill.ThreeD.Achievements
         public Image[] stars=new Image[3];
         public TMP_Text title,requirement,progressText,tierText,rewardText;
         public Button button;
+        public FloodFillUIState3D rewardState;
         public AchievementDefinition Definition {get;private set;}
         private Action<AchievementDefinition> selected;
         private void Awake(){FloodFill.ThreeD.Audio.FloodAudioManager.Instance?.BindControl(button,"ACHIEVEMENT",false);button.onClick.AddListener(()=>{FloodTouchInput3D.PressFeedback(button.transform);selected?.Invoke(Definition);});}
         public void Bind(AchievementDefinition d,FloodAchievementService service,Action<AchievementDefinition> onSelected)
         {
+            SetRewardHighlight(false);
             Definition=d;selected=onSelected;var engine=service.Engine;int completed=0;AchievementTier active=null;
             foreach(var tier in d.tiers){if(engine.Progress(d,tier).completed)completed++;else if(active==null)active=tier;}
             bool hidden=IsHidden(d,engine,service.settings),done=completed==d.tiers.Count;
@@ -25,11 +27,11 @@ namespace FloodFill.ThreeD.Achievements
             for(int i=0;i<3;i++){stars[i].sprite=(!hidden&&d.tiers.Count==3?engine.Progress(d,d.tiers[i]).completed:i<filled)?service.settings.filledStar:service.settings.emptyStar;stars[i].color=Color.white;}
             if(rewardText!=null)rewardText.text="";
             if(hidden){requirement.text="Keep playing to discover this achievement.";progressText.text="???";tierText.text="HIDDEN";progressFill.fillAmount=0;return;}
-            if(rewardText!=null&&service.settings.enableRewardUI)
+            if(service.settings.enableRewardUI)
             {
-                bool pending=false,claimed=false;
-                foreach(var tier in d.tiers){var reward=FloodEconomyService3D.Reward(tier.id);pending|=reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;claimed|=reward?.claimed==true;}
-                rewardText.text=pending?"REWARDS AVAILABLE":claimed?"REWARDS CLAIMED":"REWARDS LOCKED";
+                bool pending=false;
+                foreach(var tier in d.tiers){var reward=FloodEconomyService3D.Reward(tier.id);pending|=reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;}
+                SetRewardHighlight(pending);
             }
             if(active==null)active=d.tiers[d.tiers.Count-1];var p=engine.Progress(d,active);
             requirement.text=active.description;tierText.text=done?"COMPLETED":"TIER "+(d.tiers.IndexOf(active)+1)+" OF "+d.tiers.Count;
@@ -38,6 +40,10 @@ namespace FloodFill.ThreeD.Achievements
             progressText.text=done?"COMPLETE":minimum?(p.hasValue?value.ToString("0.#")+"s / "+engine.Target(d,active).ToString("0.#")+"s":"BEST — / "+engine.Target(d,active)+"s"):Math.Min(value,engine.Target(d,active)).ToString("0.##")+" / "+engine.Target(d,active).ToString("0.##");
             if(!done&&d.calculation==AchievementCalculation.Percentage)progressText.text+="%";
             progressFill.fillAmount=done?1:minimum?(p.hasValue?(float)Math.Min(1,engine.Target(d,active)/Math.Max(.001,value)):0):(float)Math.Min(1,value/engine.Target(d,active));
+        }
+        private void SetRewardHighlight(bool pending)
+        {
+            if(rewardState!=null)rewardState.Apply(pending);
         }
         public static bool IsHidden(AchievementDefinition d,AchievementEngine engine,FloodAchievementSettings settings)
         {if(!d.hidden)return false;foreach(var t in d.tiers)if(engine.Progress(d,t).completed)return false;return true;}

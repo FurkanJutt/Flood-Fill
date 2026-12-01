@@ -636,6 +636,7 @@ GameObject:
   - component: {fileID: 7880853410778552823}
   - component: {fileID: 4234271387386132035}
   - component: {fileID: 1824839508057500961}
+  - component: {fileID: 900000000000000212}
   m_Layer: 5
   m_Name: AchievementCard
   m_TagString: Untagged
@@ -734,6 +735,7 @@ MonoBehaviour:
   tierText: {fileID: 2504225323528194909}
   rewardText: {fileID: 8452017356665551992}
   button: {fileID: 1824839508057500961}
+  rewardState: {fileID: 900000000000000212}
 --- !u!114 &1824839508057500961
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -778,6 +780,35 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &900000000000000212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4016956259489860212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  uiType: 0
+  sliderOverridePixelsPerUnit: 0
+  sliderPixelsPerUnitMultiplier: 1
+  normalSprite: {fileID: -1077941834, guid: 730d678b2bb3146779443d4a64543752, type: 3}
+  normalOverrideSize: 0
+  normalSize: {x: 980, y: 208}
+  normalOverridePixelsPerUnit: 0
+  normalPixelsPerUnitMultiplier: 1
+  selectedSprite: {fileID: 1603047632, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
+  selectedOverrideSize: 1
+  selectedSize: {x: 1009, y: 230}
+  selectedOverridePixelsPerUnit: 0
+  selectedPixelsPerUnitMultiplier: 1
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedColor: {r: 1, g: 1, b: 1, a: 1}
+  disabledSprite: {fileID: 0}
+  disabledColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &4487439112612679491
 GameObject:
   m_ObjectHideFlags: 0

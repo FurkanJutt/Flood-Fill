@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
 using FloodFill.ThreeD.Achievements;
@@ -36,7 +35,6 @@ namespace FloodFill.ThreeD.Economy
         private long offerRevision;
         private string offerToken,rewardId;
         private bool initialized,submitting,pauseHeld,stopping;
-        private readonly HashSet<string> dismissed=new HashSet<string>();
         private static readonly string[] Names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
         private static readonly string[] Descriptions={"Change one block's color.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve current level automatically."};
         public bool IsOpen=>(replenishment!=null&&replenishment.activeSelf)||(rewardPopup!=null&&rewardPopup.activeSelf);
@@ -168,19 +166,11 @@ namespace FloodFill.ThreeD.Economy
             if(!initialized)return;
             if(replenishment.activeSelf)ClosePurchase(false);
             if(!owner.EconomySafeForRewards&&rewardPopup.activeSelf){rewardPopup.SetActive(false);rewardId=null;ReleasePause(false);}
-            if(owner.EconomySafeForRewards)TryPending();
         }
         private void Changed()
         {
             if(!initialized||stopping||!Application.isPlaying)return;
             if(replenishment.activeSelf)RefreshPurchase();
-            if(!submitting&&owner!=null&&owner.EconomySafeForRewards&&!IsOpen)TryPending();
-        }
-        private void TryPending()
-        {
-            if(IsOpen||submitting||!owner.EconomySafeForRewards)return;
-            var next=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous&&!dismissed.Contains(r.id));
-            if(next!=null)OpenReward(next.id);
         }
         public void OpenPendingReward(){var next=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous);if(next!=null)OpenReward(next.id);}
         public void OpenRewardForTier(string tier)
@@ -204,13 +194,12 @@ namespace FloodFill.ThreeD.Economy
             if(submitting||!rewardPopup.activeSelf||string.IsNullOrEmpty(rewardId))return;
             submitting=true;claim.interactable=false;
             if(FloodEconomyService3D.Claim(rewardId,out var error))
-            {rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);submitting=false;FloodAudioSignals.Popup(false);TryPending();}
+            {rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);submitting=false;FloodAudioSignals.Popup(false);}
             else {claimFeedback.text=error??"Reward could not be saved.";submitting=false;claim.interactable=true;}
         }
         private void DismissReward()
         {
-            if(!string.IsNullOrEmpty(rewardId))dismissed.Add(rewardId);
-            rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);FloodAudioSignals.Popup(false);TryPending();
+            rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);FloodAudioSignals.Popup(false);
         }
     }
 }

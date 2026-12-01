@@ -7,7 +7,7 @@ namespace FloodFill.ThreeD
         [Header("Economy")][SerializeField]private FloodEconomyUI3D economyUI;
         public FloodFillGameManager3D EconomyGame=>manager;
         public bool EconomySafeForRewards=>manager!=null&&!manager.IsLoading&&
-            (menu!=null&&menu.activeInHierarchy||levelSelection!=null&&levelSelection.gameObject.activeInHierarchy||achievementScreen!=null&&achievementScreen.gameObject.activeInHierarchy);
+            achievementScreen!=null&&achievementScreen.gameObject.activeInHierarchy;
         private void InitializeEconomyUI()
         {
             FloodEconomyService3D.Ensure();
