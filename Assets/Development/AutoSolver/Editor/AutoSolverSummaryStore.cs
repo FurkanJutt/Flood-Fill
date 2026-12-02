@@ -24,6 +24,7 @@ namespace FloodFill.Development.AutoSolver
             if (session.Length == 0) { session = Guid.NewGuid().ToString("N"); UnityEditor.SessionState.SetString(Key, session); }
             return session + ":" + adapter.Manager.GetEntityId() + ":" + adapter.Generation;
         }
+        internal static void Reset() => UnityEditor.SessionState.EraseString(Key);
     }
 
     [Serializable]
@@ -94,6 +95,17 @@ namespace FloodFill.Development.AutoSolver
                 Error = "Summary could not be loaded. The existing file is preserved and saving is disabled: " + exception.Message;
                 Debug.LogWarning(Error);
             }
+        }
+        internal static void ResetSharedHistory()
+        {
+            var store = Shared;
+            foreach (string suffix in new[] { "", ".bak", ".tmp" })
+                if (File.Exists(store.FilePath + suffix)) File.Delete(store.FilePath + suffix);
+            store.Data = new AutoSolverSummaryData();
+            store.Error = null;
+            store.writable = true;
+            AutoSolverSummarySession.Reset();
+            Changed?.Invoke();
         }
         public void Save()
         {

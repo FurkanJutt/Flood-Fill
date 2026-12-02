@@ -20,7 +20,7 @@ namespace FloodFill.Development.AutoSolver
         private static readonly float[] AttemptWidths = { 115, 85, 55, 155, 120, 105, 85, 85, 85, 95, 110, 85, 65, 70, 90, 110, 110, 155 };
         private static readonly string[] AttemptHeaders = { "Mode", "Type", "Level", "Outcome", "Search result", "Moves required", "Moves used", "Given moves", "Start moves", "Solver moves", "Level seed", "Board size", "Voxels", "Searches", "Search ms", "Level time", "Solver time", "Started (local)" };
 
-        [MenuItem("Tools/Flood Fill/Solver Summary")]
+        [MenuItem("Tools/Flood Fill/Data/Solver Summary")]
         public static void OpenWindow()
         {
             var window = GetWindow<AutoSolverSummaryWindow>("Solver Summary");

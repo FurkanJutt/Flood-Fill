@@ -1,0 +1,1 @@
+PASS: 20 checks; full profile and backup deletion, preferences, 1200 progression records, achievements, currency and stock defaults, summary cache, repeat reset, protected unrelated files, fresh main-menu startup, no Continue, fresh unlocks, and Play Mode guard.

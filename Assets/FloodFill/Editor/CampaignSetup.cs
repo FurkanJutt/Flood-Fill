@@ -89,7 +89,7 @@ namespace FloodFill.EditorTools
             }
             state.SetLocked(false);button.GetComponent<Button>().interactable=true;
         }
-        [MenuItem("Tools/Flood Fill/Campaign/Reset Numbered Progress (With Backup)")]
+        [MenuItem("Tools/Flood Fill/Data/Reset Numbered Progress (With Backup)")]
         public static void Reset()
         {
             if(Application.isPlaying){EditorUtility.DisplayDialog("Stop Play Mode","Stop Play Mode before resetting the editor profile.","OK");return;}
