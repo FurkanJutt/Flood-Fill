@@ -47,7 +47,7 @@ namespace FloodFill.EditorTools
             Check(!AchievementValidation.Validate(cat).Any(s=>s.StartsWith("ERROR:",StringComparison.Ordinal)),"No catalog errors");Check(cat.achievements.SelectMany(a=>a.tiers).All(t=>t.rewards.Count==0),"No invented rewards");
             var pdf=JsonUtility.FromJson<AchievementCatalogData>(File.ReadAllText("Documentation/Achievements/Catalog.v1.json"));foreach(var d in pdf.achievements){var actual=cat.achievements.Single(a=>a.id==d.id);Check(JsonUtility.ToJson(actual)==JsonUtility.ToJson(d),"Exact PDF definition "+d.id);}
             var config=AssetDatabase.LoadAssetAtPath<FloodAchievementSettings>(FloodAchievementSetup.SettingsPath);Check(config!=null&&config.database==db,"Settings configured");Check(config.filledStar!=null&&config.emptyStar!=null&&config.hiddenIcon!=null,"Existing star and lock sprites assigned");
-            Check(config.screenPrefab!=null&&config.cardPrefab!=null&&config.detailPrefab!=null&&config.notificationPrefab!=null,"Four UI prefabs assigned");
+            Check(config.screenPrefab!=null&&config.cardPrefab!=null&&config.notificationPrefab!=null,"Three UI prefabs assigned");
             var canvas=AssetDatabase.LoadAssetAtPath<GameObject>(FloodAchievementSetup.CanvasPath);
             var authoredScreen=canvas.GetComponentInChildren<FloodAchievementScreen>(true);
             Check(authoredScreen!=null&&!authoredScreen.gameObject.activeSelf,"Achievement screen authored inactive in canvas");
@@ -88,8 +88,8 @@ namespace FloodFill.EditorTools
                         var screen=UnityEngine.Object.FindAnyObjectByType<FloodAchievementScreen>();Check(screen!=null&&screen.gameObject.activeInHierarchy,"Main Menu opens achievement screen");
                         Check(screen.category.options.Count==18,"All 17 category options plus All");Check(screen.filter.options.Count==3,"No reward filters without rewards");
                         Check(screen.GetComponentsInChildren<FloodAchievementCard>(true).Length<=18,"Virtualized card pool");
-                        var hidden=D(106);screen.OpenDetail(hidden);Check(screen.detailTitle.text=="HIDDEN ACHIEVEMENT"&&!screen.detailBody.text.Contains("Expert"),"Hidden name/requirements concealed");Check(screen.claimButtons.All(b=>!b.gameObject.activeSelf),"No fake claim buttons");
-                        screen.closeDetail.onClick.Invoke();
+                        var hidden=D(106);screen.OpenReward(hidden);Check(!ui.GetComponentInChildren<FloodFill.ThreeD.Economy.FloodEconomyUI3D>(true).IsOpen,"Hidden achievements cannot reveal rewards");
+
                         if(Environment.GetCommandLineArgs().Contains("-floodScreenshots"))Capture("/tmp/FloodAchievements-Screen.png",430,932);
                         screen.back.onClick.Invoke();
                         if(Environment.GetCommandLineArgs().Contains("-floodScreenshots"))Capture("/tmp/FloodAchievements-Menu.png",430,932);Check(!screen.gameObject.activeSelf,"Back returns to Main Menu");

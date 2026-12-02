@@ -56,7 +56,7 @@ namespace FloodFill.EditorTools
         private static void OutsideClick(FloodEconomyUI3D view)
         {
             var data=new PointerEventData(EventSystem.current){position=new Vector2(2,2),button=PointerEventData.InputButton.Left};
-            var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(data,hits);Check(hits.Count>0,"Outside tap hits the modal backdrop");
+            Canvas.ForceUpdateCanvases();var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(data,hits);Check(hits.Count>0,"Outside tap hits the modal backdrop");
             data.pointerPressRaycast=hits[0];Check(hits[0].gameObject.transform.IsChildOf(view.transform),"Backdrop blocks underlying game buttons");
             ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,data,ExecuteEvents.pointerClickHandler);
         }
@@ -87,6 +87,8 @@ namespace FloodFill.EditorTools
                     if(now<animationReady)return;
                     Check(attentionAngle>.5f&&attentionPulse>1.03f,"Ad icon shakes and pulses while scaled time is paused");
                     Check(attentionLongestRest>.3&&attentionRepeated,"Ad icon pauses at rest then repeats the burst");
+                    File.WriteAllText("/tmp/FloodShopLayout.txt",string.Join("\n",new[]{view.buyCoins,view.buyDiamonds,view.watchAd}.Select(b=>b.name+" sprite="+b.image.sprite.name+" rect="+((RectTransform)b.transform).rect+" content="+((RectTransform)b.transform.Find("ButtonContent")).rect+" label="+b.GetComponentInChildren<TMPro.TMP_Text>().rectTransform.rect)));
+                    Capture(ui,540,960,"/tmp/FloodInGameShop.png");
                     Check(Mathf.Approximately(Time.time,pausedTime),"Scaled clock stayed frozen");
                     Check(Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Popup finishes at authored position/scale while timeScale is zero");
                     Check(Mathf.Approximately(view.replenishmentCard.GetComponent<CanvasGroup>().alpha,1),"Popup fully visible after animation");
@@ -98,12 +100,14 @@ namespace FloodFill.EditorTools
                     OutsideClick(view);Check(view.replenishment.activeSelf&&game.IsGamePaused&&!view.buyCoins.interactable,"Outside tap starts reverse and keeps gameplay paused");
                     Check(view.purchaseFeedback.text=="","Closing does not create an insufficient-currency message");
                     OutsideClick(view);view.buyCoins.onClick.Invoke();Check(FloodEconomyService3D.Coins==closeCoins&&FloodEconomyService3D.Diamonds==closeDiamonds,"Closing cannot trigger a purchase");
-                    animationReady=EditorApplication.timeSinceStartup+view.replenishmentOpenDuration*.55;stage=3;return;
+                    var reverse=typeof(FloodEconomyUI3D).GetField("purchaseAnimation",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(view) as Sequence;
+                    reverse.Goto(view.replenishmentOpenDuration*.5f,false);
+                    Check(view.replenishment.activeSelf&&view.replenishmentCard.localScale.x<closingScale.x,"Reverse shrinks popup before disabling it");reverse.Play();
+                    animationReady=EditorApplication.timeSinceStartup+view.replenishmentOpenDuration;stage=3;return;
                 }
                 if(stage==3)
                 {
                     if(EditorApplication.timeSinceStartup<animationReady)return;
-                    Check(view.replenishment.activeSelf&&view.replenishmentCard.localScale.x<closingScale.x,"Reverse shrinks popup before disabling it");
                     animationReady=EditorApplication.timeSinceStartup+view.replenishmentOpenDuration+.1;stage=4;return;
                 }
                 if(stage==4)
@@ -114,8 +118,13 @@ namespace FloodFill.EditorTools
                     Check(Quaternion.Angle(attentionIcon.localRotation,attentionRotation)<.01f&&Vector3.Distance(attentionIcon.localScale,attentionScale)<.001f,"Closing resets ad icon rotation and scale");
                     var lowFunds=FloodPowerUpInventory3D.ReadIsolatedTestProfile(root);lowFunds.economy.coins=lowFunds.economy.diamonds=0;
                     Check(FloodPowerUpInventory3D.SaveIsolatedTestProfile(root,lowFunds.economy,lowFunds.stock,out _),"Isolated insufficient-funds fixture");
-                    Check(view.OpenPurchase(0),"Animated popup reopens");var position=view.replenishmentCard.localPosition;var scale=view.replenishmentCard.localScale;
+                    Check(view.OpenPurchase(0),"Animated popup reopens");
                     Check(view.purchaseFeedback.text=="Not enough coins or diamonds.","Required insufficient-funds warning remains visible");
+                    stage=5;return;
+                }
+                if(stage==5)
+                {
+                    var position=view.replenishmentCard.localPosition;var scale=view.replenishmentCard.localScale;
                     OutsideClick(view);Check(Vector3.Distance(view.replenishmentCard.localPosition,position)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,scale)<.001f,"Dismiss during opening reverses without jumping");
                     ui.OpenLevelSelection();Time.timeScale=1;
                     Check(!view.replenishment.activeSelf&&Vector3.Distance(view.replenishmentCard.localPosition,restingPosition)<.01f&&Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Navigation cancels reverse and restores authored transform");
@@ -132,20 +141,41 @@ namespace FloodFill.EditorTools
 
                     if(kind<3)ui.GetComponentInChildren<FloodPowerUpBar3D>(true).buttons[kind].onClick.Invoke();
                     else if(kind==3)ui.GetComponentInChildren<FloodUndoButton3D>(true).GetComponent<Button>().onClick.Invoke();
-                    else ui.ExecuteAuthoredAction(FloodFillUIAction.PromptAutoSolver,0);
+                    else Check(view.OpenPurchase(4),"Internal solver placeholder opens only through the test harness");
                     Check(view.replenishment.activeSelf,"Zero-stock button opens popup without optional label: "+kind);
+                    var panelState=view.replenishmentCard.GetComponent<FloodReplenishmentPanel3D>();var panelImage=view.replenishmentCard.GetComponent<Image>();
+                    Check(panelState!=null&&panelState.IsMirrored==(kind==2),"Only Color Blast mirrors its panel artwork: "+kind);
+                    Check(panelImage.sprite==(kind==3?panelState.undoSprite:kind==1?panelState.centerSprite:panelState.leftSprite),"Power-up uses its assigned pointer sprite: "+kind);
+                    if(kind==2)
+                    {
+                        var uv=panelImage.sprite.uv[0];var vertex=UIVertex.simpleVert;vertex.position=new Vector3(7,9,0);vertex.uv0=uv;
+                        using(var mesh=new VertexHelper())
+                        {
+                            mesh.AddVert(vertex);panelState.ModifyMesh(mesh);var flipped=new UIVertex();mesh.PopulateUIVertex(ref flipped,0);
+                            float expected=panelImage.sprite.uv.Min(v=>v.x)+panelImage.sprite.uv.Max(v=>v.x)-uv.x;
+                            Check(Mathf.Approximately(flipped.uv0.x,expected)&&flipped.position==vertex.position,"Panel mirroring flips UVs without changing layout geometry");
+                        }
+                    }
+                    Check(view.coinPrice.transform.localScale.x>0&&view.adLabel.transform.localScale.x>0,"Panel mirroring keeps child text upright: "+kind);
                     Check(Vector3.Distance(view.replenishmentCard.TransformPoint(view.replenishmentCard.rect.center),originCenter)<.05f,"Popup starts within the tapped button: "+kind);
                     Check(view.replenishmentCard.localScale.magnitude<restingScale.magnitude*.5f,"Popup starts small: "+kind);
                     var purchaseButtons=new[]{view.buyCoins,view.buyDiamonds,view.watchAd};var expectedIcons=new[]{view.visuals.coin,view.visuals.diamond,view.visuals.rewardedAd};
                     for(int i=0;i<3;i++)
                     {
                         var icon=purchaseButtons[i].transform.Find("ButtonContent/Icon").GetComponent<Image>();
-                        Check(icon.sprite!=null&&icon.sprite==expectedIcons[i]&&icon.preserveAspect&&!icon.raycastTarget,"Authored price icon remains connected: "+kind+"/"+i);
+                        Check(icon.sprite!=null&&icon.sprite.name=="currency_panel_sprite_sheet_"+(i==0?11:i==1?12:10)&&icon.preserveAspect&&!icon.raycastTarget,"Authored price icon remains connected: "+kind+"/"+i);
                     }
                     var config=FloodEconomyService3D.Config;
-                    if(kind<3)Check(view.coinPrice.text==config.coinPrices[kind].ToString("N0")+" - ×1","Compact coin label: "+kind);
-                    if(kind<4)Check(view.diamondPrice.text==config.diamondPrices[kind].ToString("N0")+" - ×1","Compact diamond label: "+kind);
-                    Check(view.adLabel.text==(kind==4?config.futureAds.adsPerAutoSolver:1)+" - ×"+(kind==3?config.futureAds.undoFirst:kind==4?1:kind==0?config.futureAds.swapReward:kind==1?config.futureAds.hintReward:config.futureAds.blastReward),"Compact ad label: "+kind);
+                    if(kind<3)Check(view.coinPrice.text==config.coinPrices[kind].ToString("N0"),"Compact coin label: "+kind);
+                    if(kind<4)Check(view.diamondPrice.text==config.diamondPrices[kind].ToString("N0"),"Compact diamond label: "+kind);
+                    Check(view.adLabel.text=="WATCH AD","Reference ad button label: "+kind);
+                    if(kind==3)
+                    {
+                        (typeof(FloodEconomyUI3D).GetField("purchaseAnimation",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(view) as Sequence)?.Complete();var panelCorners=new Vector3[4];var buttonCorners=new Vector3[4];view.replenishmentCard.GetWorldCorners(panelCorners);origin.GetWorldCorners(buttonCorners);
+                        Check(Mathf.Abs(panelCorners[2].x-buttonCorners[2].x)<.05f&&panelCorners[0].y>buttonCorners[1].y,"Undo popup is right-aligned above the Undo button");
+                        Check(Vector3.Distance(view.replenishmentCard.localScale,restingScale)<.001f,"Undo popup keeps the same authored scale as other power-ups");
+                        Check(view.replenishmentCard.GetComponent<Image>().sprite==panelState.undoSprite&&panelState.undoSprite!=null,"Undo uses its dedicated right-pointer sprite");
+                    }
                     Check(game.IsGamePaused&&!game.CanInteract,"Popup pauses gameplay: "+kind);Check(!view.watchAd.interactable,"Ads remain disabled: "+kind);
                     if(kind<4)
                     {

@@ -1,1 +1,1 @@
-PASS: 20 checks; no startup/screen-change/event/claim-chain modal; persistent pending rewards; selected card sprite, reward-first sorting, configurable size and pooled reset; explicit list/detail claim; highlight clears only after claim.
+PASS: 23 checks; no startup/screen-change/event/claim-chain modal; persistent pending rewards; selected card sprite, reward-first sorting, configurable size and pooled reset; direct claim popup, tier selection, currency flight targets and collection animation; highlight clears only after claim.

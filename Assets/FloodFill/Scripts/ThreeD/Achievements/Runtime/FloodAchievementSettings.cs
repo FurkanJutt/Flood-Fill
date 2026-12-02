@@ -9,7 +9,7 @@ namespace FloodFill.ThreeD.Achievements
         public FloodAchievementDatabase database;
         public bool enableRetroactiveInitialization=true,enableNotifications=true,enableHiddenAchievements=true,enableRewardUI=true,debugLogging;
         [Header("Achievement screen")]
-        public GameObject screenPrefab,cardPrefab,detailPrefab,notificationPrefab;
+        public GameObject screenPrefab,cardPrefab,notificationPrefab;
         public Sprite filledStar,emptyStar,defaultIcon,hiddenIcon,completedIndicator;
         [Header("Notifications")]
         [Min(.5f)]public float notificationDuration=3;

@@ -8,6 +8,11 @@ namespace FloodFill.ThreeD
         public FloodFillGameManager3D EconomyGame=>manager;
         public bool EconomySafeForRewards=>manager!=null&&!manager.IsLoading&&
             achievementScreen!=null&&achievementScreen.gameObject.activeInHierarchy;
+        public UnityEngine.RectTransform EconomyCurrencyTarget(int kind)
+        {
+            var display=menu!=null?menu.GetComponentInChildren<FloodCurrencyDisplay3D>(true):null;
+            return display==null?null:kind==0?display.coins.rectTransform:kind==1?display.diamonds.rectTransform:null;
+        }
         private void InitializeEconomyUI()
         {
             FloodEconomyService3D.Ensure();

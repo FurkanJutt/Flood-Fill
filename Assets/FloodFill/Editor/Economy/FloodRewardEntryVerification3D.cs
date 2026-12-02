@@ -26,6 +26,25 @@ namespace FloodFill.EditorTools
             EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
             EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");timeout=EditorApplication.timeSinceStartup+80;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
         }
+        private static void Capture(FloodFillMobileUI3D ui,FloodEconomyUI3D view)
+        {
+            DG.Tweening.DOTween.CompleteAll();view.rewardPanel.localScale=Vector3.one;
+            var canvas=ui.GetComponent<Canvas>();var mode=canvas.renderMode;var oldCamera=canvas.worldCamera;
+            var go=new GameObject("Reward preview camera");var camera=go.AddComponent<Camera>();camera.orthographic=true;camera.orthographicSize=10;camera.cullingMask=1<<5;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.01f,.02f,.04f);
+            var target=new RenderTexture(540,960,24);camera.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
+            Canvas.ForceUpdateCanvases();foreach(var fit in ui.GetComponentsInChildren<FloodFillUIFit3D>())fit.SendMessage("LateUpdate");Canvas.ForceUpdateCanvases();camera.Render();
+            var active=RenderTexture.active;RenderTexture.active=target;var texture=new Texture2D(540,960,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,540,960),0,0);texture.Apply();File.WriteAllBytes("/tmp/FloodRewardPopup.png",texture.EncodeToPNG());
+            RenderTexture.active=active;canvas.renderMode=mode;canvas.worldCamera=oldCamera;camera.targetTexture=null;UnityEngine.Object.DestroyImmediate(go);target.Release();UnityEngine.Object.DestroyImmediate(target);UnityEngine.Object.DestroyImmediate(texture);
+        }
+        private static bool ownerTargets(FloodFillMobileUI3D ui)=>ui.EconomyCurrencyTarget(0)!=null&&ui.EconomyCurrencyTarget(1)!=null;
+        private static double flightDeadline;
+        private static void FinishFlights()
+        {
+            if(EditorApplication.timeSinceStartup<flightDeadline)return;
+            EditorApplication.update-=FinishFlights;
+            if(GameObject.Find("ClaimedRewardFlight")!=null){File.WriteAllText(cold?"/tmp/FloodRewardEntryColdVerification.txt":"/tmp/FloodRewardEntryVerification.txt","FAIL: reward animation did not clean up");EditorApplication.Exit(1);return;}
+            EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+        }
         private static void Tick()
         {
             try
@@ -47,26 +66,45 @@ namespace FloodFill.EditorTools
                 ui.OpenLevelSelection();Check(!view.rewardPopup.activeSelf,"Levels do not auto-open pending reward");ui.LevelSelectionHome();Check(!view.rewardPopup.activeSelf,"Returning home does not auto-open pending reward");
                 ui.OpenAchievements();Check(!view.rewardPopup.activeSelf,"Opening achievements shows list without modal");
                 Check(screen.GetComponentsInChildren<FloodAchievementCard>(true).Any(c=>c.gameObject.activeSelf&&c.Definition!=null&&!c.Definition.enabled&&c.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==c.rewardState.selectedSprite),"Retired achievement remains visible and highlighted while its saved reward is pending");
-                var definition=cold?second:first;var card=screen.GetComponentsInChildren<FloodAchievementCard>(true).First();card.Bind(definition,service,screen.OpenDetail);
+                var definition=cold?second:first;var card=screen.GetComponentsInChildren<FloodAchievementCard>(true).First();card.Bind(definition,service,screen.OpenReward);
                 Check(card.rewardState!=null&&card.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==card.rewardState.selectedSprite,"Pending card uses authored selected sprite");
                 Check(card.rewardText.text=="","No reward status labels");
                 var top=screen.GetComponentsInChildren<FloodAchievementCard>(true).Where(c=>c.gameObject.activeSelf).OrderByDescending(c=>((RectTransform)c.transform).anchoredPosition.y).First();Check(top.Definition==definition,"Unclaimed achievement sorts before catalog entries");
                 var state=card.rewardState;state.selectedOverrideSize=true;state.selectedSize=new Vector2(900,205);state.Apply(true);Check(((RectTransform)card.transform).rect.size==state.selectedSize,"Selected sprite size is independently configurable");state.selectedOverrideSize=false;state.Apply(true);
                 var normal=service.Engine.Catalog.achievements.First(d=>d.id!=first.id&&d.id!=second.id&&!d.hidden);
-                card.Bind(normal,service,screen.OpenDetail);Check(card.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==card.rewardState.normalSprite,"Pooled card clears old reward highlight");card.Bind(definition,service,screen.OpenDetail);Check(card.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==card.rewardState.selectedSprite,"Rebinding pending card restores highlight");
-                card.button.onClick.Invoke();Check(screen.detailPanel.activeSelf&&!view.rewardPopup.activeSelf,"Card opens achievement details without auto reward modal");
-                Check(screen.claimButtons[0].gameObject.activeSelf,"Completed tier exposes explicit claim button");screen.claimButtons[0].onClick.Invoke();Check(view.rewardPopup.activeSelf,"Explicit tier claim opens reward popup");
-                view.closeReward.onClick.Invoke();Check(!view.rewardPopup.activeSelf&&!FloodEconomyService3D.Reward(definition.tiers[0].id).claimed,"Dismiss leaves pending reward without opening another");
-                screen.OpenDetail(definition);screen.claimButtons[0].onClick.Invoke();view.claim.onClick.Invoke();Check(FloodEconomyService3D.Reward(definition.tiers[0].id).claimed&&!view.rewardPopup.activeSelf,"Explicit claim grants once and does not chain another popup");
-                var claimedCard=screen.GetComponentsInChildren<FloodAchievementCard>(true).First();claimedCard.Bind(definition,service,screen.OpenDetail);Check(claimedCard.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==claimedCard.rewardState.normalSprite&&claimedCard.rewardText.text=="","Claiming clears list highlight immediately");
+                card.Bind(normal,service,screen.OpenReward);Check(card.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==card.rewardState.normalSprite,"Pooled card clears old reward highlight");card.Bind(definition,service,screen.OpenReward);Check(card.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==card.rewardState.selectedSprite,"Rebinding pending card restores highlight");
+                view.rewardCards=new FloodEconomyRewardCard3D[]{null};
+                card.button.onClick.Invoke();Check(view.rewardPopup.activeSelf,"Card opens reward popup directly");
+                Check(screen.GetComponentsInChildren<Transform>(true).All(t=>t.name!="AchievementDetail"),"Separate detail popup removed");
+                var popup=view.rewardPopup.GetComponent<FloodAchievementRewardPopup3D>();Check(popup!=null&&popup.tiers.Length==3,"Reference popup has authored tier selector");
+                Check(view.rewardCards.All(c=>c!=null),"Stale outer-prefab reward card references are rebuilt from live slots");
+                Check(view.BindRewardCards(new long[]{0,0,0,0,0,2,0}),"Power-up-only reward binds to available live slot");
+                Check(view.rewardCards[0].Kind==5&&view.rewardCards[0].quantity.text=="+2"&&view.rewardCards[0].RewardLabel.text=="UNDO","Reward type, count and label follow the displayed reward instead of slot index");
+                Check(FloodRewardFlight3D.Capture(view.rewardCards).Single().kind==5,"Power-up-only reward flies toward inventory instead of coin balance");
+                Check(view.BindRewardCards(new long[]{1,1,1,1,1,1,1})&&view.rewardCards.Count(c=>c.gameObject.activeSelf)==7,"Edited slot count can expand to show every awarded item");
+                view.closeReward.onClick.Invoke();Check(!view.rewardPopup.activeSelf&&!FloodEconomyService3D.Reward(definition.tiers[0].id).claimed,"Dismiss preserves reward without chaining another popup");
+                screen.OpenReward(definition);view.claim.onClick.Invoke();Check(GameObject.Find("ClaimedRewardFlight")!=null,"Successful popup claim creates collection animation");Check(ownerTargets(ui),"Currency flight targets use main menu balances");Check(FloodEconomyService3D.Reward(definition.tiers[0].id).claimed&&!view.rewardPopup.activeSelf,"Explicit claim grants once without auto chaining");
+                var claimedCard=screen.GetComponentsInChildren<FloodAchievementCard>(true).First();claimedCard.Bind(definition,service,screen.OpenReward);Check(claimedCard.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==claimedCard.rewardState.normalSprite&&claimedCard.rewardText.text=="","Claiming clears list highlight immediately");
                 if(!cold)
                 {
-                    var other=claimedCard;other.Bind(second,service,screen.OpenDetail);Check(other.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==other.rewardState.selectedSprite,"Other pending tiers remain highlighted");
+                    var other=claimedCard;other.Bind(second,service,screen.OpenReward);Check(other.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==other.rewardState.selectedSprite,"Other pending tiers remain highlighted");
                     Check(!FloodEconomyService3D.Reward(second.tiers[0].id).claimed,"Other pending reward not silently claimed");
                 }
+                if(!cold)
+                {
+                    var multi=service.Engine.Catalog.achievements.Single(d=>d.id=="ff3d.075");
+                    service.Engine.Progress(multi,multi.tiers[0]).completed=true;service.Engine.Progress(multi,multi.tiers[1]).completed=true;service.EconomyRewardsChanged();FloodEconomyService3D.ReconcileAchievements(service);
+                    screen.OpenReward(multi);Check(view.rewardPopup.activeSelf&&popup.tiers[1].interactable&&!popup.tiers[2].interactable,"Only pending completed tiers are selectable");
+                    popup.tiers[1].onClick.Invoke();Check(view.completedTier.text=="TIER 2 COMPLETED"&&view.rewardCards.Count(c=>c.gameObject.activeSelf)==2,"Selecting a tier updates its frozen reward contents");
+                    Check(popup.tierStates[1].GetComponent<UnityEngine.UI.Image>().sprite==popup.tierStates[1].selectedSprite,"Selected tier uses highlighted tile");
+                    if(Environment.GetCommandLineArgs().Contains("-floodScreenshots"))Capture(ui,view);
+                    view.closeReward.onClick.Invoke();
+                }
+                var hidden=service.Engine.Catalog.achievements.FirstOrDefault(d=>FloodAchievementCard.IsHidden(d,service.Engine,service.settings));
+                if(hidden!=null){screen.OpenReward(hidden);Check(!view.rewardPopup.activeSelf,"Hidden achievements do not expose rewards");}
                 ui.CloseAchievements();Check(!view.rewardPopup.activeSelf,"Home stays clear after closing achievements");
-                File.WriteAllText(cold?"/tmp/FloodRewardEntryColdVerification.txt":"/tmp/FloodRewardEntryVerification.txt","PASS: "+checks+" checks; no startup/screen-change/event/claim-chain modal; persistent pending rewards; selected card sprite, reward-first sorting, configurable size and pooled reset; explicit list/detail claim; highlight clears only after claim.\n");
-                EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+                File.WriteAllText(cold?"/tmp/FloodRewardEntryColdVerification.txt":"/tmp/FloodRewardEntryVerification.txt","PASS: "+checks+" checks; no startup/screen-change/event/claim-chain modal; persistent pending rewards; selected card sprite, reward-first sorting, configurable size and pooled reset; direct claim popup, tier selection, currency flight targets and collection animation; highlight clears only after claim.\n");
+                EditorApplication.update-=Tick;flightDeadline=EditorApplication.timeSinceStartup+2;EditorApplication.update+=FinishFlights;
             }
             catch(Exception e){Debug.LogException(e);File.WriteAllText(cold?"/tmp/FloodRewardEntryColdVerification.txt":"/tmp/FloodRewardEntryVerification.txt","FAIL: "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
         }

@@ -19,6 +19,6 @@ namespace FloodFill.ThreeD
             if(achievementScreen==null)return;
             started=false;Show(achievementScreen.gameObject);
         }
-        public void CloseAchievements(){if(achievementScreen!=null)achievementScreen.detailPanel.SetActive(false);Show(menu);}
+        public void CloseAchievements(){Show(menu);}
     }
 }

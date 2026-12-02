@@ -43,6 +43,7 @@ namespace FloodFill.ThreeD.Economy
             if(initialized)return;initialized=true;owner=ui;game=ui.EconomyGame;
             buyCoins.onClick.AddListener(()=>Buy(FloodCurrency3D.Coins));buyDiamonds.onClick.AddListener(()=>Buy(FloodCurrency3D.Diamonds));
             closePurchase.onClick.AddListener(DismissPurchase);closeReward.onClick.AddListener(DismissReward);claim.onClick.AddListener(Claim);
+            rewardPopup.GetComponent<FloodAchievementRewardPopup3D>()?.Initialize(this);
             watchAd.interactable=false;replenishment.SetActive(false);rewardPopup.SetActive(false);
             FloodEconomyService3D.Changed+=Changed;
             foreach(var button in replenishment.GetComponentsInChildren<Button>(true).Concat(rewardPopup.GetComponentsInChildren<Button>(true)))FloodAudioManager.Instance?.BindControl(button,button.name,false);
@@ -70,16 +71,19 @@ namespace FloodFill.ThreeD.Economy
         {
             StopPurchaseAnimation();Canvas.ForceUpdateCanvases();
             var card=replenishmentCard;purchasePosition=card.localPosition;purchaseScale=card.localScale;purchaseTransformCaptured=true;
+            var targetPosition=purchasePosition;var targetScale=purchaseScale;
+            var panel=card.GetComponent<FloodReplenishmentPanel3D>();
+            if(selectedKind==3&&panel!=null)panel.UndoPose(origin,purchasePosition,purchaseScale,out targetPosition,out targetScale);
             PurchaseOriginPose(origin,out var startPosition,out var startScale);
             card.localScale=startScale;card.localPosition=startPosition;
             purchaseFade=card.GetComponent<CanvasGroup>();if(purchaseFade==null)purchaseFade=card.gameObject.AddComponent<CanvasGroup>();
             purchaseFade.DOKill();purchaseFade.alpha=.15f;
             float duration=Mathf.Max(.05f,replenishmentOpenDuration);
             purchaseAnimation=DOTween.Sequence().SetUpdate(true).SetLink(replenishment,LinkBehaviour.KillOnDisable)
-                .Join(card.DOLocalMove(purchasePosition,duration).SetEase(Ease.OutCubic))
-                .Join(card.DOScale(purchaseScale,duration).SetEase(Ease.OutCubic))
+                .Join(card.DOLocalMove(targetPosition,duration).SetEase(Ease.OutCubic))
+                .Join(card.DOScale(targetScale,duration).SetEase(Ease.OutCubic))
                 .Join(purchaseFade.DOFade(1,duration*.7f))
-                .OnComplete(()=>{purchaseAnimation=null;purchaseTransformCaptured=false;});
+                .OnComplete(()=>{purchaseAnimation=null;purchaseTransformCaptured=selectedKind==3;});
         }
         private void PurchaseOriginPose(RectTransform origin,out Vector3 position,out Vector3 scale)
         {
@@ -124,6 +128,7 @@ namespace FloodFill.ThreeD.Economy
             if(!initialized||IsOpen||kind<0||kind>4||owner==null||!owner.PowerUpGameplayVisible||!game.CanChooseColor||!FloodEconomyService3D.Ensure())return false;
             if(!FloodEconomyService3D.CreatePurchaseOffer(game,kind,out offerToken,out offerRevision,out var error)){owner.SetPowerUpInstruction(error);return false;}
             selectedKind=kind;submitting=purchaseClosing=false;purchaseFeedback.text="";
+            replenishmentCard.GetComponent<FloodReplenishmentPanel3D>()?.Select(kind);
             powerName.text=Names[kind];description.text=Descriptions[kind];powerIcon.sprite=visuals.powerUps[kind];
             RefreshPurchase();Present(replenishment,replenishmentCard,false);AnimatePurchase(PurchaseOrigin(kind));return true;
         }
@@ -134,13 +139,12 @@ namespace FloodFill.ThreeD.Economy
             stock.text="AVAILABLE: "+(k==4?FloodAutoSolverInventory3D.Count:FloodPowerUpInventory3D.Quantity((FloodPowerUpKind)k));
             int coins=config.coinPrices[k],diamonds=config.diamondPrices[k];
             buyCoins.gameObject.SetActive(k<3&&coins>0);buyDiamonds.gameObject.SetActive(k<4&&diamonds>0);
-            coinPrice.text=coins.ToString("N0")+" - ×1";diamondPrice.text=diamonds.ToString("N0")+" - ×1";
+            coinPrice.text=coins.ToString("N0");diamondPrice.text=diamonds.ToString("N0");
             int count=k==4?FloodAutoSolverInventory3D.Count:FloodPowerUpInventory3D.Quantity((FloodPowerUpKind)k);
             bool capacity=count<config.maximumStock[k];
             buyCoins.interactable=!submitting&&!purchaseClosing&&capacity&&coins>0&&FloodEconomyService3D.Coins>=coins;
             buyDiamonds.interactable=!submitting&&!purchaseClosing&&capacity&&diamonds>0&&FloodEconomyService3D.Diamonds>=diamonds;
-            int adQuantity=k==4?1:k==3?config.futureAds.undoFirst:k==0?config.futureAds.swapReward:k==1?config.futureAds.hintReward:config.futureAds.blastReward;
-            adLabel.text=(k==4?config.futureAds.adsPerAutoSolver:1)+" - ×"+adQuantity;
+            adLabel.text="WATCH AD";
             // This optional placeholder may be removed from a customized popup.
             if(adProgress!=null)adProgress.text=k==4?"0/"+config.futureAds.adsPerAutoSolver+" advertisements · Hidden achievement rewards also available":"Advertisements coming later";
             watchAd.interactable=false;
@@ -172,29 +176,45 @@ namespace FloodFill.ThreeD.Economy
             if(!initialized||stopping||!Application.isPlaying)return;
             if(replenishment.activeSelf)RefreshPurchase();
         }
+        public bool BindRewardCards(long[] quantities)
+        {
+            // Layout edits can delete or duplicate slots without updating the outer prefab's references.
+            var cards=rewardPopup.GetComponentsInChildren<FloodEconomyRewardCard3D>(true).ToList();
+            int needed=quantities.Count(q=>q>0);
+            if(cards.Count==0){Debug.LogError("Achievement reward popup needs a reward card slot.",rewardPopup);return false;}
+            while(cards.Count<needed)
+            {
+                var copy=Instantiate(cards[0],cards[0].transform.parent);copy.name="RewardSlot"+cards.Count;cards.Add(copy);
+            }
+            rewardCards=cards.ToArray();int slot=0;
+            for(int kind=0;kind<quantities.Length;kind++)if(quantities[kind]>0)rewardCards[slot++].Bind(visuals.Icon(kind),quantities[kind],kind);
+            while(slot<rewardCards.Length)rewardCards[slot++].gameObject.SetActive(false);
+            return true;
+        }
         public void OpenPendingReward(){var next=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous);if(next!=null)OpenReward(next.id);}
         public void OpenRewardForTier(string tier)
         {var reward=FloodEconomyService3D.Reward(tier);if(reward!=null)OpenReward(reward.id);}
         private void OpenReward(string id)
         {
-            if(stopping||IsOpen||owner==null||!owner.EconomySafeForRewards)return;var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;var reward=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.id==id);
+            if(stopping||replenishment.activeSelf||submitting||owner==null||!owner.EconomySafeForRewards)return;var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;var reward=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.id==id);
             if(reward==null||reward.claimed||!reward.eligible||reward.legacyClaimAmbiguous)return;
-            rewardId=id;submitting=false;claimFeedback.text="";achievementName.text=reward.name;achievementDescription.text=reward.description;completedTier.text="Tier "+reward.tierNumber+" of "+reward.tierCount+" Completed";
+            rewardId=id;submitting=false;claimFeedback.text="";achievementName.text=reward.name;achievementDescription.text=reward.description;completedTier.text="TIER "+reward.tierNumber+" COMPLETED";
             var d=service.Engine.Catalog.achievements.Find(a=>a.id==reward.achievementId);
             achievementIcon.sprite=d!=null?service.Icon(d):visuals.powerUps[0];
             int filled=AchievementValidation.FilledStars(reward.tierCount,reward.tierNumber);
             for(int i=0;i<achievementStars.Length;i++){achievementStars[i].sprite=i<filled?service.settings.filledStar:service.settings.emptyStar;achievementStars[i].color=Color.white;}
             var quantities=new long[]{reward.contents.coins,reward.contents.diamonds,reward.contents.powerUps[0],reward.contents.powerUps[1],reward.contents.powerUps[2],reward.contents.powerUps[3],reward.contents.powerUps[4]};
-            for(int i=0;i<rewardCards.Length;i++)rewardCards[i].Bind(visuals.Icon(i),quantities[i]);
-            var grid=rewardCards[0].transform.parent.GetComponent<GridLayoutGroup>();if(grid!=null)grid.constraintCount=Mathf.Clamp(quantities.Count(q=>q>0),1,3);
+            if(!BindRewardCards(quantities))return;
+            rewardPopup.GetComponent<FloodAchievementRewardPopup3D>()?.Bind(d,reward);
             claim.interactable=true;Present(rewardPopup,rewardPanel);
         }
         private void Claim()
         {
             if(submitting||!rewardPopup.activeSelf||string.IsNullOrEmpty(rewardId))return;
+            var flight=FloodRewardFlight3D.Capture(rewardCards);
             submitting=true;claim.interactable=false;
             if(FloodEconomyService3D.Claim(rewardId,out var error))
-            {rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);submitting=false;FloodAudioSignals.Popup(false);}
+            {rewardPopup.SetActive(false);rewardId=null;ReleasePause(true);submitting=false;FloodAudioSignals.Popup(false);FloodRewardFlight3D.Play(owner,flight);}
             else {claimFeedback.text=error??"Reward could not be saved.";submitting=false;claim.interactable=true;}
         }
         private void DismissReward()

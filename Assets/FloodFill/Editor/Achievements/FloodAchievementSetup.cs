@@ -43,8 +43,8 @@ namespace FloodFill.EditorTools
                 if(changed)PrefabUtility.SaveAsPrefabAsset(cardContents,UIFolder+"/AchievementCard.prefab");
             }
             finally {PrefabUtility.UnloadPrefabContents(cardContents);}
-            var detail=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementDetail.prefab")??CreateDetail(settings);settings.detailPrefab=detail;
-            var screen=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementScreen.prefab")??CreateScreen(card,detail);settings.screenPrefab=screen;
+
+            var screen=AssetDatabase.LoadAssetAtPath<GameObject>(UIFolder+"/AchievementScreen.prefab")??CreateScreen(card);settings.screenPrefab=screen;
             var screenContents=PrefabUtility.LoadPrefabContents(UIFolder+"/AchievementScreen.prefab");
             try
             {
@@ -145,21 +145,6 @@ namespace FloodFill.EditorTools
             for(int i=0;i<3;i++){card.stars[i]=Img("Star"+(i+1),root,null,286+i*53,5,47,47);card.stars[i].preserveAspect=true;card.stars[i].type=Image.Type.Simple;}
             return Save(root,"AchievementCard");
         }
-        private static GameObject CreateDetail(FloodAchievementSettings settings)
-        {
-            var root=Rect("AchievementDetail",null,0,0,1080,1920);var background=root.gameObject.AddComponent<Image>();background.sprite=skin.Find("ResultPanel");background.color=new Color(.03f,.06f,.12f,.98f);Stretch(root);
-            var panel=Img("DetailCard",root,skin.Find("ResultPanel"),0,0,1000,1570);panel.raycastTarget=true;
-            var detail=root.gameObject.AddComponent<FloodAchievementDetailPanel>();
-            detail.icon=Img("Icon",panel.transform,settings.defaultIcon,0,620,150,150);detail.icon.preserveAspect=true;detail.icon.type=Image.Type.Simple;
-            detail.title=Text("Name",panel.transform,"Achievement",38,0,485,880,100);
-            var bodyViewport=Rect("BodyViewport",panel.transform,0,-40,880,900);bodyViewport.gameObject.AddComponent<RectMask2D>();var scroll=bodyViewport.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.viewport=bodyViewport;
-            detail.body=Text("Body",bodyViewport,"All tier requirements",26,0,0,860,900,TextAlignmentOptions.TopLeft);detail.body.fontStyle=FontStyles.Normal;detail.body.color=Muted;
-            var bodyRect=detail.body.rectTransform;bodyRect.anchorMin=bodyRect.anchorMax=new Vector2(.5f,1);bodyRect.pivot=new Vector2(.5f,1);bodyRect.anchoredPosition=Vector2.zero;
-            scroll.content=bodyRect;scroll.movementType=ScrollRect.MovementType.Clamped;
-            detail.close=Button("Close",panel.transform,"BACK",0,-665,820,82);
-            for(int i=0;i<3;i++){detail.claims[i]=Button("ClaimTier"+(i+1),panel.transform,"NO REWARD CONFIGURED",(i-1)*285,-550,270,72);detail.claimLabels[i]=detail.claims[i].GetComponentInChildren<TMP_Text>();detail.claims[i].gameObject.SetActive(false);}
-            root.gameObject.SetActive(false);return Save(root,"AchievementDetail");
-        }
         private static TMP_Dropdown Dropdown(string name,Transform parent,float x,float y,float w)
         {
             var go=TMP_DefaultControls.CreateDropdown(new TMP_DefaultControls.Resources());go.name=name;go.transform.SetParent(parent,false);
@@ -187,7 +172,7 @@ namespace FloodFill.EditorTools
             item.anchorMax=new Vector2(item.anchorMax.x,1f);
             item.anchoredPosition=new Vector2(item.anchoredPosition.x,-height*(1f-item.pivot.y));
         }
-        private static GameObject CreateScreen(GameObject card,GameObject detail)
+        private static GameObject CreateScreen(GameObject card)
         {
             var root=Rect("Achievements",null,0,0,1080,1920);Stretch(root);var background=root.gameObject.AddComponent<Image>();background.color=new Color(.01f,.025f,.055f,1);
             var frame=Rect("Content",root,0,0,1080,1920);frame.gameObject.AddComponent<FloodFillUIFit3D>();
@@ -199,7 +184,7 @@ namespace FloodFill.EditorTools
             var viewport=Rect("Viewport",frame,0,-140,1000,1330);viewport.gameObject.AddComponent<RectMask2D>();var hit=viewport.gameObject.AddComponent<Image>();hit.color=new Color(0,0,0,.001f);
             view.scroll=viewport.gameObject.AddComponent<ScrollRect>();view.scroll.horizontal=false;view.scroll.viewport=viewport;view.scroll.movementType=ScrollRect.MovementType.Clamped;view.scroll.scrollSensitivity=45;
             view.content=Rect("Cards",viewport,0,0,1000,0);view.content.anchorMin=new Vector2(0,1);view.content.anchorMax=new Vector2(1,1);view.content.pivot=new Vector2(.5f,1);view.content.sizeDelta=Vector2.zero;view.scroll.content=view.content;
-            var detailInstance=(GameObject)PrefabUtility.InstantiatePrefab(detail,frame);var bindings=detailInstance.GetComponent<FloodAchievementDetailPanel>();view.detailPanel=detailInstance;view.detailTitle=bindings.title;view.detailBody=bindings.body;view.detailIcon=bindings.icon;view.closeDetail=bindings.close;view.claimButtons=bindings.claims;view.claimLabels=bindings.claimLabels;
+
             root.gameObject.SetActive(false);return Save(root,"AchievementScreen");
         }
         private static GameObject CreateNotification(FloodAchievementSettings settings)

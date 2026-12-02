@@ -21,7 +21,6 @@ MonoBehaviour:
   debugLogging: 0
   screenPrefab: {fileID: 2355050571822302717, guid: e58e8a46e45504815a571f6d1b8a83c4, type: 3}
   cardPrefab: {fileID: 4016956259489860212, guid: 92f8586d2712a4f248517ee86f66d50d, type: 3}
-  detailPrefab: {fileID: 3771636127752833207, guid: 7ddabf094a9624f17992176d89c2ca97, type: 3}
   notificationPrefab: {fileID: 3759299129972120568, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
   filledStar: {fileID: 1953001332, guid: 730d678b2bb3146779443d4a64543752, type: 3}
   emptyStar: {fileID: -873492393, guid: 5e601dead09234b24b18763fb79695fa, type: 3}

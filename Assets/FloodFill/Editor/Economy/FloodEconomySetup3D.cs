@@ -64,6 +64,7 @@ namespace FloodFill.EditorTools
             if(!File.Exists(Folder+"/RewardItemCard.prefab"))CreateRewardCard();
             if(!File.Exists(Folder+"/PowerUpReplenishment.prefab"))CreatePurchase();
             UpgradeReplenishmentButtonIcons();
+            FloodReplenishmentPopupSetup3D.Apply();
             if(!File.Exists(Folder+"/AchievementRewardPopup.prefab"))CreateRewardPopup();
             if(!File.Exists(Folder+"/EconomyUI.prefab"))CreateController();
             foreach(string path in new[]{Folder+"/PowerUpReplenishment.prefab",Folder+"/AchievementRewardPopup.prefab"})
@@ -96,6 +97,7 @@ namespace FloodFill.EditorTools
                 }
             }
             finally{PrefabUtility.UnloadPrefabContents(achievementRoot);}
+            FloodAchievementRewardPopupSetup3D.Apply();
             var root=PrefabUtility.LoadPrefabContents(CanvasPath);
             try
             {

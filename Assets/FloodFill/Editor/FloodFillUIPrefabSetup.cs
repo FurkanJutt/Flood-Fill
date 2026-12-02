@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using FloodFill.ThreeD;
 using FloodFill.ThreeD.Achievements;
+using FloodFill.ThreeD.Economy;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -119,8 +120,32 @@ namespace FloodFill.EditorTools
                             item.SetActive(item == screen);
                             EditorUtility.SetDirty(item);
                         }
+                        var overlay=ui.GetComponentInChildren<FloodEconomyUI3D>(true);
+                        if(overlay!=null&&overlay.rewardPopup!=null)
+                        {
+                            Undo.RecordObject(overlay.rewardPopup,"Preview UI Screen");overlay.rewardPopup.SetActive(false);
+                        }
                         SceneView.RepaintAll();
                     }
+                var economy=ui.GetComponentInChildren<FloodEconomyUI3D>(true);
+                var rewardPreview=economy!=null&&economy.rewardPopup!=null?economy.rewardPopup.GetComponent<FloodAchievementRewardPopup3D>():null;
+                using(new EditorGUI.DisabledScope(rewardPreview==null))
+                {
+                    if(GUILayout.Button("Preview Achievement Reward Popup"))
+                    {
+                        foreach(var screen in ui.EditorScreens)
+                        {
+                            Undo.RecordObject(screen,"Preview Achievement Reward Popup");
+                            screen.SetActive(screen.GetComponent<FloodAchievementScreen>()!=null);
+                        }
+                        Undo.RegisterFullObjectHierarchyUndo(economy.gameObject,"Preview Achievement Reward Popup");
+                        economy.gameObject.SetActive(true);economy.transform.SetAsLastSibling();
+                        economy.replenishment.SetActive(false);economy.rewardPopup.SetActive(true);
+                        economy.rewardPanel.localScale=Vector3.one;
+                        rewardPreview.Preview(economy);
+                        EditorUtility.SetDirty(economy.rewardPopup);SceneView.RepaintAll();
+                    }
+                }
             }
             EditorGUILayout.Space(16);
             var notification = ui.GetComponentInChildren<FloodAchievementNotifications>(true);
