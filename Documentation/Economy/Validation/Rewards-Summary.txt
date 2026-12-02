@@ -1,0 +1,1 @@
+PASS: 33 checks; aggregate totals, separate summary entry, all seven icons, outside/inside taps, close, atomic capacity rollback, exact payout, duplicate protection, empty state, navigation, and persisted claims.

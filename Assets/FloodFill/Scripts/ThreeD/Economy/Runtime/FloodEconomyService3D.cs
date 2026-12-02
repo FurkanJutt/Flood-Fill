@@ -82,6 +82,32 @@ namespace FloodFill.ThreeD.Economy
             {var stock=Stock(s);if(!FloodEconomyRules3D.Claim(s.economy,stock,Config,id,out reason))return false;SetStock(s,stock);return true;},out var diskError);
             error=diskError??reason;LastError=error;if(ok)ReconcileAchievements(FloodAchievementService.Instance);return ok;
         }
+        public static FloodPendingReward3D[] ClaimableRewards()=>Rewards.Where(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous).ToArray();
+        public static long[] PendingRewardTotals(out string[] ids)
+        {
+            var pending=ClaimableRewards();ids=pending.Select(r=>r.id).ToArray();var totals=new long[7];
+            foreach(var reward in pending)
+            {
+                var r=reward.contents;
+                if(r==null||!r.Valid||r.randomRegular!=0)throw new InvalidOperationException("Invalid saved reward; it has been preserved.");
+                checked{totals[0]+=r.coins;totals[1]+=r.diamonds;for(int i=0;i<5;i++)totals[i+2]+=r.powerUps[i];}
+            }
+            return totals;
+        }
+        public static bool ClaimAll(string[] ids,out string error)
+        {
+            error=null;if(!Ensure()){error=LastError;return false;}
+            if(ids==null||ids.Length==0||ids.Any(string.IsNullOrEmpty)||ids.Distinct().Count()!=ids.Length){error="No claimable rewards selected.";return false;}
+            string reason=null;
+            // The store clones before mutation: a capacity or save failure rolls back the entire batch.
+            bool ok=FloodPowerUpInventory3D.TransactEconomy(s=>
+            {
+                var stock=Stock(s);
+                foreach(var id in ids)if(!FloodEconomyRules3D.Claim(s.economy,stock,Config,id,out reason))return false;
+                SetStock(s,stock);return true;
+            },out var diskError);
+            error=diskError??reason;LastError=error;if(ok)ReconcileAchievements(FloodAchievementService.Instance);return ok;
+        }
         public static FloodPendingReward3D Reward(string tierId)=>Rewards.FirstOrDefault(r=>r.tierId==tierId);
         public static FloodRewardContents3D AuthoredReward(AchievementDefinition d,AchievementTier t)
         {

@@ -659,7 +659,7 @@ namespace FloodFill.ThreeD
             float largestDimension = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
             float previewScale = largestDimension > 0f ? 1.65f / largestDimension : 0.1f;
             boardRoot.SetParent(menuCamera.transform, false);
-            boardRoot.localPosition = new Vector3(0f, 0.65f, 8f);
+            boardRoot.localPosition = new Vector3(0f, 1.15f, 8f);
             boardRoot.localRotation = Quaternion.Euler(-16f, 24f, 0f);
             boardRoot.localScale = Vector3.one * previewScale;
             boardRoot.gameObject.SetActive(true);

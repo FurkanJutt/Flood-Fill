@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace FloodFill.ThreeD.Economy
 {
     /// <summary>Controls authored reusable popup instances; never builds graphics at runtime.</summary>
-    public sealed class FloodEconomyUI3D:MonoBehaviour,IPointerClickHandler
+    public sealed partial class FloodEconomyUI3D:MonoBehaviour,IPointerClickHandler
     {
         public FloodEconomyVisuals3D visuals;
         public GameObject replenishment,rewardPopup;
@@ -37,13 +37,14 @@ namespace FloodFill.ThreeD.Economy
         private bool initialized,submitting,pauseHeld,stopping;
         private static readonly string[] Names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
         private static readonly string[] Descriptions={"Change one block's color.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve current level automatically."};
-        public bool IsOpen=>(replenishment!=null&&replenishment.activeSelf)||(rewardPopup!=null&&rewardPopup.activeSelf);
+        public bool IsOpen=>IsRewardsSummaryOpen||(replenishment!=null&&replenishment.activeSelf)||(rewardPopup!=null&&rewardPopup.activeSelf);
         public void Initialize(FloodFillMobileUI3D ui)
         {
             if(initialized)return;initialized=true;owner=ui;game=ui.EconomyGame;
             buyCoins.onClick.AddListener(()=>Buy(FloodCurrency3D.Coins));buyDiamonds.onClick.AddListener(()=>Buy(FloodCurrency3D.Diamonds));
             closePurchase.onClick.AddListener(DismissPurchase);closeReward.onClick.AddListener(DismissReward);claim.onClick.AddListener(Claim);
             rewardPopup.GetComponent<FloodAchievementRewardPopup3D>()?.Initialize(this);
+            InitializeRewardsSummary();
             watchAd.interactable=false;replenishment.SetActive(false);rewardPopup.SetActive(false);
             FloodEconomyService3D.Changed+=Changed;
             foreach(var button in replenishment.GetComponentsInChildren<Button>(true).Concat(rewardPopup.GetComponentsInChildren<Button>(true)))FloodAudioManager.Instance?.BindControl(button,button.name,false);
@@ -100,6 +101,11 @@ namespace FloodFill.ThreeD.Economy
         public void OnPointerClick(PointerEventData eventData)
         {
             if(eventData.button!=PointerEventData.InputButton.Left)return;
+            if(IsRewardsSummaryOpen)
+            {
+                if(!RectTransformUtility.RectangleContainsScreenPoint(rewardsSummary.panel,eventData.position,eventData.pressEventCamera))DismissRewardsSummary();
+                return;
+            }
             if(rewardPopup!=null&&rewardPopup.activeInHierarchy)
             {
                 if(rewardPanel!=null&&!RectTransformUtility.RectangleContainsScreenPoint(rewardPanel,eventData.position,eventData.pressEventCamera))DismissReward();
@@ -169,18 +175,21 @@ namespace FloodFill.ThreeD.Economy
         {
             if(!initialized)return;
             ClosePurchase(false);
+            CloseRewardsSummary(false);
             if(rewardPopup.activeSelf){rewardPopup.SetActive(false);rewardId=null;ReleasePause(false);}
         }
         public void ScreenChanged()
         {
             if(!initialized)return;
             if(replenishment.activeSelf)ClosePurchase(false);
+            if(!owner.EconomySafeForRewards)CloseRewardsSummary(false);
             if(!owner.EconomySafeForRewards&&rewardPopup.activeSelf){rewardPopup.SetActive(false);rewardId=null;ReleasePause(false);}
         }
         private void Changed()
         {
             if(!initialized||stopping||!Application.isPlaying)return;
             if(replenishment.activeSelf)RefreshPurchase();
+            if(IsRewardsSummaryOpen)RefreshRewardsSummary();
         }
         public bool BindRewardCards(long[] quantities)
         {
@@ -197,12 +206,7 @@ namespace FloodFill.ThreeD.Economy
             while(slot<rewardCards.Length)rewardCards[slot++].gameObject.SetActive(false);
             return true;
         }
-        public void OpenPendingReward()
-        {
-            var pending=FloodEconomyService3D.Rewards.Where(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous).ToArray();
-            var first=pending.FirstOrDefault();if(first==null)return;
-            OpenReward(pending.Where(r=>r.achievementId==first.achievementId).OrderByDescending(r=>r.tierNumber).First().id);
-        }
+        public void OpenPendingReward()=>OpenRewardsSummary();
         public void OpenRewardForTier(string tier)
         {
             var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;
@@ -226,6 +230,7 @@ namespace FloodFill.ThreeD.Economy
         {
             if(stopping||replenishment.activeSelf||submitting||owner==null||!owner.EconomySafeForRewards)return;
             var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;
+            if(IsRewardsSummaryOpen)rewardsSummary.gameObject.SetActive(false);
             bool completed=d!=null?d.tiers.Any(t=>t.id==reward.tierId&&service.Engine.Progress(d,t).completed):reward.eligible||reward.claimed;
             bool canClaim=completed&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;
             rewardId=canClaim?reward.id:null;submitting=false;claimFeedback.text="";achievementName.text=reward.name;achievementDescription.text=reward.description;completedTier.text="TIER "+reward.tierNumber+(completed?" COMPLETED":"");
