@@ -8,7 +8,7 @@ namespace FloodFill.ThreeD
         private FloodScoreAttempt3D scoreAttempt;
         public FloodScoreAttempt3D ScoringAttempt=>scoreAttempt;
         public int ScoreFormulaVersion=>scoreAttempt?.scoringVersion??1;
-        public int EarnedStars=>EconomyEligible?AttemptStars(State==GameState.Won):Mathf.Min(1,AttemptStars(State==GameState.Won));
+        public int EarnedStars=>NormalCompletionEligible?AttemptStars(State==GameState.Won):Mathf.Min(1,AttemptStars(State==GameState.Won));
         private void BeginScoreAttempt()
         {
             if(scoreAttempt!=null){EnsureEconomyAttempt();return;}

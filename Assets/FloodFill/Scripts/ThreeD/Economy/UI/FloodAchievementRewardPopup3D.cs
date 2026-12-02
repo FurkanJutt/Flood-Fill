@@ -34,6 +34,25 @@ namespace FloodFill.ThreeD.Economy
             Bind(null,reward);owner.claim.interactable=false;
         }
 #endif
+        public static float TierProgressFill(AchievementDefinition achievement,AchievementEngine engine)
+        {
+            if(achievement==null||engine==null||achievement.tiers.Count<2)return 0;
+            for(int i=0;i<achievement.tiers.Count;i++)
+            {
+                var progress=engine.Progress(achievement,achievement.tiers[i]);
+                if(progress.completed)continue;
+                if(i==0)return 0;
+                double previous=engine.Target(achievement,achievement.tiers[i-1]),target=engine.Target(achievement,achievement.tiers[i]);
+                double fraction=0;
+                if(progress.hasValue)
+                {
+                    if(System.Math.Abs(target-previous)>1e-8)fraction=(progress.value-previous)/(target-previous);
+                    else if(target>0)fraction=achievement.metric==AchievementMetric.FastestSeconds?target/System.Math.Max(.001,progress.value):progress.value/target;
+                }
+                return ((i-1)+Mathf.Clamp01((float)fraction))/(achievement.tiers.Count-1f);
+            }
+            return 1;
+        }
         public void Bind(AchievementDefinition d,FloodPendingReward3D reward)
         {
             definition=d;var service=d!=null?FloodAchievementService.Instance:null;
@@ -50,7 +69,7 @@ namespace FloodFill.ThreeD.Economy
             if(tierConnectorFill!=null)
             {
                 tierConnectorFill.gameObject.SetActive(reward.tierCount>1);
-                tierConnectorFill.fillAmount=reward.tierCount>1?Mathf.Clamp01((completedCount-1f)/(reward.tierCount-1f)):0;
+                tierConnectorFill.fillAmount=d!=null?TierProgressFill(d,service.Engine):reward.tierCount>1?Mathf.Clamp01((completedCount-1f)/(reward.tierCount-1f)):0;
             }
         }
     }

@@ -95,5 +95,7 @@ namespace FloodFill.ThreeD.Economy
         public string id,solverActivationId;
         public bool autoSolverUsed,development,achievementTesting;
         public bool Eligible=>!autoSolverUsed&&!development;
+        // The in-game solver restriction is sticky for the entire attempt, regardless of debug flags or stock source.
+        public bool NormalCompletionEligible=>!autoSolverUsed;
     }
 }

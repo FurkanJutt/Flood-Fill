@@ -38,7 +38,7 @@ namespace FloodFill.ThreeD.Economy
                 for(int m=0;m<3;m++)for(int d=0;d<4;d++)for(int l=1;l<=100;l++)
                 {
                     var p=FloodLevelProgression3D.Get(m,d,l);
-                    if(!p.autoSolverOnly&&!p.developmentOnly&&(p.completed||p.stars>0||p.earnedGoalIds?.Length>0))baseline.Add(new FloodLevelRewardRecord3D{id=FloodFillSessionPersistence3D.LevelId(m,d,l),first=p.completed,stars=Math.Max(0,Math.Min(3,p.stars)),goals=new List<string>(p.earnedGoalIds??Array.Empty<string>())});
+                    if((p.hasEconomyProgress||!p.autoSolverOnly&&!p.developmentOnly)&&(FloodLevelProgression3D.EconomyCompleted(p)||FloodLevelProgression3D.EconomyStars(p)>0||FloodLevelProgression3D.EconomyGoals(p).Length>0))baseline.Add(new FloodLevelRewardRecord3D{id=FloodFillSessionPersistence3D.LevelId(m,d,l),first=FloodLevelProgression3D.EconomyCompleted(p),stars=Math.Max(0,Math.Min(3,FloodLevelProgression3D.EconomyStars(p))),goals=new List<string>(FloodLevelProgression3D.EconomyGoals(p))});
                 }
                 bool ok=FloodPowerUpInventory3D.TransactEconomy(s=>
                 {
@@ -154,9 +154,9 @@ namespace FloodFill.ThreeD.Economy
             var outcomes=new List<(string id,int difficulty,int stars,string[] goals)>();
             for(int m=0;m<3;m++)for(int d=0;d<4;d++)for(int l=1;l<=100;l++)
             {
-                var progress=FloodLevelProgression3D.Get(m,d,l);if(!progress.completed||progress.autoSolverOnly||progress.developmentOnly)continue;
-                string id=FloodFillSessionPersistence3D.LevelId(m,d,l);var goals=progress.earnedGoalIds??Array.Empty<string>();
-                if(!existing.TryGetValue(id,out var paid)||!paid.first||progress.stars>paid.stars||goals.Any(g=>!paid.goals.Contains(g)))outcomes.Add((id,d,progress.stars,goals));
+                var progress=FloodLevelProgression3D.Get(m,d,l);if(!FloodLevelProgression3D.EconomyCompleted(progress))continue;
+                string id=FloodFillSessionPersistence3D.LevelId(m,d,l);var goals=FloodLevelProgression3D.EconomyGoals(progress);int stars=FloodLevelProgression3D.EconomyStars(progress);
+                if(!existing.TryGetValue(id,out var paid)||!paid.first||stars>paid.stars||goals.Any(g=>!paid.goals.Contains(g)))outcomes.Add((id,d,stars,goals));
             }
             if(outcomes.Count==0)return;
             FloodPowerUpInventory3D.TransactEconomy(s=>
@@ -190,9 +190,9 @@ namespace FloodFill.ThreeD.Economy
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Playing||saved.currentMoveBudget<=saved.moveCount||Data.solver?.active==true){error="Solver activation is not available.";return false;}
             string activation=Guid.NewGuid().ToString("N");
             if(saved.economyAttempt==null||string.IsNullOrEmpty(saved.economyAttempt.id))saved.economyAttempt=new FloodEconomyAttempt3D{id=saved.scoring?.id??saved.achievementAttempt?.id};
-            saved.economyAttempt.autoSolverUsed|=!development;saved.economyAttempt.development|=development;saved.economyAttempt.achievementTesting|=development;saved.economyAttempt.solverActivationId=activation;
-            if(saved.scoring!=null)saved.scoring.assisted=true;
-            if(saved.achievementAttempt!=null){saved.achievementAttempt.eligible=development;if(!development)saved.achievementAttempt.assisted=true;saved.achievementAttempt.ineligibleReason=development?null:"Player Auto Solver";}
+            saved.economyAttempt.autoSolverUsed|=!development;saved.economyAttempt.development|=development;saved.economyAttempt.achievementTesting=development&&!saved.economyAttempt.autoSolverUsed;saved.economyAttempt.solverActivationId=activation;
+            if(saved.scoring!=null&&!development)saved.scoring.assisted=true;
+            if(saved.achievementAttempt!=null){saved.achievementAttempt.eligible=development&&saved.economyAttempt.NormalCompletionEligible;if(!development)saved.achievementAttempt.assisted=true;saved.achievementAttempt.ineligibleReason=saved.achievementAttempt.eligible?null:"Player Auto Solver";}
             bool ok=FloodPowerUpInventory3D.TransactEconomy(s=>
             {
                 if(!development&&s.autoSolvers<=0)return false;

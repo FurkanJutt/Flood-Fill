@@ -11,7 +11,7 @@ namespace FloodFill.ThreeD
         public static int ConfiguredPageCount=>(LevelCount+PageSize-1)/PageSize;
         private static string Key => FloodProfilePaths3D.Key("FloodFill3D.LevelCatalog.v1");
         private static string loadedCatalogKey;
-        [Serializable] public sealed class Result { public bool completed,autoSolverOnly,developmentOnly; public int stars; public int bestMoves; public double bestCompletionSeconds; public bool hasCompletionTime; public string[] earnedGoalIds; }
+        [Serializable] public sealed class Result { public bool completed,autoSolverOnly,developmentOnly; public bool hasEconomyProgress,economyCompleted; public int economyStars; public string[] economyGoalIds; public int stars; public int bestMoves; public double bestCompletionSeconds; public bool hasCompletionTime; public string[] earnedGoalIds; }
         [Serializable] public sealed class Catalog { public System.Collections.Generic.List<ScoreRecord> scoreRecords=new System.Collections.Generic.List<ScoreRecord>(); public int version = 1; public Result[] levels = new Result[1200]; public int configurationVersion; public bool[] unlockedDifficulties=new bool[12]; public bool[] unlockedCustomModes=new bool[3]; public bool customAccess; public string[] shownNotices=Array.Empty<string>(); }
         private static Catalog data;
         private static int[] completedCounts,nextLevels;
@@ -126,9 +126,32 @@ namespace FloodFill.ThreeD
         private static void RefreshNext(int category)
         {int next=1;while(next<LevelCount&&data.levels[category*100+next-1]?.completed==true)next++;nextLevels[category]=next;}
         public static int Seed(int mode, int difficulty, int level) => unchecked(0x46463344 + Index(mode, difficulty, level) * 104729);
+        public static bool EconomyCompleted(Result r)=>r.hasEconomyProgress?r.economyCompleted:r.completed&&!r.autoSolverOnly&&!r.developmentOnly;
+        public static int EconomyStars(Result r)=>r.hasEconomyProgress?r.economyStars:r.stars;
+        public static string[] EconomyGoals(Result r)=>(r.hasEconomyProgress?r.economyGoalIds:r.earnedGoalIds)??Array.Empty<string>();
+        private static bool CaptureEconomyProgress(Result r)
+        {
+            if(r.hasEconomyProgress)return false;
+            r.economyCompleted=EconomyCompleted(r);r.economyStars=r.economyCompleted?r.stars:0;
+            r.economyGoalIds=r.economyCompleted?(string[])(r.earnedGoalIds??Array.Empty<string>()).Clone():Array.Empty<string>();r.hasEconomyProgress=true;return true;
+        }
+        public static void RecordTestingCompletion(int mode,int difficulty,int level,int moves,int stars,string[] goals=null,double seconds=-1)
+        {
+            int index=Index(mode,difficulty,level);var result=Get(mode,difficulty,level);bool changed=CaptureEconomyProgress(result);
+            if(!result.completed){if(level<=LevelCount)completedCounts[mode*4+difficulty]++;result.completed=true;changed=true;}
+            int best=result.bestMoves>0?Math.Min(result.bestMoves,moves):moves;
+            int rating=Math.Max(result.stars,Mathf.Clamp(stars,1,3));
+            bool developmentOnly=!result.economyCompleted;
+            changed|=result.bestMoves!=best||result.stars!=rating||result.developmentOnly!=developmentOnly||result.autoSolverOnly;
+            result.bestMoves=best;result.stars=rating;result.developmentOnly=developmentOnly;result.autoSolverOnly=false;
+            if(goals!=null){var ids=new System.Collections.Generic.List<string>(result.earnedGoalIds??Array.Empty<string>());foreach(var id in goals)if(!string.IsNullOrEmpty(id)&&!ids.Contains(id)){ids.Add(id);changed=true;}result.earnedGoalIds=ids.ToArray();}
+            if(seconds>=0&&!double.IsInfinity(seconds)&&!double.IsNaN(seconds)&&(!result.hasCompletionTime||seconds<result.bestCompletionSeconds)){result.hasCompletionTime=true;result.bestCompletionSeconds=seconds;changed=true;}
+            if(!changed)return;Data.levels[index]=result;RefreshNext(mode*4+difficulty);RefreshUnlocks();Save();Changed?.Invoke();
+        }
         public static void Record(int mode, int difficulty, int level, int moves, int stars)
         {
             int index = Index(mode, difficulty, level); Result result = Get(mode, difficulty, level);
+            CaptureEconomyProgress(result);result.economyCompleted=true;result.economyStars=Math.Max(result.economyStars,Mathf.Clamp(stars,1,3));
             if(!result.completed&&level<=LevelCount)completedCounts[mode*4+difficulty]++;
             result.bestMoves = result.completed && result.bestMoves>0 ? Mathf.Min(result.bestMoves, moves) : moves;
             result.autoSolverOnly=result.developmentOnly=false;
@@ -139,7 +162,7 @@ namespace FloodFill.ThreeD
         }
         public static void RecordRestrictedCompletion(int mode,int difficulty,int level,bool development)
         {
-            int index=Index(mode,difficulty,level);var result=Get(mode,difficulty,level);
+            int index=Index(mode,difficulty,level);var result=Get(mode,difficulty,level);CaptureEconomyProgress(result);
             if(!result.completed)
             {
                 if(level<=LevelCount)completedCounts[mode*4+difficulty]++;
@@ -159,9 +182,11 @@ namespace FloodFill.ThreeD
         public static event Action<int,int,int,string> SecondaryGoalEarned;
         public static bool GoalEarned(int mode,int difficulty,int level,string id) => Array.IndexOf(Get(mode,difficulty,level).earnedGoalIds ?? Array.Empty<string>(),id)>=0;
         public static int SecondaryStars(int mode,int difficulty,int level) => Get(mode,difficulty,level).earnedGoalIds?.Length ?? 0;
-        public static void RecordSecondaryGoals(int mode,int difficulty,int level,Goals.SecondaryGoalDefinition[] goals,bool[] earned,double seconds)
+        public static void RecordSecondaryGoals(int mode,int difficulty,int level,Goals.SecondaryGoalDefinition[] goals,bool[] earned,double seconds,bool testing=false)
         {
             int index=Index(mode,difficulty,level);var result=Get(mode,difficulty,level);
+            CaptureEconomyProgress(result);
+            if(!testing){var paid=new System.Collections.Generic.List<string>(result.economyGoalIds??Array.Empty<string>());for(int i=0;i<goals.Length;i++)if(earned[i]&&!paid.Contains(goals[i].id))paid.Add(goals[i].id);result.economyGoalIds=paid.ToArray();}
             var ids=new System.Collections.Generic.List<string>(result.earnedGoalIds ?? Array.Empty<string>());
             var newlyEarned=new System.Collections.Generic.List<string>();
             for(int i=0;i<goals.Length;i++)if(earned[i]&&!ids.Contains(goals[i].id)){ids.Add(goals[i].id);newlyEarned.Add(goals[i].id);}
@@ -170,10 +195,11 @@ namespace FloodFill.ThreeD
             foreach(string id in newlyEarned)SecondaryGoalEarned?.Invoke(mode,difficulty,level,id);
         }
         public static int Stars(FloodFillSessionSaveData3D saved)=>Stars(saved,false);
+        // Kept for existing callers; a testing flag cannot override an actual in-game solver use.
         public static int Stars(FloodFillSessionSaveData3D saved,bool achievementTesting)
         {
             var score=saved.scoring;
-            if(saved.economyAttempt!=null&&!saved.economyAttempt.Eligible&&!achievementTesting)return saved.gameState==(int)FloodFillGameManager3D.GameState.Won?1:0;
+            if(saved.economyAttempt!=null&&!saved.economyAttempt.NormalCompletionEligible)return saved.gameState==(int)FloodFillGameManager3D.GameState.Won?1:0;
             if(score!=null&&score.scoringVersion>=2)return Solver.FloodGameBalanceMath3D.Stars(saved.gameState==(int)FloodFillGameManager3D.GameState.Won,saved.moveCount,score.referenceSolution,saved.currentMoveBudget,score.balance);
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Won)return 0;
             float ratio=saved.moveCount/(float)Math.Max(1,saved.currentMoveBudget);

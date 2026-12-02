@@ -227,6 +227,8 @@ namespace FloodFill.ThreeD.Economy
             var quantities=new long[]{reward.contents.coins,reward.contents.diamonds,reward.contents.powerUps[0],reward.contents.powerUps[1],reward.contents.powerUps[2],reward.contents.powerUps[3],reward.contents.powerUps[4]};
             if(!BindRewardCards(quantities))return;
             rewardPopup.GetComponent<FloodAchievementRewardPopup3D>()?.Bind(d,reward);
+            var claimLabel=claim.GetComponentInChildren<TMP_Text>(true);
+            if(claimLabel!=null)claimLabel.text=reward.claimed?"REWARD CLAIMED":"CLAIM REWARDS";
             claim.interactable=canClaim;Present(rewardPopup,rewardPanel);
         }
         private void Claim()

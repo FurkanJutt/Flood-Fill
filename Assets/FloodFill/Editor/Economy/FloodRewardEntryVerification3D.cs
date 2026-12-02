@@ -112,6 +112,16 @@ namespace FloodFill.EditorTools
                     if(Environment.GetCommandLineArgs().Contains("-floodScreenshots"))Capture(ui,view);
                     view.closeReward.onClick.Invoke();
                 }
+                var progressEngine=new AchievementEngine(service.Engine.Catalog,new AchievementSaveData());
+                var hard=progressEngine.Catalog.achievements.Single(d=>d.id=="ff3d.009");
+                progressEngine.Progress(hard,hard.tiers[0]).completed=true;progressEngine.Progress(hard,hard.tiers[1]).completed=true;
+                var current=progressEngine.Progress(hard,hard.tiers[2]);current.hasValue=true;current.value=37;
+                Check(Mathf.Approximately(FloodAchievementRewardPopup3D.TierProgressFill(hard,progressEngine),.74f),"37 Hard completions fill 48 percent of the 25-to-50 tier segment");
+                current.value=25;Check(Mathf.Approximately(FloodAchievementRewardPopup3D.TierProgressFill(hard,progressEngine),.5f),"Exact second milestone fills half of the connector");
+                current.value=50;current.completed=true;Check(Mathf.Approximately(FloodAchievementRewardPopup3D.TierProgressFill(hard,progressEngine),1),"Final completed milestone fills the entire connector");
+                var speed=progressEngine.Catalog.achievements.Single(d=>d.id=="ff3d.075");progressEngine.Progress(speed,speed.tiers[0]).completed=true;
+                var faster=progressEngine.Progress(speed,speed.tiers[1]);faster.hasValue=true;faster.value=45;
+                Check(Mathf.Approximately(FloodAchievementRewardPopup3D.TierProgressFill(speed,progressEngine),.25f),"Lower-is-better time achievements interpolate correctly between tier targets");
                 var hidden=service.Engine.Catalog.achievements.FirstOrDefault(d=>FloodAchievementCard.IsHidden(d,service.Engine,service.settings));
                 if(hidden!=null){screen.OpenReward(hidden);Check(!view.rewardPopup.activeSelf,"Hidden achievements do not expose rewards");}
                 ui.CloseAchievements();Check(!view.rewardPopup.activeSelf,"Home stays clear after closing achievements");

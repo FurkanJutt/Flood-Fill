@@ -1118,20 +1118,21 @@ namespace FloodFill.ThreeD
             SetColorInputEnabled(false);
             if (state == GameState.Won)
             {
-                if (EconomyEligible && SecondaryGoals != null && NumberedLevel > 0)
+                if (NormalCompletionEligible && SecondaryGoals != null && NumberedLevel > 0)
                 {
-                    try { FloodLevelProgression3D.RecordSecondaryGoals(NumberedMode,(int)difficulty,NumberedLevel,SecondaryGoals.Goals,SecondaryGoals.Complete(true,MoveCount,CurrentPlayerColor,ElapsedSeconds),ElapsedSeconds); }
+                    try { FloodLevelProgression3D.RecordSecondaryGoals(NumberedMode,(int)difficulty,NumberedLevel,SecondaryGoals.Goals,SecondaryGoals.Complete(true,MoveCount,CurrentPlayerColor,ElapsedSeconds),ElapsedSeconds,!EconomyEligible); }
                     catch (System.Exception error) { Debug.LogWarning("Secondary goal rewards could not be saved: " + error.Message); }
                 }
                 AdvanceCampaignAfterWin();
                 if (NumberedLevel > 0)
                 {
-                    if(EconomyEligible)FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, EarnedStars);
+                    if(NormalCompletionEligible&&!EconomyEligible)FloodLevelProgression3D.RecordTestingCompletion(NumberedMode,(int)difficulty,NumberedLevel,MoveCount,EarnedStars);
+                    else if(EconomyEligible)FloodLevelProgression3D.Record(NumberedMode, (int)difficulty, NumberedLevel, MoveCount, EarnedStars);
                     else FloodLevelProgression3D.RecordRestrictedCompletion(NumberedMode,(int)difficulty,NumberedLevel,economyAttempt?.development==true);
                 }
             }
             if (state == GameState.Lost) SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
-            if(state==GameState.Won&&EconomyEligible)RecordSuccessfulScore();
+            if(state==GameState.Won&&NormalCompletionEligible)RecordSuccessfulScore();
             SaveSession();
             if (resultCoroutine != null)
             {

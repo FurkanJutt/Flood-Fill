@@ -53,6 +53,7 @@ namespace FloodFill.ThreeD.Achievements
                 Engine.Dirty+=OnDirty;Engine.Unlocked+=u=>{if(settings.debugLogging)Debug.Log("Achievement unlocked: "+u.definition.id+" / "+u.tier.id);Economy.FloodEconomyService3D.TierCompleted(this,u.definition,u.tier);Unlocked?.Invoke(u);};Engine.Changed+=id=>Changed?.Invoke(id);
                 if(settings.enableRetroactiveInitialization&&Persistence.Writable)Engine.Import(ReadHistoricalRecords());
                 Engine.RefreshDerived();
+                RestoreTestingLevelResults();
                 Economy.FloodEconomyService3D.ReconcileAchievements(this);
                 if(needsHeader)OnDirty(true);
                 Flush();
@@ -88,6 +89,17 @@ namespace FloodFill.ThreeD.Achievements
                 }
                 catch(Exception e){if(settings.debugLogging)Debug.LogWarning("Achievement metadata skipped: "+e.Message);}
                 yield return record;
+            }
+        }
+        public void RestoreTestingLevelResults()
+        {
+            if(!Ready)return;
+            foreach(var record in Engine.Data.levels)
+            {
+                if(!record.completed||record.legacy||record.solverCompleted||record.level<1||record.level>FloodLevelProgression3D.LevelsPerCategory||record.mode<0||record.mode>2||record.difficulty<0||record.difficulty>3||record.bestMoves<=0||record.bestMoves==int.MaxValue)continue;
+                var saved=FloodLevelProgression3D.Get(record.mode,record.difficulty,record.level);
+                if(!saved.developmentOnly)continue;
+                FloodLevelProgression3D.RecordTestingCompletion(record.mode,record.difficulty,record.level,record.bestMoves,record.stars,record.earnedGoals?.ToArray()??Array.Empty<string>(),record.hasTime?record.bestSeconds:-1);
             }
         }
         public void ReconcileDevelopmentCompletions()
@@ -128,14 +140,14 @@ namespace FloodFill.ThreeD.Achievements
             if(!string.IsNullOrEmpty(data.abandonedAchievementAttemptId)){service.Engine.AbandonById(data.abandonedAchievementAttemptId,data.abandonedAchievementWasRestart);service.changedAttempts.Add(data.abandonedAchievementAttemptId);}
             var a=data.achievementAttempt;
             if(a==null){service.Flush();return;}
-            bool developmentTest=data.economyAttempt?.achievementTesting==true;
+            bool developmentTest=data.economyAttempt?.NormalCompletionEligible==true&&(data.economyAttempt.achievementTesting||data.economyAttempt.development);
             if(developmentTest){a.eligible=true;a.ineligibleReason=null;}
             a.scoreVersion=data.scoring?.scoringVersion??1;a.assisted|=data.scoring?.assisted==true&&!developmentTest;
             a.moves=data.moveCount;a.score=data.score;a.seconds=data.elapsedSeconds;a.budget=data.currentMoveBudget;a.finalColor=data.board?.currentPlayerColor??-1;
             bool won=data.gameState==(int)FloodFillGameManager3D.GameState.Won,lost=data.gameState==(int)FloodFillGameManager3D.GameState.Lost;
-            if(data.economyAttempt!=null&&!data.economyAttempt.Eligible&&!developmentTest)
+            if(data.economyAttempt!=null&&!data.economyAttempt.NormalCompletionEligible)
             {
-                if(won||lost)service.Engine.CompleteRestrictedAttempt(a,won,!data.economyAttempt.development&&Economy.FloodEconomyService3D.Config.autoSolverCompletionAchievements);
+                if(won||lost)service.Engine.CompleteRestrictedAttempt(a,won,Economy.FloodEconomyService3D.Config.autoSolverCompletionAchievements);
                 service.changedAttempts.Add(a.id);if(won||lost){Economy.FloodEconomyService3D.ReconcileAchievements(service);service.Flush();}return;
             }
             if(won)

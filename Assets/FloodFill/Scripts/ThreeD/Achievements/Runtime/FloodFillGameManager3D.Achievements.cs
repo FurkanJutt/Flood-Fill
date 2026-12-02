@@ -138,6 +138,8 @@ namespace FloodFill.ThreeD
                     var bits=AchievementEngine.DecodeBits(achievementAttempt.capturedBits);foreach(var voxel in saved.board.voxels)if(voxel.covered||voxel.captured){int id=voxel.x+saved.board.width*(voxel.y+saved.board.height*voxel.z);bits[id>>3]|=(byte)(1<<(id&7));}achievementAttempt.capturedBits=Convert.ToBase64String(bits);
                     FloodAchievementService.Instance?.Engine?.ResumeBaseline(achievementAttempt,saved.elapsedSeconds);}
             }
+            if(achievementAttempt!=null&&economyAttempt?.autoSolverUsed==true)
+            {achievementAttempt.eligible=false;achievementAttempt.assisted=true;achievementAttempt.ineligibleReason="Player Auto Solver";}
         }
         private void AbandonAchievementAttempt()
         {
@@ -232,7 +234,7 @@ namespace FloodFill.ThreeD
         private AchievementAttempt AchievementCheckpoint()
         {
             if(achievementAttempt==null)return null;
-            achievementAttempt.scoreVersion=ScoreFormulaVersion;achievementAttempt.assisted|=scoreAttempt?.assisted==true&&economyAttempt?.achievementTesting!=true;
+            achievementAttempt.scoreVersion=ScoreFormulaVersion;achievementAttempt.assisted|=scoreAttempt?.assisted==true&&!(economyAttempt?.achievementTesting==true&&economyAttempt.NormalCompletionEligible);
             achievementAttempt.moves=MoveCount;achievementAttempt.score=Score;achievementAttempt.seconds=ElapsedSeconds;
             achievementAttempt.finalColor=CurrentPlayerColor;return achievementAttempt;
         }

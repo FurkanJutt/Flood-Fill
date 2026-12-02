@@ -98,14 +98,14 @@ namespace FloodFill.ThreeD.PowerUps
             if(developmentSource)
             {
                 if(persisted.economyAttempt==null)persisted.economyAttempt=new FloodEconomyAttempt3D{id=persisted.scoring?.id};persisted.economyAttempt.development=true;
-                if(persisted.achievementAttempt!=null){persisted.achievementAttempt.eligible=persisted.economyAttempt.achievementTesting;persisted.achievementAttempt.ineligibleReason=persisted.economyAttempt.achievementTesting?null:"Development inventory source";}
+                if(persisted.achievementAttempt!=null){persisted.achievementAttempt.eligible=persisted.economyAttempt.NormalCompletionEligible;persisted.achievementAttempt.ineligibleReason=persisted.economyAttempt.NormalCompletionEligible?null:"Development inventory source";}
             }
             data.pendingSession=persisted;data.hasPendingSession=true;
             if(!Write()){data.quantities[index]=previous;data.developmentStock[index]=previousDevelopment;data.revision=revision;data.pendingSession=pending;data.hasPendingSession=hadPending;return false;}
             if(developmentSource)
             {
                 if(after.economyAttempt==null)after.economyAttempt=new FloodEconomyAttempt3D{id=after.scoring?.id};after.economyAttempt.development=true;
-                if(after.achievementAttempt!=null){after.achievementAttempt.eligible=after.economyAttempt.achievementTesting;after.achievementAttempt.ineligibleReason=after.economyAttempt.achievementTesting?null:"Development inventory source";}
+                if(after.achievementAttempt!=null){after.achievementAttempt.eligible=after.economyAttempt.NormalCompletionEligible;after.achievementAttempt.ineligibleReason=after.economyAttempt.NormalCompletionEligible?null:"Development inventory source";}
             }
             FloodFillSessionPersistence3D.Save(after);Changed?.Invoke();return true;
         }
@@ -117,17 +117,18 @@ namespace FloodFill.ThreeD.PowerUps
                 var saved=data.pendingSession;
                 try
                 {
-                    if((saved.economyAttempt==null||saved.economyAttempt.Eligible)&&FloodFillSessionPersistence3D.TryLoadLevel(saved.numberedMode,saved.difficulty,saved.numberedLevel,out var level,out _))
+                    if((saved.economyAttempt==null||saved.economyAttempt.NormalCompletionEligible)&&FloodFillSessionPersistence3D.TryLoadLevel(saved.numberedMode,saved.difficulty,saved.numberedLevel,out var level,out _))
                     {
                         var tracker=new Goals.FloodSecondaryGoalTracker3D(level.id,level.goals,level.initialCaptured,level.palette.Length,saved.secondaryGoalAttempt);
-                        FloodLevelProgression3D.RecordSecondaryGoals(saved.numberedMode,saved.difficulty,saved.numberedLevel,level.goals,tracker.Complete(true,saved.moveCount,saved.board.currentPlayerColor,saved.elapsedSeconds),saved.elapsedSeconds);
+                        FloodLevelProgression3D.RecordSecondaryGoals(saved.numberedMode,saved.difficulty,saved.numberedLevel,level.goals,tracker.Complete(true,saved.moveCount,saved.board.currentPlayerColor,saved.elapsedSeconds),saved.elapsedSeconds,saved.economyAttempt?.Eligible==false);
                     }
-                    if(saved.economyAttempt==null||saved.economyAttempt.Eligible)FloodLevelProgression3D.Record(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.moveCount,FloodLevelProgression3D.Stars(saved));
+                    if(saved.economyAttempt?.NormalCompletionEligible==true&&!saved.economyAttempt.Eligible)FloodLevelProgression3D.RecordTestingCompletion(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.moveCount,FloodLevelProgression3D.Stars(saved));
+                    else if(saved.economyAttempt==null||saved.economyAttempt.Eligible)FloodLevelProgression3D.Record(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.moveCount,FloodLevelProgression3D.Stars(saved));
                     else FloodLevelProgression3D.RecordRestrictedCompletion(saved.numberedMode,saved.difficulty,saved.numberedLevel,saved.economyAttempt.development);
                 }
                 catch(Exception e){LastError="Winning power-up transaction will be recovered later: "+e.Message;return;}
             }
-            if(data.pendingSession.gameState==(int)FloodFillGameManager3D.GameState.Won&&(data.pendingSession.economyAttempt==null||data.pendingSession.economyAttempt.Eligible))
+            if(data.pendingSession.gameState==(int)FloodFillGameManager3D.GameState.Won&&(data.pendingSession.economyAttempt==null||data.pendingSession.economyAttempt.NormalCompletionEligible))
             {
                 var saved=data.pendingSession;string key=saved.numberedLevel>0?FloodFillSessionPersistence3D.LevelId(saved.numberedMode,saved.difficulty,saved.numberedLevel):"custom:"+(saved.scoring?.puzzleKey??saved.achievementAttempt?.puzzleHash);
                 FloodLevelProgression3D.RecordScore(key,saved.scoring?.scoringVersion??1,saved.scoring?.assisted==true&&saved.scoring?.balance?.separateAssistedRecords!=false,saved.score);

@@ -169,7 +169,7 @@ namespace FloodFill.EditorTools
                     if(game.State!=FloodFillGameManager3D.GameState.Won)return;
                     Check(game.EconomyAttempt.development&&FloodEconomyService3D.Coins==coinsBefore&&FloodEconomyService3D.Diamonds==diamondsBefore,"Development solver does not farm currency");
                     Check(FloodPowerUpInventory3D.ReadIsolatedTestProfile(root).stock.SequenceEqual(stockBefore),"Development playback consumes/grants no player stock");
-                    Check(FloodLevelProgression3D.Get(0,0,2).developmentOnly&&FloodLevelProgression3D.Get(0,0,2).bestMoves==0,"Development clear does not create performance records");
+                    Check(FloodLevelProgression3D.Get(0,0,2).developmentOnly&&FloodLevelProgression3D.Get(0,0,2).bestMoves==game.MoveCount&&FloodLevelProgression3D.Get(0,0,2).stars==game.EarnedStars,"Development clear records full testing performance without automatic currency");
                     ui.OpenLevelSelection();DismissAll();GrantHiddenSolver(2);ui.StartSelectedLevel(0,0,3);stage=10;return;
                 }
                 if(stage==10&&Ready&&AutoButton.interactable){StartPlayer();stage=11;return;}

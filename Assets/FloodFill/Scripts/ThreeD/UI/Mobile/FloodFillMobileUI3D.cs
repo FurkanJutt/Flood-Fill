@@ -1,3 +1,4 @@
+using FloodFill.ThreeD.Achievements;
 using FloodFill.ThreeD.Audio;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -563,6 +564,7 @@ namespace FloodFill.ThreeD
         }
         public void OpenLevelSelection()
         {
+            FloodAchievementService.Instance?.RestoreTestingLevelResults();
             if (levelSelection == null) { Debug.LogError("Level selection prefab is not installed."); return; }
             if (started) manager.ReturnToMenu(); started = false;
             Show(levelSelection.gameObject);
