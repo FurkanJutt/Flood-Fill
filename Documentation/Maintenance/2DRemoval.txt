@@ -1,0 +1,45 @@
+2D version removal — 2026-12-03
+
+Removed the standalone 2D Flood Fill game, its editor inspector and demo creator,
+the 2D cell prefab and generated square sprite, the 2D demo scene, and unused
+2D starter scenes/template and empty GameManager stub. Removed matching Unity
+metadata and empty folders. Removed the old scene from Build Settings; the
+existing enabled FloodFill3DDemo entry is unchanged.
+
+Dependency audit:
+- No 2D runtime or editor scripts were shared with the 3D game, so no migration
+  into ThreeD was necessary.
+- No remaining source, serialized asset, or project configuration references
+  the removed GUIDs or asset paths.
+- The 3D scripts, scene, prefabs, resources, development solver, FlatKit assets,
+  graphics settings, and quality settings were not modified.
+- Kept UniversalRP.asset and Renderer2D.asset because the project's existing
+  Graphics Settings still reference this fallback pipeline. These are shared
+  rendering configuration, not the removed 2D game or its editor tools.
+
+Removed primary assets (their .meta files were also removed):
+- Assets/FloodFill/Scripts/GameManager.cs
+- Assets/FloodFill/Scripts/BoardManager.cs
+- Assets/FloodFill/Scripts/Cell.cs
+- Assets/FloodFill/Scripts/ColorButton.cs
+- Assets/FloodFill/Scripts/Shapes/ProceduralShapeGenerator.cs
+- Assets/FloodFill/Scripts/Shapes/ProceduralShapeSettings.cs
+- Assets/FloodFill/Scripts/Shapes/ShapeBorderContourBuilder.cs
+- Assets/FloodFill/Editor/FloodFillDemoCreator.cs
+- Assets/FloodFill/Editor/GameManagerEditor.cs
+- Assets/FloodFill/Scenes/FloodFillDemo.unity
+- Assets/FloodFill/Prefabs/Cell.prefab
+- Assets/FloodFill/Generated/Square.png
+- Assets/Scenes/GameScene.unity
+- Assets/Settings/Scenes/URP2DSceneTemplate.unity
+- Assets/Settings/Lit2DSceneTemplate.scenetemplate
+- Assets/Scripts/Managers/GameManager.cs
+
+Verification in isolated Unity project (no player saves changed):
+PASS: 3D scene and 26 Flood Fill prefabs have no missing scripts; old 2D runtime/editor types absent; build settings contain only enabled 3D scene.
+PASS: Android player scripts compiled (70 assemblies). No physical device test.
+PASS: iOS player scripts compiled (70 assemblies). No physical device test.
+FAIL after 2657 checks: System.Exception: Every locked category page browsable [stage 0, mode 0]
+  at FloodFill.EditorTools.FloodCampaignVerification3D.Check (System.Boolean condition, System.String message) [0x00056] in /private/tmp/FloodLevelVerify/Assets/FloodFill/Editor/Campaign/FloodCampaignVerification3D.cs:27 
+  at FloodFill.EditorTools.FloodCampaignVerification3D.Tick () [0x00240] in /private/tmp/FloodLevelVerify/Assets/FloodFill/Editor/Campaign/FloodCampaignVerification3D.cs:139 
+PASS: 62 checks; backfilled 26 Hard clears from old four-level achievement profile, pending milestone rewards, idempotent migration; actual Development Tools and Editor adapter playback records achievements; repeat checkpoint recovery deduplicates; full live and recovered level stars, moves, goals and time; repaired earlier capped records; progression reload; manual currency provenance and player consumable policy preserved.
