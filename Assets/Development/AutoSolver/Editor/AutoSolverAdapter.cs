@@ -75,7 +75,6 @@ namespace FloodFill.Development.AutoSolver
 
         private bool TryCaptureSnapshot(bool allowTerminalState, out AutoSolverBoardSnapshot snapshot, out string error)
         {
-            if (!allowTerminalState) (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.MarkAchievementAttemptIneligible("Development Auto Solver");
             snapshot = null;
             error = null;
             if (!IsAlive)
@@ -195,6 +194,7 @@ namespace FloodFill.Development.AutoSolver
                     error = "Could not find FloodFillGameManager3D.SelectColor(int).";
                     return false;
                 }
+                (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.MarkDevelopmentEconomy();
                 selectColor.Invoke(Manager, new object[] { colorIndex });
 
                 Type actualVoxelType = voxelType ?? representativeVoxel.GetType();

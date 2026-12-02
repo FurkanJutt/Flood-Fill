@@ -190,9 +190,9 @@ namespace FloodFill.ThreeD.Economy
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Playing||saved.currentMoveBudget<=saved.moveCount||Data.solver?.active==true){error="Solver activation is not available.";return false;}
             string activation=Guid.NewGuid().ToString("N");
             if(saved.economyAttempt==null||string.IsNullOrEmpty(saved.economyAttempt.id))saved.economyAttempt=new FloodEconomyAttempt3D{id=saved.scoring?.id??saved.achievementAttempt?.id};
-            saved.economyAttempt.autoSolverUsed|=!development;saved.economyAttempt.development|=development;saved.economyAttempt.solverActivationId=activation;
+            saved.economyAttempt.autoSolverUsed|=!development;saved.economyAttempt.development|=development;saved.economyAttempt.achievementTesting|=development;saved.economyAttempt.solverActivationId=activation;
             if(saved.scoring!=null)saved.scoring.assisted=true;
-            if(saved.achievementAttempt!=null){saved.achievementAttempt.eligible=false;saved.achievementAttempt.assisted=true;saved.achievementAttempt.ineligibleReason=development?"Development auto solver":"Player Auto Solver";}
+            if(saved.achievementAttempt!=null){saved.achievementAttempt.eligible=development;if(!development)saved.achievementAttempt.assisted=true;saved.achievementAttempt.ineligibleReason=development?null:"Player Auto Solver";}
             bool ok=FloodPowerUpInventory3D.TransactEconomy(s=>
             {
                 if(!development&&s.autoSolvers<=0)return false;

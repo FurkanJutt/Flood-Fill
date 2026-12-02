@@ -94,15 +94,36 @@ namespace FloodFill.EditorTools
                 {
                     var multi=service.Engine.Catalog.achievements.Single(d=>d.id=="ff3d.075");
                     service.Engine.Progress(multi,multi.tiers[0]).completed=true;service.Engine.Progress(multi,multi.tiers[1]).completed=true;service.EconomyRewardsChanged();FloodEconomyService3D.ReconcileAchievements(service);
-                    screen.OpenReward(multi);Check(view.rewardPopup.activeSelf&&popup.tiers[1].interactable&&!popup.tiers[2].interactable,"Only pending completed tiers are selectable");
+                    screen.OpenReward(multi);Check(view.completedTier.text=="TIER 2 COMPLETED","Popup initially selects the highest completed unclaimed tier");Check(view.rewardPopup.activeSelf&&popup.tiers.All(t=>t.interactable),"Every tier is selectable, including upcoming tiers");
                     popup.tiers[1].onClick.Invoke();Check(view.completedTier.text=="TIER 2 COMPLETED"&&view.rewardCards.Count(c=>c.gameObject.activeSelf)==2,"Selecting a tier updates its frozen reward contents");
                     Check(popup.tierStates[1].GetComponent<UnityEngine.UI.Image>().sprite==popup.tierStates[1].selectedSprite,"Selected tier uses highlighted tile");
+                    var walletCoins=FloodEconomyService3D.Coins;var walletDiamonds=FloodEconomyService3D.Diamonds;int ledgerCount=FloodEconomyService3D.Rewards.Count;
+                    popup.tiers[2].onClick.Invoke();Check(view.completedTier.text=="TIER 3"&&!view.claim.interactable,"Upcoming tier displays rewards with claiming disabled");
+                    Check(view.achievementStars[2].sprite==popup.emptyStar&&popup.tierStates[2].GetComponent<UnityEngine.UI.Image>().sprite==popup.tierStates[2].normalSprite,"Selecting an incomplete tier keeps its star empty and its background incomplete");
+                    Check(view.achievementStars[0].sprite==popup.filledStar&&view.achievementStars[1].sprite==popup.filledStar,"Earned stars stay filled while browsing another tier");
+                    Check(popup.tierConnectorFill!=null&&Mathf.Approximately(popup.tierConnectorFill.fillAmount,.5f),"Connector reaches the second earned star without filling toward the incomplete third tier");
+                    view.claim.onClick.Invoke();Check(FloodEconomyService3D.Reward(multi.tiers[2].id)==null&&FloodEconomyService3D.Rewards.Count==ledgerCount&&FloodEconomyService3D.Coins==walletCoins&&FloodEconomyService3D.Diamonds==walletDiamonds,"Browsing or forcing a claim on an upcoming tier never saves or grants rewards");
+                    popup.tiers[0].onClick.Invoke();view.claim.onClick.Invoke();Check(FloodEconomyService3D.Reward(multi.tiers[0].id).claimed,"Previous earned tier remains claimable");
+                    screen.OpenReward(multi);popup.tiers[0].onClick.Invoke();Check(view.completedTier.text=="TIER 1 COMPLETED"&&!view.claim.interactable&&view.rewardCards.Any(c=>c.gameObject.activeSelf),"Previously claimed tier can still be viewed");
+                    view.claim.onClick.Invoke();Check(FloodEconomyService3D.Coins==walletCoins+15,"Viewing a claimed tier cannot grant its coins twice");
+                    popup.tiers[1].onClick.Invoke();Check(view.claim.interactable,"Returning to unclaimed tier restores claim availability");
+                    service.Engine.Progress(multi,multi.tiers[2]).completed=true;service.EconomyRewardsChanged();FloodEconomyService3D.ReconcileAchievements(service);popup.tiers[2].onClick.Invoke();
+                    Check(view.achievementStars[2].sprite==popup.filledStar&&popup.tierStates[2].GetComponent<UnityEngine.UI.Image>().sprite==popup.tierStates[2].selectedSprite&&Mathf.Approximately(popup.tierConnectorFill.fillAmount,1),"Completing the third tier fills its star, background and connector");
                     if(Environment.GetCommandLineArgs().Contains("-floodScreenshots"))Capture(ui,view);
                     view.closeReward.onClick.Invoke();
                 }
                 var hidden=service.Engine.Catalog.achievements.FirstOrDefault(d=>FloodAchievementCard.IsHidden(d,service.Engine,service.settings));
                 if(hidden!=null){screen.OpenReward(hidden);Check(!view.rewardPopup.activeSelf,"Hidden achievements do not expose rewards");}
                 ui.CloseAchievements();Check(!view.rewardPopup.activeSelf,"Home stays clear after closing achievements");
+                var indicator=ui.GetComponentInChildren<FloodAchievementNotifications>(true).menuIndicator;
+                Check(service.HasAttention()&&indicator.activeSelf,"Pending rewards show the main-menu star");
+                var original=FloodPowerUpInventory3D.ReadIsolatedTestProfile(root);
+                var fullyClaimed=JsonUtility.FromJson<FloodEconomyData3D>(JsonUtility.ToJson(original.economy));foreach(var r in fullyClaimed.rewards)r.claimed=true;
+                var completedProgress=service.Engine.Progress(first,first.tiers[0]);bool wasSeen=completedProgress.seen;completedProgress.seen=false;
+                Check(FloodPowerUpInventory3D.SaveIsolatedTestProfile(root,fullyClaimed,original.stock,out _),"Save isolated zero-pending-reward fixture");
+                Check(!service.HasAttention()&&!indicator.activeSelf,"Zero claimable rewards hide the star even with unseen completed achievements");
+                Check(FloodPowerUpInventory3D.SaveIsolatedTestProfile(root,original.economy,original.stock,out _),"Restore pending reward fixture");completedProgress.seen=wasSeen;
+                Check(service.HasAttention()&&indicator.activeSelf,"Economy changes refresh the menu star immediately");
                 File.WriteAllText(cold?"/tmp/FloodRewardEntryColdVerification.txt":"/tmp/FloodRewardEntryVerification.txt","PASS: "+checks+" checks; no startup/screen-change/event/claim-chain modal; persistent pending rewards; selected card sprite, reward-first sorting, configurable size and pooled reset; direct claim popup, tier selection, currency flight targets and collection animation; highlight clears only after claim.\n");
                 EditorApplication.update-=Tick;flightDeadline=EditorApplication.timeSinceStartup+2;EditorApplication.update+=FinishFlights;
             }

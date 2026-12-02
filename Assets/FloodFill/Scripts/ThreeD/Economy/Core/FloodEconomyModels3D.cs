@@ -93,7 +93,7 @@ namespace FloodFill.ThreeD.Economy
     [Serializable] public sealed class FloodEconomyAttempt3D
     {
         public string id,solverActivationId;
-        public bool autoSolverUsed,development;
+        public bool autoSolverUsed,development,achievementTesting;
         public bool Eligible=>!autoSolverUsed&&!development;
     }
 }

@@ -169,10 +169,11 @@ namespace FloodFill.ThreeD
             Data.levels[index]=result;PlayerPrefs.SetString(Key,JsonUtility.ToJson(Data));PlayerPrefs.Save();
             foreach(string id in newlyEarned)SecondaryGoalEarned?.Invoke(mode,difficulty,level,id);
         }
-        public static int Stars(FloodFillSessionSaveData3D saved)
+        public static int Stars(FloodFillSessionSaveData3D saved)=>Stars(saved,false);
+        public static int Stars(FloodFillSessionSaveData3D saved,bool achievementTesting)
         {
             var score=saved.scoring;
-            if(saved.economyAttempt!=null&&!saved.economyAttempt.Eligible)return saved.gameState==(int)FloodFillGameManager3D.GameState.Won?1:0;
+            if(saved.economyAttempt!=null&&!saved.economyAttempt.Eligible&&!achievementTesting)return saved.gameState==(int)FloodFillGameManager3D.GameState.Won?1:0;
             if(score!=null&&score.scoringVersion>=2)return Solver.FloodGameBalanceMath3D.Stars(saved.gameState==(int)FloodFillGameManager3D.GameState.Won,saved.moveCount,score.referenceSolution,saved.currentMoveBudget,score.balance);
             if(saved.gameState!=(int)FloodFillGameManager3D.GameState.Won)return 0;
             float ratio=saved.moveCount/(float)Math.Max(1,saved.currentMoveBudget);

@@ -98,14 +98,14 @@ namespace FloodFill.ThreeD.PowerUps
             if(developmentSource)
             {
                 if(persisted.economyAttempt==null)persisted.economyAttempt=new FloodEconomyAttempt3D{id=persisted.scoring?.id};persisted.economyAttempt.development=true;
-                if(persisted.achievementAttempt!=null){persisted.achievementAttempt.eligible=false;persisted.achievementAttempt.ineligibleReason="Development inventory source";}
+                if(persisted.achievementAttempt!=null){persisted.achievementAttempt.eligible=persisted.economyAttempt.achievementTesting;persisted.achievementAttempt.ineligibleReason=persisted.economyAttempt.achievementTesting?null:"Development inventory source";}
             }
             data.pendingSession=persisted;data.hasPendingSession=true;
             if(!Write()){data.quantities[index]=previous;data.developmentStock[index]=previousDevelopment;data.revision=revision;data.pendingSession=pending;data.hasPendingSession=hadPending;return false;}
             if(developmentSource)
             {
                 if(after.economyAttempt==null)after.economyAttempt=new FloodEconomyAttempt3D{id=after.scoring?.id};after.economyAttempt.development=true;
-                if(after.achievementAttempt!=null){after.achievementAttempt.eligible=false;after.achievementAttempt.ineligibleReason="Development inventory source";}
+                if(after.achievementAttempt!=null){after.achievementAttempt.eligible=after.economyAttempt.achievementTesting;after.achievementAttempt.ineligibleReason=after.economyAttempt.achievementTesting?null:"Development inventory source";}
             }
             FloodFillSessionPersistence3D.Save(after);Changed?.Invoke();return true;
         }

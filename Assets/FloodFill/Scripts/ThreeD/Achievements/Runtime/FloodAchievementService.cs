@@ -70,7 +70,7 @@ namespace FloodFill.ThreeD.Achievements
             int[] sizes={6,8,10,12,15,18,20};
             for(int m=0;m<3;m++)for(int d=0;d<4;d++)for(int l=1;l<=FloodLevelProgression3D.LevelsPerCategory;l++)
             {
-                var old=FloodLevelProgression3D.Get(m,d,l);if(old.autoSolverOnly||old.developmentOnly)continue;string path=FloodFillSessionPersistence3D.LevelPath(m,d,l);if(!old.completed&&!File.Exists(path))continue;
+                var old=FloodLevelProgression3D.Get(m,d,l);if(old.autoSolverOnly)continue;string path=FloodFillSessionPersistence3D.LevelPath(m,d,l);if(!old.completed&&!File.Exists(path))continue;
                 bool validTime=old.hasCompletionTime&&!double.IsNaN(old.bestCompletionSeconds)&&!double.IsInfinity(old.bestCompletionSeconds)&&old.bestCompletionSeconds>=0;
                 var record=new AchievementLevelRecord{key=AchievementEngine.NumberedKey(m,d,l),mode=m,difficulty=d,level=l,hadOneStar=old.stars==1,size=sizes[Math.Min(6,(l-1)/15)],completed=old.completed,stars=old.stars>=1&&old.stars<=3?old.stars:0,bestMoves=old.bestMoves>=0?old.bestMoves:int.MaxValue,hasTime=validTime,bestSeconds=validTime?old.bestCompletionSeconds:0,legacy=true};
                 foreach(string id in old.earnedGoalIds??Array.Empty<string>())if(!string.IsNullOrEmpty(id)&&!record.earnedGoals.Contains(id))record.earnedGoals.Add(id);
@@ -89,6 +89,11 @@ namespace FloodFill.ThreeD.Achievements
                 catch(Exception e){if(settings.debugLogging)Debug.LogWarning("Achievement metadata skipped: "+e.Message);}
                 yield return record;
             }
+        }
+        public void ReconcileDevelopmentCompletions()
+        {
+            if(!Ready||!Persistence.Writable||Engine.Data.importVersion>=3||!settings.enableRetroactiveInitialization)return;
+            Engine.Import(ReadHistoricalRecords());Economy.FloodEconomyService3D.ReconcileAchievements(this);Flush();Changed?.Invoke(null);
         }
         private void OnDirty(bool critical){if(!dirty)saveAt=Time.unscaledTime+(settings!=null?settings.saveDebounceDuration:.75f);dirty=true;important|=critical;}
         private void LateUpdate(){if(dirty&&(important&&settings.saveOnCompletion||Time.unscaledTime>=saveAt))Flush();}
@@ -123,17 +128,19 @@ namespace FloodFill.ThreeD.Achievements
             if(!string.IsNullOrEmpty(data.abandonedAchievementAttemptId)){service.Engine.AbandonById(data.abandonedAchievementAttemptId,data.abandonedAchievementWasRestart);service.changedAttempts.Add(data.abandonedAchievementAttemptId);}
             var a=data.achievementAttempt;
             if(a==null){service.Flush();return;}
-            a.scoreVersion=data.scoring?.scoringVersion??1;a.assisted|=data.scoring?.assisted==true;
+            bool developmentTest=data.economyAttempt?.achievementTesting==true;
+            if(developmentTest){a.eligible=true;a.ineligibleReason=null;}
+            a.scoreVersion=data.scoring?.scoringVersion??1;a.assisted|=data.scoring?.assisted==true&&!developmentTest;
             a.moves=data.moveCount;a.score=data.score;a.seconds=data.elapsedSeconds;a.budget=data.currentMoveBudget;a.finalColor=data.board?.currentPlayerColor??-1;
             bool won=data.gameState==(int)FloodFillGameManager3D.GameState.Won,lost=data.gameState==(int)FloodFillGameManager3D.GameState.Lost;
-            if(data.economyAttempt!=null&&!data.economyAttempt.Eligible)
+            if(data.economyAttempt!=null&&!data.economyAttempt.Eligible&&!developmentTest)
             {
                 if(won||lost)service.Engine.CompleteRestrictedAttempt(a,won,!data.economyAttempt.development&&Economy.FloodEconomyService3D.Config.autoSolverCompletionAchievements);
                 service.changedAttempts.Add(a.id);if(won||lost){Economy.FloodEconomyService3D.ReconcileAchievements(service);service.Flush();}return;
             }
             if(won)
             {
-                a.stars=FloodLevelProgression3D.Stars(data);
+                a.stars=FloodLevelProgression3D.Stars(data,developmentTest);
                 if(a.lastAction!=null)a.lastAction.finishing=true;
                 // Derive one terminal goal mask from the same checkpoint, including recovered power-up wins.
                 if(data.numberedLevel>0&&data.secondaryGoalAttempt!=null&&FloodFillSessionPersistence3D.TryLoadLevel(data.numberedMode,data.difficulty,data.numberedLevel,out var definition,out _))
@@ -152,13 +159,9 @@ namespace FloodFill.ThreeD.Achievements
         public Sprite Icon(AchievementDefinition d)=>settings.database.Icon(d.iconKey)??settings.defaultIcon;
         public bool HasAttention()
         {
-            if(!Ready)return false;
-            foreach(var reward in Economy.FloodEconomyService3D.Rewards)if(reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous)return true;
-            foreach(var d in Engine.Catalog.achievements)if(d.enabled)foreach(var t in d.tiers)
-            {
-                var p=Engine.Progress(d,t);if(p.completed&&!p.seen)return true;
-                if(settings.enableRewardUI&&p.completed)foreach(var r in t.rewards)if(r.Valid&&!p.claimedRewardIds.Contains(r.id))return true;
-            }
+            if(!Ready||!settings.enableRewardUI)return false;
+            foreach(var reward in Economy.FloodEconomyService3D.Rewards)
+                if(reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous)return true;
             return false;
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

@@ -57,7 +57,9 @@ namespace FloodFill.EditorTools
                 var icon=Find<Image>(p,"AchievementIcon");Place(icon,-310,365,210,210);
                 var name=Find<TMP_Text>(p,"AchievementName");Place(name,135,410,610,90);name.fontSize=48;name.alignment=TextAlignmentOptions.Left;
                 var description=Find<TMP_Text>(p,"Description");Place(description,135,315,610,130);description.fontSize=28;description.alignment=TextAlignmentOptions.Left;description.color=new Color(.68f,.8f,.95f);description.fontStyle=FontStyles.Normal;
-                I("TierConnector",p,"Line",0,175,360,6).transform.SetAsFirstSibling();
+                var connector=I("TierConnector",p,"Line",0,175,360,6);connector.transform.SetAsFirstSibling();
+                popup.tierConnectorFill=I("TierConnector Fill",connector.transform,"GlowLine",0,0,360,6);
+                popup.tierConnectorFill.type=Image.Type.Filled;popup.tierConnectorFill.fillMethod=Image.FillMethod.Horizontal;popup.tierConnectorFill.fillOrigin=0;popup.tierConnectorFill.fillAmount=0;
                 for(int i=0;i<3;i++)
                 {
                     var tile=I("TierTile"+i,p,"StarNormal",(i-1)*180,175,110,110);tile.raycastTarget=true;tile.preserveAspect=true;
@@ -86,6 +88,8 @@ namespace FloodFill.EditorTools
                 I("CloseIcon",close.transform,"CloseIcon",0,0,44,44);
                 root.SetActive(false);PrefabUtility.SaveAsPrefabAsset(root,path);
                 }
+                var view=root.GetComponent<FloodAchievementRewardPopup3D>();
+                if(view.tierConnectorFill==null)view.tierConnectorFill=root.GetComponentsInChildren<Image>(true).FirstOrDefault(i=>i.name=="TierConnector Fill");
                 var panel=Find<RectTransform>(root.transform,"Panel");Place(Find<Button>(panel,"Close"),435,590,86,86);
                 PrefabUtility.SaveAsPrefabAsset(root,path);
             }

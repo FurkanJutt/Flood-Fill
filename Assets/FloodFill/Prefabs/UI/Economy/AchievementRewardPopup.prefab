@@ -843,6 +843,7 @@ MonoBehaviour:
   - {fileID: 9048826552753468060}
   - {fileID: 4787115212172422334}
   - {fileID: 8292528667530034691}
+  tierConnectorFill: {fileID: 5620273598911623448}
   filledStar: {fileID: 1832330688, guid: 614e1a8b5b5cc40c383fb03eb32940da, type: 3}
   emptyStar: {fileID: -1263910326, guid: 614e1a8b5b5cc40c383fb03eb32940da, type: 3}
   rewardLabels:

@@ -232,7 +232,7 @@ namespace FloodFill.ThreeD
         private AchievementAttempt AchievementCheckpoint()
         {
             if(achievementAttempt==null)return null;
-            achievementAttempt.scoreVersion=ScoreFormulaVersion;achievementAttempt.assisted|=scoreAttempt?.assisted==true;
+            achievementAttempt.scoreVersion=ScoreFormulaVersion;achievementAttempt.assisted|=scoreAttempt?.assisted==true&&economyAttempt?.achievementTesting!=true;
             achievementAttempt.moves=MoveCount;achievementAttempt.score=Score;achievementAttempt.seconds=ElapsedSeconds;
             achievementAttempt.finalColor=CurrentPlayerColor;return achievementAttempt;
         }

@@ -135,9 +135,9 @@ namespace FloodFill.ThreeD.Achievements
         public void OpenReward(AchievementDefinition d)
         {
             if(d==null||!service.settings.enableRewardUI||!RewardAvailable(d))return;
-            foreach(var tier in d.tiers)
+            for(int i=d.tiers.Count-1;i>=0;i--)
             {
-                var reward=FloodEconomyService3D.Reward(tier.id);
+                var tier=d.tiers[i];var reward=FloodEconomyService3D.Reward(tier.id);
                 if(reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous){owner.OpenEconomyReward(tier.id);break;}
             }
             service.Engine.MarkSeen(d);

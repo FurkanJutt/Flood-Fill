@@ -17,6 +17,7 @@ namespace FloodFill.ThreeD
         {
             if(FloodAchievementService.Instance==null||!FloodAchievementService.Instance.Ready)return;
             if(achievementScreen==null)return;
+            FloodAchievementService.Instance.ReconcileDevelopmentCompletions();
             started=false;Show(achievementScreen.gameObject);
         }
         public void CloseAchievements(){Show(menu);}

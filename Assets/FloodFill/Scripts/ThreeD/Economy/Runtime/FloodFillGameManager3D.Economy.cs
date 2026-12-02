@@ -42,6 +42,11 @@ namespace FloodFill.ThreeD
         public void ExecuteEconomicSolverMove(VoxelCell3D cell,int color)
         {solverDriving=true;try{ExecuteHintMove(cell,color);}finally{solverDriving=false;}}
         public void MarkDevelopmentEconomy()
-        {EnsureEconomyAttempt();economyAttempt.development=true;MarkAchievementAttemptIneligible("Development tools");SaveSession();}
+        {
+            EnsureEconomyAttempt();bool changed=!economyAttempt.achievementTesting;
+            economyAttempt.development=true;economyAttempt.achievementTesting=true;
+            if(achievementAttempt!=null){changed|=!achievementAttempt.eligible;achievementAttempt.eligible=true;achievementAttempt.ineligibleReason=null;}
+            if(changed)SaveSession();
+        }
     }
 }

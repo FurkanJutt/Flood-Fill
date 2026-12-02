@@ -83,16 +83,16 @@ namespace FloodFill.ThreeD.Achievements
             if(!gameObject.activeSelf)gameObject.SetActive(true);
             BindProgression();
             if(bound)return;service=FloodAchievementService.Instance;if(service==null)return;bound=true;game=FindAnyObjectByType<FloodFillGameManager3D>();
-            service.Unlocked+=Enqueue;service.Changed+=OnChanged;panel.gameObject.SetActive(false);RefreshIndicator();
+            service.Unlocked+=Enqueue;service.Changed+=OnChanged;FloodFill.ThreeD.Economy.FloodEconomyService3D.Changed+=RefreshIndicator;panel.gameObject.SetActive(false);RefreshIndicator();
         }
         private void Start()=>Initialize();
-        private void OnDestroy(){FloodLevelProgression3D.MessageRequested-=ShowContentMessage;FloodLevelProgression3D.Changed-=ProgressionChanged;if(service!=null){service.Unlocked-=Enqueue;service.Changed-=OnChanged;}}
+        private void OnDestroy(){FloodFill.ThreeD.Economy.FloodEconomyService3D.Changed-=RefreshIndicator;FloodLevelProgression3D.MessageRequested-=ShowContentMessage;FloodLevelProgression3D.Changed-=ProgressionChanged;if(service!=null){service.Unlocked-=Enqueue;service.Changed-=OnChanged;}}
         private void OnChanged(string id)=>RefreshIndicator();
         private void RefreshIndicator(){if(menuIndicator!=null)menuIndicator.SetActive(service!=null&&service.HasAttention());}
         private void Enqueue(AchievementUnlock unlock)
         {
             RefreshIndicator();if(!service.settings.enableNotifications)return;
-            // Bounded queue: overflow remains unseen and discoverable through the menu indicator.
+            // Notifications use a bounded queue; the menu indicator tracks claimable rewards independently.
             if(queue.Count<service.settings.maximumQueuedNotifications)queue.Enqueue(unlock);
         }
         private void Update()

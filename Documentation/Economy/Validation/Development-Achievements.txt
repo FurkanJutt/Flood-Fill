@@ -1,0 +1,1 @@
+PASS: 45 checks; backfilled 26 Hard clears from old four-level achievement profile, pending milestone rewards, idempotent migration; actual Development Tools and Editor adapter playback records achievements; repeat checkpoint recovery deduplicates; currency isolation and player consumable policy preserved.

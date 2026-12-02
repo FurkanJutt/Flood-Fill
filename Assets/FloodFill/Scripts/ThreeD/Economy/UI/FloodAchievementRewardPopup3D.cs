@@ -10,6 +10,7 @@ namespace FloodFill.ThreeD.Economy
         public Button[] tiers;
         public FloodFillUIState3D[] tierStates;
         public Sprite filledStar,emptyStar;
+        public Image tierConnectorFill;
         public TMP_Text[] rewardLabels;
         private FloodEconomyUI3D controller;
         private AchievementDefinition definition;
@@ -36,16 +37,21 @@ namespace FloodFill.ThreeD.Economy
         public void Bind(AchievementDefinition d,FloodPendingReward3D reward)
         {
             definition=d;var service=d!=null?FloodAchievementService.Instance:null;
+            int completedCount=0;
             for(int i=0;i<tiers.Length;i++)
             {
                 bool exists=i<reward.tierCount;tiers[i].gameObject.SetActive(exists);if(!exists)continue;
-                var saved=d!=null&&i<d.tiers.Count?FloodEconomyService3D.Reward(d.tiers[i].id):null;
-                tiers[i].interactable=saved!=null&&saved.eligible&&!saved.claimed&&!saved.legacyClaimAmbiguous;
-                bool complete=saved!=null&&saved.eligible||(d!=null&&i<d.tiers.Count?service.Engine.Progress(d,d.tiers[i]).completed:i<reward.tierNumber);
+                tiers[i].interactable=d!=null&&i<d.tiers.Count;
+                bool complete=d!=null&&i<d.tiers.Count?service.Engine.Progress(d,d.tiers[i]).completed:(reward.eligible||reward.claimed)&&i<reward.tierNumber;
+                if(complete)completedCount++;
                 controller.achievementStars[i].sprite=complete?filledStar:emptyStar;
-                tierStates[i].Apply(i==reward.tierNumber-1);
+                tierStates[i].Apply(complete);
             }
-
+            if(tierConnectorFill!=null)
+            {
+                tierConnectorFill.gameObject.SetActive(reward.tierCount>1);
+                tierConnectorFill.fillAmount=reward.tierCount>1?Mathf.Clamp01((completedCount-1f)/(reward.tierCount-1f)):0;
+            }
         }
     }
 }

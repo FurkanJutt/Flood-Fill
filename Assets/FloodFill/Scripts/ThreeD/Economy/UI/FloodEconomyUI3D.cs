@@ -191,22 +191,43 @@ namespace FloodFill.ThreeD.Economy
             while(slot<rewardCards.Length)rewardCards[slot++].gameObject.SetActive(false);
             return true;
         }
-        public void OpenPendingReward(){var next=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous);if(next!=null)OpenReward(next.id);}
+        public void OpenPendingReward()
+        {
+            var pending=FloodEconomyService3D.Rewards.Where(r=>r.eligible&&!r.claimed&&!r.legacyClaimAmbiguous).ToArray();
+            var first=pending.FirstOrDefault();if(first==null)return;
+            OpenReward(pending.Where(r=>r.achievementId==first.achievementId).OrderByDescending(r=>r.tierNumber).First().id);
+        }
         public void OpenRewardForTier(string tier)
-        {var reward=FloodEconomyService3D.Reward(tier);if(reward!=null)OpenReward(reward.id);}
+        {
+            var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;
+            var saved=FloodEconomyService3D.Reward(tier);
+            var d=service.Engine.Catalog.achievements.FirstOrDefault(a=>a.tiers.Any(t=>t.id==tier));
+            if(saved!=null){ShowReward(saved,d);return;}
+            if(d==null||FloodAchievementCard.IsHidden(d,service.Engine,service.settings))return;
+            var t=d.tiers.First(entry=>entry.id==tier);
+            var preview=new FloodPendingReward3D{id=d.id+"/"+t.id,achievementId=d.id,tierId=t.id,name=d.name,description=t.description,tierNumber=d.tiers.IndexOf(t)+1,tierCount=d.tiers.Count,eligible=false,hidden=d.hidden};
+            // Preview uses the same deterministic resolution without creating a claim or saving a ledger entry.
+            preview.contents=FloodEconomyRules3D.Resolve(FloodEconomyService3D.AuthoredReward(d,t),FloodEconomyService3D.Config.randomWeights,FloodEconomyService3D.Data.profileId,preview.id);
+            ShowReward(preview,d);
+        }
         private void OpenReward(string id)
         {
-            if(stopping||replenishment.activeSelf||submitting||owner==null||!owner.EconomySafeForRewards)return;var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;var reward=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.id==id);
-            if(reward==null||reward.claimed||!reward.eligible||reward.legacyClaimAmbiguous)return;
-            rewardId=id;submitting=false;claimFeedback.text="";achievementName.text=reward.name;achievementDescription.text=reward.description;completedTier.text="TIER "+reward.tierNumber+" COMPLETED";
-            var d=service.Engine.Catalog.achievements.Find(a=>a.id==reward.achievementId);
+            var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;
+            var reward=FloodEconomyService3D.Rewards.FirstOrDefault(r=>r.id==id);if(reward==null)return;
+            ShowReward(reward,service.Engine.Catalog.achievements.Find(a=>a.id==reward.achievementId));
+        }
+        private void ShowReward(FloodPendingReward3D reward,AchievementDefinition d)
+        {
+            if(stopping||replenishment.activeSelf||submitting||owner==null||!owner.EconomySafeForRewards)return;
+            var service=FloodAchievementService.Instance;if(service==null||!service.Ready)return;
+            bool completed=d!=null?d.tiers.Any(t=>t.id==reward.tierId&&service.Engine.Progress(d,t).completed):reward.eligible||reward.claimed;
+            bool canClaim=completed&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous;
+            rewardId=canClaim?reward.id:null;submitting=false;claimFeedback.text="";achievementName.text=reward.name;achievementDescription.text=reward.description;completedTier.text="TIER "+reward.tierNumber+(completed?" COMPLETED":"");
             achievementIcon.sprite=d!=null?service.Icon(d):visuals.powerUps[0];
-            int filled=AchievementValidation.FilledStars(reward.tierCount,reward.tierNumber);
-            for(int i=0;i<achievementStars.Length;i++){achievementStars[i].sprite=i<filled?service.settings.filledStar:service.settings.emptyStar;achievementStars[i].color=Color.white;}
             var quantities=new long[]{reward.contents.coins,reward.contents.diamonds,reward.contents.powerUps[0],reward.contents.powerUps[1],reward.contents.powerUps[2],reward.contents.powerUps[3],reward.contents.powerUps[4]};
             if(!BindRewardCards(quantities))return;
             rewardPopup.GetComponent<FloodAchievementRewardPopup3D>()?.Bind(d,reward);
-            claim.interactable=true;Present(rewardPopup,rewardPanel);
+            claim.interactable=canClaim;Present(rewardPopup,rewardPanel);
         }
         private void Claim()
         {
