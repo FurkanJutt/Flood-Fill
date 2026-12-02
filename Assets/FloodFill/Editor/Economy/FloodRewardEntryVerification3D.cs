@@ -82,7 +82,17 @@ namespace FloodFill.EditorTools
                 Check(view.rewardCards[0].Kind==5&&view.rewardCards[0].quantity.text=="+2"&&view.rewardCards[0].RewardLabel.text=="UNDO","Reward type, count and label follow the displayed reward instead of slot index");
                 Check(FloodRewardFlight3D.Capture(view.rewardCards).Single().kind==5,"Power-up-only reward flies toward inventory instead of coin balance");
                 Check(view.BindRewardCards(new long[]{1,1,1,1,1,1,1})&&view.rewardCards.Count(c=>c.gameObject.activeSelf)==7,"Edited slot count can expand to show every awarded item");
-                view.closeReward.onClick.Invoke();Check(!view.rewardPopup.activeSelf&&!FloodEconomyService3D.Reward(definition.tiers[0].id).claimed,"Dismiss preserves reward without chaining another popup");
+                DG.Tweening.DOTween.CompleteAll();Canvas.ForceUpdateCanvases();
+                var canvas=ui.GetComponent<Canvas>();var eventCamera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+                var inside=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current){button=UnityEngine.EventSystems.PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(eventCamera,view.rewardPanel.TransformPoint(view.rewardPanel.rect.center))};
+                view.OnPointerClick(inside);Check(view.rewardPopup.activeSelf,"Inside reward panel tap keeps popup open");
+                var backdrop=(RectTransform)view.rewardPopup.transform;
+                var outside=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current){button=UnityEngine.EventSystems.PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(eventCamera,backdrop.TransformPoint(backdrop.rect.min+new Vector2(20,20)))};
+                Check(view.rewardPopup.GetComponent<UnityEngine.UI.Image>().raycastTarget&&!RectTransformUtility.RectangleContainsScreenPoint(view.rewardPanel,outside.position,eventCamera),"Reward backdrop accepts taps outside the panel");
+                outside.pointerPressRaycast=new UnityEngine.EventSystems.RaycastResult{gameObject=view.rewardPopup,module=canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>()};
+                UnityEngine.EventSystems.ExecuteEvents.ExecuteHierarchy(view.rewardPopup,outside,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+                Check(!view.rewardPopup.activeSelf&&!FloodEconomyService3D.Reward(definition.tiers[0].id).claimed,"Outside dismissal preserves unclaimed reward without chaining another popup");
+                card.button.onClick.Invoke();view.closeReward.onClick.Invoke();Check(!view.rewardPopup.activeSelf&&!FloodEconomyService3D.Reward(definition.tiers[0].id).claimed,"Close button still dismisses without claiming");
                 screen.OpenReward(definition);view.claim.onClick.Invoke();Check(GameObject.Find("ClaimedRewardFlight")!=null,"Successful popup claim creates collection animation");Check(ownerTargets(ui),"Currency flight targets use main menu balances");Check(FloodEconomyService3D.Reward(definition.tiers[0].id).claimed&&!view.rewardPopup.activeSelf,"Explicit claim grants once without auto chaining");
                 var claimedCard=screen.GetComponentsInChildren<FloodAchievementCard>(true).First();claimedCard.Bind(definition,service,screen.OpenReward);Check(claimedCard.rewardState.GetComponent<UnityEngine.UI.Image>().sprite==claimedCard.rewardState.normalSprite&&claimedCard.rewardText.text=="","Claiming clears list highlight immediately");
                 if(!cold)

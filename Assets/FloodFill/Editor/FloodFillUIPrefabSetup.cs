@@ -112,7 +112,7 @@ namespace FloodFill.EditorTools
             using (new EditorGUI.DisabledScope(Application.isPlaying))
             {
                 foreach (GameObject screen in ui.EditorScreens)
-                    if (screen != null && GUILayout.Button("Preview " + screen.name))
+                    if (screen != null && GUILayout.Button("Preview " + ui.EditorPreviewLabel(screen)))
                     {
                         foreach (GameObject item in ui.EditorScreens)
                         {

@@ -99,7 +99,13 @@ namespace FloodFill.ThreeD.Economy
         }
         public void OnPointerClick(PointerEventData eventData)
         {
-            if(eventData.button!=PointerEventData.InputButton.Left||replenishment==null||!replenishment.activeInHierarchy)return;
+            if(eventData.button!=PointerEventData.InputButton.Left)return;
+            if(rewardPopup!=null&&rewardPopup.activeInHierarchy)
+            {
+                if(rewardPanel!=null&&!RectTransformUtility.RectangleContainsScreenPoint(rewardPanel,eventData.position,eventData.pressEventCamera))DismissReward();
+                return;
+            }
+            if(replenishment==null||!replenishment.activeInHierarchy)return;
             if(!RectTransformUtility.RectangleContainsScreenPoint(replenishmentCard,eventData.position,eventData.pressEventCamera))DismissPurchase();
         }
         private void DismissPurchase()
