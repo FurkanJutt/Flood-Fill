@@ -193,7 +193,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -258,7 +258,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -994,7 +994,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -1425,7 +1425,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -2795,7 +2795,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -3045,7 +3045,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!1 &3876480576033936606
 GameObject:
   m_ObjectHideFlags: 0
@@ -3102,7 +3102,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -3608,7 +3608,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -5828,7 +5828,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!225 &4661988392410668148
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -6087,7 +6087,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -6658,7 +6658,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -6794,7 +6794,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ca257aa4a7d541c6ab33ec4a31e7c80d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelSelection3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelSelection
   home: {fileID: 2447262839825518475}
   previous: {fileID: 4924010352387661997}
   next: {fileID: 1524856035285526310}
@@ -6893,7 +6893,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 240e38e205dd441994447254c29313c6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelStarGraphic3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelStarGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.96, b: 1, a: 1}
   m_RaycastTarget: 0

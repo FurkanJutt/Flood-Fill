@@ -124,7 +124,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3293aa95bad994aee95ceca6d0fb5302, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodCurrencyDisplay3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.CurrencyDisplay
   coins: {fileID: 7650849866695727872}
   diamonds: {fileID: 1628634548448418684}
 --- !u!1 &7088785848445573181

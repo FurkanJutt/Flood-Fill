@@ -2047,7 +2047,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 851a37b095aa4263bd2e670d45047a11, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodAdIconAttention3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.AdIconAttention
   shakeAngle: 8
   shakeDuration: 0.28
   shakesPerBurst: 2
@@ -2166,7 +2166,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!1 &6902335534872640361
 GameObject:
   m_ObjectHideFlags: 0

@@ -57,7 +57,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 14044cee10514584bba60d144689ec73, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelButton3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelButton
   button: {fileID: 4034680822363645733}
   background: {fileID: 6638442105661743882}
   lockIcon: {fileID: 4062024727952210143}

@@ -39,7 +39,7 @@ namespace FloodFill.Development.AutoSolver
 
     internal sealed class AutoSolverGraph
     {
-        public FloodFill.ThreeD.Solver.FloodFillRegionGraph3D Core;
+        public FloodFill.ThreeD.Solver.RegionGraph Core;
         public int Width;
         public int Height;
         public int Depth;
@@ -76,7 +76,7 @@ namespace FloodFill.Development.AutoSolver
 
     internal sealed class AutoSolverResult
     {
-        public FloodFill.ThreeD.Solver.FloodFillSolverResult CoreResult;
+        public FloodFill.ThreeD.Solver.SolverResult CoreResult;
         public AutoSolverConclusion Conclusion;
         public AutoSolverMove[] Moves = Array.Empty<AutoSolverMove>();
         public int[] CapturedPerMove = Array.Empty<int>();

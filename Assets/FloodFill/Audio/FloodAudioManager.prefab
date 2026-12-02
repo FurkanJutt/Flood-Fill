@@ -43,7 +43,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4d0850a3b3f940738692f556dd4f375e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.FloodAudioManager
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.AudioManager
   mixer: {fileID: 24100000, guid: 5dd654d9b91ba47dea0a269f420c6dc6, type: 2}
   musicGroup: {fileID: 2103308414128699049, guid: 5dd654d9b91ba47dea0a269f420c6dc6, type: 2}
   effectsGroup: {fileID: -6452712345095773262, guid: 5dd654d9b91ba47dea0a269f420c6dc6, type: 2}

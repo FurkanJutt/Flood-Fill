@@ -722,7 +722,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f707e1864135602af66720630e22843, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.FloodAchievementCard
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.AchievementCard
   icon: {fileID: 884677409679496922}
   progressFill: {fileID: 7470263436022232319}
   stars:

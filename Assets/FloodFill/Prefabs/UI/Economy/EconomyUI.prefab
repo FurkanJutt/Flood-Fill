@@ -50,7 +50,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f55ce9fca2b22449aa4682e2e70918c9, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyUI3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyUI
   rewardsSummary: {fileID: 585371611298595104}
   visuals: {fileID: 11400000, guid: e45c9050d09ad4f0c96866cdb9fd6611, type: 2}
   replenishment: {fileID: 7879095938611615829}
@@ -584,7 +584,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &486538763588936831 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6241864144206666988, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -595,7 +595,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &563870812157641557 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6308491631689251782, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -655,7 +655,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &2976807519685947957 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8723675449262410406, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -666,7 +666,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &3959052358702912191 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7398964589941647916, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -688,7 +688,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!1 &5389257286441822469 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1915572189739766166, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -726,7 +726,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!224 &7417900781390449937 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3940275042396173698, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -742,7 +742,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &7950936468601766538 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4469928890142800409, guid: 82faf854c32d14120bf8df9112a54ae7, type: 3}
@@ -883,7 +883,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d9eda0e8cce64afba7e651ff3cab86a, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodAchievementRewardsSummary3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.AchievementRewardsSummary
 --- !u!224 &857971697439044491 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4578523289369259289, guid: e988287934e67499fb32de50dcfc58a3, type: 3}

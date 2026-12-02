@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 18edfa89615657d1b8e306d8bc5a1f4c, type: 3}
   m_Name: ff3d.067
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.FloodAchievementDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.AchievementDefinitionAsset
   definition:
     id: ff3d.067
     name: Better Than Before

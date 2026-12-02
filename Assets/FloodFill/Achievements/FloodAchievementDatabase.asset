@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eae04241d4aa5fc485155220400a3d1c, type: 3}
   m_Name: FloodAchievementDatabase
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.FloodAchievementDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.AchievementDatabase
   extraIcons: []
   catalogVersion: 1
   definitions:

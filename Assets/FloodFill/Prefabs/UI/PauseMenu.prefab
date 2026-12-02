@@ -283,7 +283,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2291811641572782712}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -305,7 +305,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 26
   index: 0
   audioLabel: MAIN MENU
@@ -949,7 +949,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 4798630756354819984}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -971,7 +971,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 10
   index: 0
   audioLabel: RESTART
@@ -1098,7 +1098,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2070717573254127550}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -1120,7 +1120,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 4
   index: 0
   audioLabel: SETTINGS
@@ -1375,7 +1375,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 788304798012941108}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -1397,7 +1397,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 9
   index: 0
   audioLabel: RESUME
@@ -1625,7 +1625,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!1 &6493047421973961920
 GameObject:
   m_ObjectHideFlags: 0

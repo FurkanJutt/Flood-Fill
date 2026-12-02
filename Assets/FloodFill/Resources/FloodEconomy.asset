@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64b71e68468a74466bc6ae9fb2c135b8, type: 3}
   m_Name: FloodEconomy
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyConfig3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyConfig
   values:
     version: 1
     autoSolverCompletionAchievements: 1

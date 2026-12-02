@@ -23,7 +23,7 @@ namespace FloodFill.Development.AutoSolver
             };
             try
             {
-                var core = FloodFillMoveSolver3D.Solve(graph.Core, settings, true, cancellationToken);
+                var core = MoveSolver.Solve(graph.Core, settings, true, cancellationToken);
                 result.CoreResult = core;
                 result.Moves = new AutoSolverMove[core.BestMoveCount];
                 for (int i = 0; i < result.Moves.Length; i++) result.Moves[i] = new AutoSolverMove(core.BestRegionSequence[i], core.BestColorSequence[i]);
@@ -38,15 +38,15 @@ namespace FloodFill.Development.AutoSolver
             return result;
         }
         public static byte[] ApplyMove(AutoSolverGraph graph, byte[] state, AutoSolverMove move)
-            => new FloodMoveSimulator(graph.Core).Apply(state, new FloodFillSolverMove3D(move.RegionId, move.ColorIndex));
+            => new MoveSimulator(graph.Core).Apply(state, new SolverMove(move.RegionId, move.ColorIndex));
         public static bool TryValidate(AutoSolverGraph graph, byte[] initial, AutoSolverMove[] moves, out int[] capturedPerMove)
         {
             capturedPerMove = Array.Empty<int>();
             if (graph?.Core == null || initial == null || initial.Length != graph.RegionCount || moves == null) return false;
             for (int i = 0; i < initial.Length; i++) if (initial[i] != graph.RegionColors[i]) return false;
-            var converted = new FloodFillSolverMove3D[moves.Length];
-            for (int i = 0; i < moves.Length; i++) converted[i] = new FloodFillSolverMove3D(moves[i].RegionId, moves[i].ColorIndex);
-            return FloodSolverValidator.Validate(graph.Core, converted, out capturedPerMove);
+            var converted = new SolverMove[moves.Length];
+            for (int i = 0; i < moves.Length; i++) converted[i] = new SolverMove(moves[i].RegionId, moves[i].ColorIndex);
+            return SolverValidator.Validate(graph.Core, converted, out capturedPerMove);
         }
     }
 }

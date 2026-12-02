@@ -1,0 +1,32 @@
+Script/type rename — 2026-12-03
+
+Renamed 170 project-owned C# script files and 183 type identifiers. Scripts
+already using clean names were retained. Unity and third-party package scripts
+were not renamed. Existing namespace and folder paths remain stable.
+
+Examples: FloodEconomyService3D -> EconomyService; FloodPowerUpKind -> PowerUpKind;
+FloodFillGameManager3D -> GameManager; FloodFillMobileUI3D -> MobileUI.
+
+Names adjusted to avoid collisions:
+- FloodAchievementDefinition -> AchievementDefinitionAsset (the data model is AchievementDefinition).
+- FloodFillUIAction3D -> UIActionBinding (the enum is UIAction).
+- FloodPowerUps3D -> PowerUpController (PowerUps is the namespace).
+
+Compatibility:
+- All 191 script .meta GUIDs preserved, including renamed partial-class files.
+- Scene/prefab/asset component type names and saved event target types updated.
+- Runtime types include MovedFrom compatibility metadata.
+- PlayerPrefs keys, save filenames, resource lookup names, and authored asset paths preserved.
+- Serialized asset edits limited to type/callback metadata; layouts and gameplay values unchanged.
+- Code-token audit confirms rename-only logic changes across 190 scripts. The remaining editor
+  lifecycle verification uses nameof(AchievementScreen) for its renamed error filter.
+- Reflection-based Editor auto solver type lookups updated.
+
+The full mapping is in ScriptRenameMap.json.
+
+Validation (isolated Unity project and test profiles):
+PASS: 191 script GUID/path mappings; 183 renamed types; scene and 26 prefabs without missing scripts; 211 persistent button callbacks resolve; 121 ScriptableObject assets load; resource lookup keys preserved.
+PASS: Android player scripts compiled (70 assemblies). No physical device test.
+PASS: iOS player scripts compiled (70 assemblies). No physical device test.
+PASS: 62 checks; backfilled 26 Hard clears from old four-level achievement profile, pending milestone rewards, idempotent migration; actual Development Tools and Editor adapter playback records achievements; repeat checkpoint recovery deduplicates; full live and recovered level stars, moves, goals and time; repaired earlier capped records; progression reload; manual currency provenance and player consumable policy preserved.
+PASS: 33 checks; aggregate totals, separate summary entry, all seven icons, outside/inside taps, close, atomic capacity rollback, exact payout, duplicate protection, empty state, navigation, and persisted claims.

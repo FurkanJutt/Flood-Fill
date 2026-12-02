@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: df906631c779402ab7b4e237b3ed8297, type: 3}
   m_Name: FloodPowerUps
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.FloodPowerUpSettings3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.PowerUpSettings
   enablePowerUpSystem: 1
   colorSwap:
     enabled: 1

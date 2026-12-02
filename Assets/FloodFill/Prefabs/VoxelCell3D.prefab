@@ -98,7 +98,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f47285b75ac844ed196401af5b17d707, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.VoxelCell3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.VoxelCell
   visual: {fileID: 6593777559387490251}
   meshRenderers:
   - {fileID: 241033233401301062}

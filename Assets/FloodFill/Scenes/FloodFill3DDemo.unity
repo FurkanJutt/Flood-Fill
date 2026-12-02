@@ -148,7 +148,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0bde945baf2494d5a8a93c7e088e1aec, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillGameManager3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.GameManager
   difficulty: 1
   resultRevealDelay: 0.45
   boardManager: {fileID: 2036762443}
@@ -263,7 +263,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 531bec7031df44ab9a07cca4ce02937a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.FloodPowerUps3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.PowerUpController
   settings: {fileID: 11400000, guid: 65d224a7030804b82a765af9fe9b7866, type: 2}
   game: {fileID: 110894715}
   ui: {fileID: 1627505685}
@@ -327,7 +327,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2598a2d823074008b1e4e05c41c7786, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.OrbitCameraController3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.OrbitCameraController
   cameraPivot: {fileID: 1832304700}
   targetCamera: {fileID: 1217516454}
   useCameraFillLight: 1
@@ -1184,7 +1184,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5209e8a9bd8b4b1fb226bc0b93e97d9d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillMobileUI3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.MobileUI
 --- !u!1 &1690331080
 GameObject:
   m_ObjectHideFlags: 0
@@ -1372,7 +1372,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa244ae4d6f214edcb7a0ab3b4be9b8d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.VoxelBoardManager3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.VoxelBoardManager
   width: 6
   height: 6
   depth: 6

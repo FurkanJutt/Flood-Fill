@@ -124,7 +124,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 4943717112735455214}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -146,7 +146,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 25
   index: 0
   audioLabel: LEVELS
@@ -239,7 +239,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9bfb3ee79474bf6b798d6f72ff0c1d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillResultButtonSlot3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ResultButtonSlot
   buttonImage: {fileID: 2957953111189387175}
   measuredSprite: {fileID: 788260360, guid: 730d678b2bb3146779443d4a64543752, type: 3}
   bodyPixelY: {x: 2.238037, y: 227.23804}
@@ -893,7 +893,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 685520094274356935}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -915,7 +915,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 10
   index: 0
   audioLabel: REPLAY
@@ -1266,7 +1266,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 143361064372864247}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -1288,7 +1288,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 11
   index: 0
   audioLabel: MAIN MENU
@@ -1381,7 +1381,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9bfb3ee79474bf6b798d6f72ff0c1d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillResultButtonSlot3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ResultButtonSlot
   buttonImage: {fileID: 7213200883427302718}
   measuredSprite: {fileID: 505915814, guid: 23924a82e9dcd4e929f5ddf48ffbc770, type: 3}
   bodyPixelY: {x: 2.708374, y: 252.70837}
@@ -1872,7 +1872,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3555226762318332171}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillUIAction3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.UIActionBinding, Assembly-CSharp
         m_MethodName: Invoke
         m_Mode: 0
         m_Arguments:
@@ -1894,7 +1894,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIAction3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
   action: 12
   index: 0
   audioLabel: PLAY AGAIN
@@ -1987,7 +1987,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9bfb3ee79474bf6b798d6f72ff0c1d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillResultButtonSlot3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ResultButtonSlot
   buttonImage: {fileID: 6285292370931781391}
   measuredSprite: {fileID: 505915814, guid: 23924a82e9dcd4e929f5ddf48ffbc770, type: 3}
   bodyPixelY: {x: 2.708374, y: 252.70837}
@@ -2277,7 +2277,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!1 &7940255282005528772
 GameObject:
   m_ObjectHideFlags: 0
@@ -2384,7 +2384,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9bfb3ee79474bf6b798d6f72ff0c1d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillResultButtonSlot3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ResultButtonSlot
   buttonImage: {fileID: 3488970724453123776}
   measuredSprite: {fileID: 162012805, guid: 730d678b2bb3146779443d4a64543752, type: 3}
   bodyPixelY: {x: 70.72998, y: 318.72998}
@@ -2496,7 +2496,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   normalSprite: {fileID: 1194587115, guid: 5e9f0e136164e4e12a4ac0c9f6cfbcbe, type: 3}
   normalOverrideSize: 0
   normalSize: {x: 100, y: 100}

@@ -9,7 +9,7 @@ namespace FloodFill.Development.AutoSolver
         public static bool TryBuild(AutoSolverBoardSnapshot snapshot, out AutoSolverGraph graph, out string error)
         {
             graph = null; error = null;
-            if (snapshot == null || !FloodFillRegionGraph3D.TryBuild(new FloodFillBoardSnapshot3D(
+            if (snapshot == null || !RegionGraph.TryBuild(new BoardSnapshot(
                 snapshot.Width, snapshot.Height, snapshot.Depth, snapshot.ColorCount,
                 snapshot.LogicalIndices, snapshot.Colors, snapshot.StartingVoxelIndex), out var core))
             { error = "Invalid occupied voxel snapshot."; return false; }

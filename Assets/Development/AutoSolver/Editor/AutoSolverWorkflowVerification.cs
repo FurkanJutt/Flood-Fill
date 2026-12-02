@@ -13,8 +13,8 @@ namespace FloodFill.Development.AutoSolver
     {
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
         private static AutoSolverWindow window;
-        private static FloodFillGameManager3D manager;
-        private static FloodFillMobileUI3D ui;
+        private static GameManager manager;
+        private static MobileUI ui;
         private static int stage,checks;
         private static double deadline,readyAt;
         private static string original;
@@ -28,7 +28,7 @@ namespace FloodFill.Development.AutoSolver
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Run in an isolated /tmp project copy.");
             PlayerSettings.companyName="FloodAutoSolverWorkflow";PlayerSettings.productName="FloodAutoSolverWorkflow";
-            PlayerPrefs.DeleteAll();FloodFillSessionPersistence3D.Delete();
+            PlayerPrefs.DeleteAll();SessionPersistence.Delete();
             EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");
             deadline=EditorApplication.timeSinceStartup+180;
             EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
@@ -39,7 +39,7 @@ namespace FloodFill.Development.AutoSolver
             {
                 if(!EditorApplication.isPlaying)return;
                 if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Auto Solver verification timeout, stage "+stage+", "+(window!=null?Get<string>("status"):"no window"));
-                manager=UnityEngine.Object.FindAnyObjectByType<FloodFillGameManager3D>();ui=UnityEngine.Object.FindAnyObjectByType<FloodFillMobileUI3D>();
+                manager=UnityEngine.Object.FindAnyObjectByType<GameManager>();ui=UnityEngine.Object.FindAnyObjectByType<MobileUI>();
                 if(ui==null||!ui.IsBuilt)return;
                 if(stage==0)
                 {
@@ -77,19 +77,19 @@ namespace FloodFill.Development.AutoSolver
                 }
                 if(stage==3)
                 {
-                    if(!liveSummaryChecked&&manager.State==FloodFillGameManager3D.GameState.Playing&&manager.MoveCount>0)
+                    if(!liveSummaryChecked&&manager.State==GameManager.GameState.Playing&&manager.MoveCount>0)
                     {
                         var live=AutoSolverLevelSummary.Build(AutoSolverSummaryStore.Shared.Data.attempts).Single(a=>a.LatestAttempt.level==1);
                         Check(!live.Completed&&live.LatestAttempt.moves==manager.MoveCount&&!string.IsNullOrEmpty(live.LatestAttempt.updatedUtc),"Unfinished row updates during actual playback");
                         Check(live.LatestAttempt.hasLevelElapsedTime && live.LatestAttempt.levelElapsedSeconds>0,"In-progress attempt records elapsed clock before completion");
                         liveSummaryChecked=true;
                     }
-                    if(manager.State!=FloodFillGameManager3D.GameState.Won)return;
+                    if(manager.State!=GameManager.GameState.Won)return;
                     if(readyAt==0)readyAt=EditorApplication.timeSinceStartup+1.5;
                     if(EditorApplication.timeSinceStartup<readyAt)return;
                     Check(manager.NumberedLevel==1&&manager.MoveCount>0,"Auto solve wins; Auto Next off does not advance");
                     Check(liveSummaryChecked,"Observed live summary before first win");
-                    Check(FloodLevelProgression3D.Get(2,0,1).completed,"Auto solve records numbered progression");
+                    Check(LevelProgression.Get(2,0,1).completed,"Auto solve records numbered progression");
                     var summary=AutoSolverSummaryStore.Shared.Data.attempts.Single(a=>a.level==1);
                     Check(summary.Won&&summary.moves==manager.MoveCount&&summary.moveBudget==manager.CurrentMoveBudget,"Summary records actual win and budget");
                     Check(summary.seed==manager.BoardManager.LastGenerationSeed&&summary.mode==2&&summary.difficulty==0,"Summary records identity difficulty and seed");
@@ -104,7 +104,7 @@ namespace FloodFill.Development.AutoSolver
                 }
                 if(stage==4)
                 {
-                    if(manager.State!=FloodFillGameManager3D.GameState.Won)return;
+                    if(manager.State!=GameManager.GameState.Won)return;
                     Check(manager.NumberedLevel==2&&manager.MoveCount>0,"Auto Start solves the next loaded board");
                     Get<AutoSolverSummaryRecorder>("summaryRecorder").Observe(AutoSolverAdapter.FindActive());
                     var second=AutoSolverSummaryStore.Shared.Data.attempts.Single(a=>a.level==2);
@@ -115,7 +115,7 @@ namespace FloodFill.Development.AutoSolver
                 {
                     if(manager.NumberedLevel<3)return;
                     Check(manager.NumberedLevel==3&&manager.NumberedMode==2,"Auto Next advances exactly once in category");
-                    Check(FloodLevelProgression3D.Get(2,0,2).completed,"Second win saves progression");
+                    Check(LevelProgression.Get(2,0,2).completed,"Second win saves progression");
                     Call("StopAutoSolve");
                     Check(!Get<bool>("solverSessionStarted")&&Get<bool>("autoStartSolver")&&Get<bool>("autoNextLevel"),"Stop disarms run and preserves checkbox preferences");
                     stage=6;readyAt=0;return;
@@ -142,8 +142,8 @@ namespace FloodFill.Development.AutoSolver
                     Check(AutoSolverSummaryStore.Shared.Data.attempts.Count(a=>a.level==3)==2,"Reopening recorder on same board does not add a try");
                     reopenedRecorder.Finish("Window closed");
                     AutoSolverSummaryWindow.OpenWindow();
-                    typeof(FloodFillGameManager3D).GetField("<NumberedLevel>k__BackingField",Flags).SetValue(manager,100);
-                    typeof(FloodFillGameManager3D).GetField("<State>k__BackingField",Flags).SetValue(manager,FloodFillGameManager3D.GameState.Won);
+                    typeof(GameManager).GetField("<NumberedLevel>k__BackingField",Flags).SetValue(manager,100);
+                    typeof(GameManager).GetField("<State>k__BackingField",Flags).SetValue(manager,GameManager.GameState.Won);
                     Check(!AutoSolverAdapter.FindActive().CanStartNextLevel,"Next disabled at level 100");
                     Set("solverSessionStarted",true);Set("autoNextLevel",true);Call("TickAutomation");Check(manager.NumberedLevel==100,"Auto Next never requests 101");
                     ui.LevelSelectionHome();manager.ReturnToMenu();Set("autoStartSolver",true);

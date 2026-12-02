@@ -32,11 +32,11 @@ namespace FloodFill.Development.AutoSolver
             }
             if (current == null)
             {
-                var game = (FloodFill.ThreeD.FloodFillGameManager3D)adapter.Manager;
+                var game = (FloodFill.ThreeD.GameManager)adapter.Manager;
                 current = new AutoSolverAttempt
                 {
                     id = Guid.NewGuid().ToString("N"), boardRunId = AutoSolverSummarySession.RunId(adapter), kind = game.NumberedLevel > 0 ? "Numbered" : game.IsCampaignGame ? "Campaign" : "Custom",
-                    mode = game.NumberedLevel > 0 ? game.NumberedMode : game.SelectedBoardMode == FloodFill.ThreeD.VoxelBoardManager3D.VoxelVolumeMode.HollowCube ? 0 : game.SelectedBoardMode == FloodFill.ThreeD.VoxelBoardManager3D.VoxelVolumeMode.Items ? 2 : 1,
+                    mode = game.NumberedLevel > 0 ? game.NumberedMode : game.SelectedBoardMode == FloodFill.ThreeD.VoxelBoardManager.VoxelVolumeMode.HollowCube ? 0 : game.SelectedBoardMode == FloodFill.ThreeD.VoxelBoardManager.VoxelVolumeMode.Items ? 2 : 1,
                     difficulty = (int)game.SelectedDifficulty, level = game.NumberedLevel > 0 ? game.NumberedLevel : game.IsCampaignGame ? game.ActiveCampaignLevel : 0,
                     seed = game.BoardManager.LastGenerationSeed, width = snapshot.Width, height = snapshot.Height, depth = snapshot.Depth,
                     voxels = snapshot.VoxelCount, capturedPercentage = adapter.CapturedPercentage, moveBudget = snapshot.MoveLimit, startingMoves = snapshot.MoveCount, moves = snapshot.MoveCount,
@@ -124,7 +124,7 @@ namespace FloodFill.Development.AutoSolver
         {
             // Never read a newly loaded level into the previous attempt.
             if (current == null || Terminal(current)) return;
-            var game = manager as FloodFill.ThreeD.FloodFillGameManager3D;
+            var game = manager as FloodFill.ThreeD.GameManager;
             if (game == null || AutoSolverAdapter.FindActive() is not AutoSolverAdapter active || active.Manager != game || active.Generation != generation) return;
             current.levelElapsedSeconds = game.ElapsedSeconds;
             current.hasLevelElapsedTime = true;

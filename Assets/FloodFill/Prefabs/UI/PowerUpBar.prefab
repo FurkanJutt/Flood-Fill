@@ -87,7 +87,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
@@ -329,7 +329,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
@@ -504,7 +504,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c198bbb9227c4a2ab036b12f519b3714, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.FloodAudioUIOverride
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.AudioUIOverride
   silent: 1
   sound: 0
 --- !u!114 &9200000000000000002
@@ -518,7 +518,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
@@ -693,7 +693,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c198bbb9227c4a2ab036b12f519b3714, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.FloodAudioUIOverride
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.AudioUIOverride
   silent: 1
   sound: 0
 --- !u!114 &9200000000000000001
@@ -707,7 +707,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
@@ -1019,7 +1019,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c198bbb9227c4a2ab036b12f519b3714, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.FloodAudioUIOverride
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Audio.AudioUIOverride
   silent: 1
   sound: 0
 --- !u!114 &9200000000000000000
@@ -1033,7 +1033,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
@@ -1128,7 +1128,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b1ed1efb34a54f9ba013b13b1118a936, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.FloodPowerUpBar3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.PowerUpBar
   buttons:
   - {fileID: 1988726977698393235}
   - {fileID: 7726698086056962058}
@@ -1518,7 +1518,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1

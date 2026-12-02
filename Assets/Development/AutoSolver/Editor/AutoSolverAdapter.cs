@@ -9,8 +9,8 @@ namespace FloodFill.Development.AutoSolver
     internal sealed class AutoSolverAdapter
     {
         private const BindingFlags InstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        private const string ManagerTypeName = "FloodFill.ThreeD.FloodFillGameManager3D";
-        private const string MobileUiTypeName = "FloodFill.ThreeD.FloodFillMobileUI3D";
+        private const string ManagerTypeName = "FloodFill.ThreeD.GameManager";
+        private const string MobileUiTypeName = "FloodFill.ThreeD.MobileUI";
         private static Type managerType;
         private static Type voxelType;
 
@@ -36,7 +36,7 @@ namespace FloodFill.Development.AutoSolver
                     !component.gameObject.activeInHierarchy || !component.gameObject.scene.IsValid()) continue;
                 Component board = GetValue(component, "BoardManager") as Component;
                 if (board == null) continue;
-                voxelType = ResolveType("FloodFill.ThreeD.VoxelCell3D");
+                voxelType = ResolveType("FloodFill.ThreeD.VoxelCell");
                 return new AutoSolverAdapter(component, board);
             }
             return null;
@@ -54,8 +54,8 @@ namespace FloodFill.Development.AutoSolver
         public bool CanStartNextLevel => IsAlive && BoardVisible && GameState == "Won" && NumberedLevel < 100;
         public bool IsAlive => Manager != null && Board != null && Manager.gameObject != null && Board.gameObject != null;
         public string GameState => ReadString(Manager, "State", "Unknown");
-        public double ElapsedSeconds => (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.ElapsedSeconds ?? 0;
-        public string ElapsedTimeText => FloodFill.ThreeD.FloodFillGameManager3D.FormatElapsedTime(ElapsedSeconds);
+        public double ElapsedSeconds => (Manager as FloodFill.ThreeD.GameManager)?.ElapsedSeconds ?? 0;
+        public string ElapsedTimeText => FloodFill.ThreeD.GameManager.FormatElapsedTime(ElapsedSeconds);
         public int MoveCount => ReadInt(Manager, "MoveCount", 0);
         public int Score => ReadInt(Manager, "Score", 0);
         public int MoveLimit => ReadInt(Manager, "CurrentMoveBudget", 0);
@@ -157,9 +157,9 @@ namespace FloodFill.Development.AutoSolver
                 ColorCount = palette.Length,
                 MoveCount = MoveCount,
                 MoveLimit = MoveLimit,
-                OriginalSolutionSource = (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.LastSolverResult?.SearchAlgorithm ?? "Saved budget; original engine/version not recorded",
-                OriginalSolutionLength = (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.CurrentMoveBudgetProfile.bestSolutionMoves ?? 0,
-                OriginalOptimalityProven = (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.CurrentMoveBudgetProfile.isProvenOptimal ?? false,
+                OriginalSolutionSource = (Manager as FloodFill.ThreeD.GameManager)?.LastSolverResult?.SearchAlgorithm ?? "Saved budget; original engine/version not recorded",
+                OriginalSolutionLength = (Manager as FloodFill.ThreeD.GameManager)?.CurrentMoveBudgetProfile.bestSolutionMoves ?? 0,
+                OriginalOptimalityProven = (Manager as FloodFill.ThreeD.GameManager)?.CurrentMoveBudgetProfile.isProvenOptimal ?? false,
                 SelectedColor = SelectedColor,
                 CurrentPlayerColor = CurrentColor,
                 GameState = GameState,
@@ -191,17 +191,17 @@ namespace FloodFill.Development.AutoSolver
                 MethodInfo selectColor = Manager.GetType().GetMethod("SelectColor", InstanceFlags, null, new[] { typeof(int) }, null);
                 if (selectColor == null)
                 {
-                    error = "Could not find FloodFillGameManager3D.SelectColor(int).";
+                    error = "Could not find GameManager.SelectColor(int).";
                     return false;
                 }
-                (Manager as FloodFill.ThreeD.FloodFillGameManager3D)?.MarkDevelopmentEconomy();
+                (Manager as FloodFill.ThreeD.GameManager)?.MarkDevelopmentEconomy();
                 selectColor.Invoke(Manager, new object[] { colorIndex });
 
                 Type actualVoxelType = voxelType ?? representativeVoxel.GetType();
                 MethodInfo clickHandler = Manager.GetType().GetMethod("HandleVoxelClicked", InstanceFlags, null, new[] { actualVoxelType }, null);
                 if (clickHandler == null)
                 {
-                    error = "Could not find the existing HandleVoxelClicked(VoxelCell3D) gameplay handler.";
+                    error = "Could not find the existing HandleVoxelClicked(VoxelCell) gameplay handler.";
                     return false;
                 }
                 clickHandler.Invoke(Manager, new object[] { representativeVoxel });
@@ -251,7 +251,7 @@ namespace FloodFill.Development.AutoSolver
         {
             result = null;
             if (snapshot == null || snapshot.MoveCount != 0 || MoveCount != 0) return false;
-            var game = Manager as FloodFill.ThreeD.FloodFillGameManager3D;
+            var game = Manager as FloodFill.ThreeD.GameManager;
             var source = game != null ? game.LastSolverResult : null;
             if (source == null || source.BestRegionSequence == null || source.BestColorSequence == null || source.BestRegionSequence.Length != source.BestColorSequence.Length || source.BestRegionSequence.Length > snapshot.RemainingMoves) return false;
             var moves = new AutoSolverMove[source.BestRegionSequence.Length];

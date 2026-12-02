@@ -122,7 +122,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: AddDevelopmentAutoSolver
         m_Mode: 0
         m_Arguments:
@@ -762,7 +762,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: RefillDevelopmentPowerUps
         m_Mode: 0
         m_Arguments:
@@ -837,7 +837,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 425e059c1c7f4fd094403ccb41877a18, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillSafeArea3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.SafeArea
 --- !u!1 &2476386379675872588
 GameObject:
   m_ObjectHideFlags: 0
@@ -960,7 +960,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: CloseDevelopmentTools
         m_Mode: 0
         m_Arguments:
@@ -1022,7 +1022,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5209e8a9bd8b4b1fb226bc0b93e97d9d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillMobileUI3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.MobileUI
   achievementScreen: {fileID: 8399604475173067794}
   achievementNotifications: {fileID: 2224340515613467253}
   economyUI: {fileID: 3999584003070912300}
@@ -1296,7 +1296,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: OpenDevelopmentTools
         m_Mode: 0
         m_Arguments:
@@ -1439,7 +1439,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cfb03b487a3408b9424dbf62d6eb55b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIFit3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIFit
 --- !u!1 &3929930370865748946
 GameObject:
   m_ObjectHideFlags: 0
@@ -1774,7 +1774,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: StopDevelopmentSolver
         m_Mode: 0
         m_Arguments:
@@ -2042,7 +2042,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: SetDevelopmentFps
         m_Mode: 0
         m_Arguments:
@@ -2485,7 +2485,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: RestartDevelopmentLevel
         m_Mode: 0
         m_Arguments:
@@ -3440,7 +3440,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: StartDevelopmentSolver
         m_Mode: 0
         m_Arguments:
@@ -4187,7 +4187,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7266443821144038092}
-        m_TargetAssemblyTypeName: FloodFill.ThreeD.FloodFillMobileUI3D, Assembly-CSharp
+        m_TargetAssemblyTypeName: FloodFill.ThreeD.MobileUI, Assembly-CSharp
         m_MethodName: NextDevelopmentLevel
         m_Mode: 0
         m_Arguments:
@@ -5615,7 +5615,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe3c7b597ce24a8f819ae4eee2611a75, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodVictoryPopup3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.VictoryPopup
 --- !u!224 &7495482898064690205 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8879665008536703661, guid: 34c4e0258013e4915b3c6e31ab0ab69f, type: 3}
@@ -5780,7 +5780,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62495ef070085e0da1ccb732f9d46f7e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.FloodAchievementNotifications
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.AchievementNotifications
 --- !u!224 &2357122916223535074 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 166105697021409160, guid: 3fbf34f7ef00f45f7b89a088ddea32d3, type: 3}
@@ -6922,7 +6922,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodFillUIState3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
   uiType: 1
   sliderOverridePixelsPerUnit: 1
   sliderPixelsPerUnitMultiplier: 5
@@ -6968,7 +6968,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b13200cc2b45027b6cfb310df8ffb00, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.FloodAchievementScreen
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Achievements.AchievementScreen
 --- !u!224 &9048561368300528730 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4865583217948367073, guid: e58e8a46e45504815a571f6d1b8a83c4, type: 3}
@@ -8540,7 +8540,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ca257aa4a7d541c6ab33ec4a31e7c80d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.FloodLevelSelection3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.LevelSelection
 --- !u!224 &9069310520569602320 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4205580905802969060, guid: d677c771757c0466ea0b1caff1a31328, type: 3}
@@ -8972,7 +8972,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f55ce9fca2b22449aa4682e2e70918c9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyUI3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyUI
 --- !u!114 &6619000743687651963 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4540305732971711924, guid: 6704f7f442d614f609fb754ffa646e10, type: 3}
@@ -8983,7 +8983,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!114 &7332272103856462328 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 78941327842121271, guid: 6704f7f442d614f609fb754ffa646e10, type: 3}
@@ -8994,7 +8994,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67986ffccd500459cb627bfbb9aba723, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.FloodEconomyRewardCard3D
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Economy.EconomyRewardCard
 --- !u!224 &7826623530565560800 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 595815159351256623, guid: 6704f7f442d614f609fb754ffa646e10, type: 3}
