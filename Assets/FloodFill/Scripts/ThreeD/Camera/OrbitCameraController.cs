@@ -54,7 +54,14 @@ namespace FloodFill.ThreeD
         private float zoomResetStartDistance;
         private Vector3 zoomResetStartPosition;
         private float zoomResetElapsed;
-        private bool zoomResetAnimating;
+        private bool zoomResetAnimating, doubleTapResetRequested;
+        private static bool IsTutorialViewResetStep=>Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.step=="reset-view";
+        private void CompleteViewReset()
+        {
+            bool manualDoubleTap=doubleTapResetRequested;
+            zoomResetAnimating=false;doubleTapResetRequested=false;
+            if(manualDoubleTap)Tutorial.TutorialPolicy.Owner?.CameraViewResetCompleted();
+        }
         private bool inputEnabled = true;
         private bool orbitDragging;
         private bool panDragging;
@@ -132,7 +139,7 @@ namespace FloodFill.ThreeD
                 hasConfiguredMaximumDistance = true;
             }
             maximumDistance = Mathf.Max(configuredMaximumDistance, distance);
-            zoomResetAnimating = false;
+            zoomResetAnimating = false;doubleTapResetRequested=false;
             ApplyCameraTransform();
             // Clearance may push the fitted camera farther out. Reset to the actual
             // starting distance, not the uncorrected fit that was inside that limit.
@@ -172,7 +179,7 @@ namespace FloodFill.ThreeD
                 defaultDistance = Mathf.Max(defaultDistance, framedBoundsRadius + clearance);
                 maximumDistance = Mathf.Max(maximumDistance, defaultDistance);
             }
-            zoomResetAnimating = false;
+            zoomResetAnimating = false;doubleTapResetRequested=false;
             ApplyCameraTransform();
             return true;
         }
@@ -183,7 +190,7 @@ namespace FloodFill.ThreeD
             inputEnabled = value;
             if (value) return;
             orbitDragging = panDragging = mouseTapCandidate = touchTapCandidate = false;
-            zoomResetAnimating = false;
+            zoomResetAnimating = false;doubleTapResetRequested=false;
             activeTouchCount = 0;
             touchGestureBlocked = false;
             lastTapTime = -10f;
@@ -199,8 +206,8 @@ namespace FloodFill.ThreeD
             {
                 distance = targetDistance;
                 targetPosition = framedBoundsCenter;
-                zoomResetAnimating = false;
                 ApplyCameraTransform();
+                CompleteViewReset();
                 return;
             }
 
@@ -429,6 +436,14 @@ namespace FloodFill.ThreeD
         private void HandleLegacyTouches()
         {
             int touchCount = Mathf.Min(2, Input.touchCount);
+            Touch first = Input.GetTouch(0);
+            UpdateTouchTapCandidate(
+                first.phase == TouchPhase.Began,
+                first.phase == TouchPhase.Ended,
+                first.phase != TouchPhase.Ended && first.phase != TouchPhase.Canceled,
+                touchCount,
+                first.position);
+
             if (touchCount != activeTouchCount)
             {
                 touchGestureBlocked = IsScreenPositionOverUI(Input.GetTouch(0).position) ||
@@ -447,13 +462,6 @@ namespace FloodFill.ThreeD
                 return;
             }
 
-            Touch first = Input.GetTouch(0);
-            UpdateTouchTapCandidate(
-                first.phase == TouchPhase.Began,
-                first.phase == TouchPhase.Ended,
-                first.phase != TouchPhase.Ended && first.phase != TouchPhase.Canceled,
-                touchCount,
-                first.position);
             if (touchCount == 1)
             {
                 Orbit(first.deltaPosition);
@@ -492,7 +500,7 @@ namespace FloodFill.ThreeD
                 return;
             }
 
-            if (delta.sqrMagnitude > 0f) zoomResetAnimating = false;
+            if (delta.sqrMagnitude > 0f){zoomResetAnimating = false;doubleTapResetRequested=false;}
             float scale = distance * panSensitivity / Mathf.Max(1f, Screen.height);
             if(delta.sqrMagnitude>0)Tutorial.TutorialPolicy.Owner?.Gesture("pan",delta.magnitude);
             targetPosition -= targetCamera.transform.right * delta.x * scale;
@@ -503,7 +511,7 @@ namespace FloodFill.ThreeD
         {
             if(!Mathf.Approximately(amount,0) && inputEnabled)CancelHintFocus();
             if (!inputEnabled) return;
-            zoomResetAnimating = false;
+            zoomResetAnimating = false;doubleTapResetRequested=false;
             float previousDistance=distance;
             float outsideDistance = GetMinimumOutsideDistance();
             maximumDistance = Mathf.Max(maximumDistance, outsideDistance);
@@ -564,19 +572,19 @@ namespace FloodFill.ThreeD
             {
                 distance = Mathf.Clamp(defaultDistance, minimumDistance, maximumDistance);
                 targetPosition = framedBoundsCenter;
-                zoomResetAnimating = false;
+                CompleteViewReset();
             }
         }
 
         private void BeginMouseTapCandidate(Vector2 position, bool pointerOverUi)
         {
-            mouseTapCandidate = !pointerOverUi;
+            mouseTapCandidate = !pointerOverUi||IsTutorialViewResetStep;
             mouseTapStartPosition = position;
         }
 
         private void CompleteMouseTapCandidate(Vector2 position)
         {
-            if (mouseTapCandidate && !IsScreenPositionOverUI(position) &&
+            if (mouseTapCandidate && (!IsScreenPositionOverUI(position)||IsTutorialViewResetStep) &&
                 Vector2.Distance(mouseTapStartPosition, position) <= tapMaximumMovement)
             {
                 RegisterTap(position);
@@ -593,7 +601,7 @@ namespace FloodFill.ThreeD
         {
             if (pressedThisFrame)
             {
-                touchTapCandidate = touchCount == 1 && !IsScreenPositionOverUI(position);
+                touchTapCandidate = touchCount == 1 && (!IsScreenPositionOverUI(position)||IsTutorialViewResetStep);
                 touchTapStartPosition = position;
             }
             if (touchCount > 1 || isPressed && touchTapCandidate &&
@@ -606,7 +614,7 @@ namespace FloodFill.ThreeD
                 return;
             }
 
-            if (touchTapCandidate && !IsScreenPositionOverUI(position) &&
+            if (touchTapCandidate && (!IsScreenPositionOverUI(position)||IsTutorialViewResetStep) &&
                 Vector2.Distance(touchTapStartPosition, position) <= tapMaximumMovement)
             {
                 RegisterTap(position);
@@ -619,8 +627,10 @@ namespace FloodFill.ThreeD
             float now = Time.unscaledTime;
             bool isDoubleTap = now - lastTapTime <= doubleTapMaximumDelay &&
                 Vector2.Distance(lastTapPosition, position) <= doubleTapMaximumSeparation;
+            Tutorial.TutorialPolicy.Activity();
             if (isDoubleTap)
             {
+                doubleTapResetRequested=inputEnabled;
                 ResetZoom();
                 lastTapTime = -10f;
                 return;

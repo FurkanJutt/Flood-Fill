@@ -99,6 +99,22 @@ namespace FloodFill.EditorTools
                         case "orbit":game.PowerUpCamera.GetType().GetMethod("Orbit",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{new Vector2(60,0)});return;
                         case "pan":game.PowerUpCamera.GetType().GetMethod("Pan",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{new Vector2(40,0)});return;
                         case "zoom":game.PowerUpCamera.GetType().GetMethod("Zoom",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{-1f});return;
+                        case "reset-view":
+                            var camera=game.PowerUpCamera;var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+                            Check(SessionPersistence.TryLoad(out var resetCheckpoint)&&resetCheckpoint.tutorial.step=="reset-view","Double-tap lesson is saved after zoom");
+                            Check((bool)typeof(TutorialManager).GetMethod("ValidCheckpoint",flags).Invoke(t,new object[]{resetCheckpoint}),"Reset lesson is a supported resumable semantic step");
+                            camera.ResetZoom();camera.GetType().GetMethod("UpdateZoomReset",flags).Invoke(camera,new object[]{1f});Check(t.State.step=="reset-view","Programmatic view reset cannot complete the double-tap lesson");
+                            camera.GetType().GetMethod("Pan",flags).Invoke(camera,new object[]{new Vector2(60,35)});camera.GetType().GetMethod("Zoom",flags).Invoke(camera,new object[]{-.5f});
+                            var moved=camera.CapturePersistentState();int movesBeforeReset=game.MoveCount;
+                            var beginTap=camera.GetType().GetMethod("BeginMouseTapCandidate",flags);var endTap=camera.GetType().GetMethod("CompleteMouseTapCandidate",flags);
+                            beginTap.Invoke(camera,new object[]{new Vector2(200,200),true});endTap.Invoke(camera,new object[]{new Vector2(200,200)});
+                            Check(t.State.step=="reset-view"&&Vector3.Distance(camera.CapturePersistentState().targetPosition,moved.targetPosition)<.001f,"One tap does not reset the view or advance");
+                            beginTap.Invoke(camera,new object[]{new Vector2(200,200),true});endTap.Invoke(camera,new object[]{new Vector2(200,200)});
+                            Check(t.State.step=="reset-view","Double-tap waits for actual reset animation completion");
+                            camera.GetType().GetMethod("UpdateZoomReset",flags).Invoke(camera,new object[]{1f});
+                            var reset=camera.CapturePersistentState();var center=(Vector3)camera.GetType().GetField("framedBoundsCenter",flags).GetValue(camera);
+                            Check(t.State.step=="independent"&&Vector3.Distance(reset.targetPosition,center)<.001f&&Mathf.Abs(reset.distance-reset.defaultDistance)<.001f,"Double-tap restores position and zoom before releasing independent play");
+                            Check(game.MoveCount==movesBeforeReset,"View reset consumes no board move");return;
                         case "power":
                             var kind=(PowerUpKind)(lastLevel-2);var target=game.BoardManager.CellAtLogical(t.configuration.Lesson(lastLevel).target);int oldMask=t.State.consumedMask;
                             Check(!game.CommitPowerUpRecolor(kind,target,target.ColorIndex,game.PowerUps.settings)&&t.State.consumedMask==oldMask,"Invalid free edit consumes no allowance");

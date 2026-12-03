@@ -65,7 +65,7 @@ namespace FloodFill.ThreeD.Tutorial
         {
             var state=saved.tutorial;
             if(state==null||state.version!=1||state.definitionVersion!=Config.definitionVersion||state.level<1||state.level>6||state.level!=saved.numberedLevel||saved.numberedMode!=0||saved.difficulty!=0||saved.board?.voxels?.Length!=56||string.IsNullOrEmpty(state.attemptId)||state.consumedMask<0||state.consumedMask>15)return false;
-            string steps=state.level==1?";objective;choose;recolor;merge;moves;coverage;orbit;pan;zoom;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
+            string steps=state.level==1?";objective;choose;recolor;merge;moves;coverage;orbit;pan;zoom;reset-view;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
             if(string.IsNullOrEmpty(state.step)||!steps.Contains(";"+state.step+";"))return false;
             if(state.step=="hint-follow"&&(!state.hintPresented||state.hintColor<0||state.hintColor>=game.PowerUpColorCount||state.hintTargets==null||state.hintTargets.Length==0||(state.consumedMask&2)==0))return false;
             if(state.step=="independent"&&state.level>=2&&state.level<=5&&(state.consumedMask&(1<<(state.level-2)))==0)return false;
@@ -156,7 +156,12 @@ namespace FloodFill.ThreeD.Tutorial
         {
             if(!Active)return;Activity();if(State.step!=gesture)return;
             gestureAmount+=amount;if(gestureAmount<(gesture=="zoom"?.2f:35))return;gestureAmount=0;
-            Advance(gesture=="orbit"?"pan":gesture=="pan"?"zoom":"independent");
+            Advance(gesture=="orbit"?"pan":gesture=="pan"?"zoom":"reset-view");
+        }
+        public void CameraViewResetCompleted()
+        {
+            if(!Active||State.step!="reset-view")return;
+            Activity();Advance("independent");
         }
         public void Acknowledge()
         {
@@ -255,6 +260,7 @@ namespace FloodFill.ThreeD.Tutorial
                     case "orbit":text="Drag with one finger to rotate the board. On desktop, use the left mouse button.";break;
                     case "pan":text="Drag with two fingers to pan. On desktop, drag with the right or middle mouse button.";break;
                     case "zoom":text="Pinch to zoom. On desktop, scroll the mouse wheel.";break;
+                    case "reset-view":text="Double-tap anywhere to reset the board’s position and zoom. On desktop, double-click.";break;
                     case "intro":text=lesson.introduction;break;
                     case "power":text="FREE tutorial use: select "+(State.level==2?"Color Swap":"Color Blast")+", choose "+TutorialLesson.ColorName(lesson.color)+" and tap the highlighted cube.";target=game.PowerUps.SelectedKind!=(PowerUpKind)(State.level-2)?ui.TutorialPowerTarget(State.level-2):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
                     case "hint":text="Press Smart Hint for one FREE tutorial recommendation. Follow it yourself.";target=ui.TutorialPowerTarget(1);break;
