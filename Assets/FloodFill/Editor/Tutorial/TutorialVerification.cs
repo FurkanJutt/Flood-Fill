@@ -100,14 +100,20 @@ namespace FloodFill.EditorTools
                     }
                     switch(t.State.step)
                     {
-                        case "objective":case "intro":case "moves":case "coverage":case "solver-info":
-                            if(t.State.step=="moves"||t.State.step=="coverage")
+                        case "objective":case "intro":case "moves":case "time":case "score":case "coverage":case "solver-info":
+                            if(t.State.step=="moves"||t.State.step=="time"||t.State.step=="score"||t.State.step=="coverage")
                             {
-                                var anchor=t.State.step=="moves"?t.ui.TutorialMovesTarget:t.ui.TutorialProgressTarget;
+                                var anchor=t.State.step=="moves"?t.ui.TutorialMovesTarget:t.State.step=="time"?t.ui.TutorialTimeTarget:t.State.step=="score"?t.ui.TutorialScoreTarget:t.ui.TutorialProgressTarget;
+                                Check(anchor!=null,"HUD lesson has its own information target: "+t.State.step);
+                                Check(SessionPersistence.TryLoad(out var infoCheckpoint)&&infoCheckpoint.tutorial.step==t.State.step&&(bool)typeof(TutorialManager).GetMethod("ValidCheckpoint",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,new object[]{infoCheckpoint}),"HUD lesson checkpoint can resume: "+t.State.step);
                                 if(t.presenter.informationHighlight==null||!t.presenter.informationHighlight.gameObject.activeInHierarchy)return;
                                 Check(!t.presenter.hand.gameObject.activeSelf,"HUD information uses no hand pointer");Check(t.presenter.informationHighlight.color.r==1&&t.presenter.informationHighlight.color.g==1&&t.presenter.informationHighlight.color.b==1&&!t.presenter.informationHighlight.fillCenter,"HUD information uses a single hollow white frame");
                             }
-                            double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");return;
+                            string readingStep=t.State.step;int readingMoves=game.MoveCount,readingScore=game.Score;
+                            double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");
+                            if(readingStep=="moves"||readingStep=="time"||readingStep=="score")
+                            {Check(t.State.step==(readingStep=="moves"?"time":readingStep=="time"?"score":"coverage"),"HUD explanations follow Moves, Time, Score, Coverage order");Check(game.MoveCount==readingMoves&&game.Score==readingScore,"HUD explanations do not consume moves or award score");}
+                            return;
                         case "choose":game.SelectColor(t.configuration.Lesson(lastLevel).color);return;
                         case "recolor":game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);return;
                         case "merge":game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),2);return;

@@ -22,6 +22,8 @@ namespace FloodFill.ThreeD
         }
         public RectTransform TutorialSolverTarget=>gameplayAutoSolverButton!=null?(RectTransform)gameplayAutoSolverButton.transform:null;
         public RectTransform TutorialMovesTarget=>moves!=null?moves.transform.parent as RectTransform:null;
+        public RectTransform TutorialTimeTarget=>captured!=null?captured.transform.parent as RectTransform:null;
+        public RectTransform TutorialScoreTarget=>score!=null?score.transform.parent as RectTransform:null;
         public RectTransform TutorialProgressTarget=>progress!=null?progress.transform.parent as RectTransform:null;
         public bool TutorialSolverBusy=>developmentSolver!=null||autoSolverPlaybackActive||autoSolverBudgetCheck!=null;
         public void LaunchTutorialPractice(int level)

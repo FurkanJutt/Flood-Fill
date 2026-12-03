@@ -23,7 +23,7 @@ namespace FloodFill.ThreeD.Tutorial
         public MobileUI ui;
         public TutorialState State=>game!=null?game.TutorialState:null;
         public bool Active=>State!=null&&(State.context==TutorialContext.Onboarding||State.context==TutorialContext.Practice);
-        public bool Reading=>Active&&(State.step=="objective"||State.step=="intro"||State.step=="moves"||State.step=="coverage"||State.step=="solver-info");
+        public bool Reading=>Active&&(State.step=="objective"||State.step=="intro"||State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||State.step=="solver-info");
         private float idle, cooldown, struggle, gestureAmount, presentationUntil;
         public bool PresentationActive=>Active&&Time.time<presentationUntil;
         private bool routed, ready, refreshing, recovery;
@@ -65,7 +65,7 @@ namespace FloodFill.ThreeD.Tutorial
         {
             var state=saved.tutorial;
             if(state==null||state.version!=1||state.definitionVersion!=Config.definitionVersion||state.level<1||state.level>6||state.level!=saved.numberedLevel||saved.numberedMode!=0||saved.difficulty!=0||saved.board?.voxels?.Length!=56||string.IsNullOrEmpty(state.attemptId)||state.consumedMask<0||state.consumedMask>15)return false;
-            string steps=state.level==1?";objective;choose;recolor;merge;moves;coverage;orbit;pan;zoom;reset-view;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
+            string steps=state.level==1?";objective;choose;recolor;merge;moves;time;score;coverage;orbit;pan;zoom;reset-view;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
             if(string.IsNullOrEmpty(state.step)||!steps.Contains(";"+state.step+";"))return false;
             if(state.step=="hint-follow"&&(!state.hintPresented||state.hintColor<0||state.hintColor>=game.PowerUpColorCount||state.hintTargets==null||state.hintTargets.Length==0||(state.consumedMask&2)==0))return false;
             if(state.step=="independent"&&state.level>=2&&state.level<=5&&(state.consumedMask&(1<<(state.level-2)))==0)return false;
@@ -182,7 +182,9 @@ namespace FloodFill.ThreeD.Tutorial
             {
                 case "objective":Advance("choose");break;
                 case "intro":Advance(State.level==3?"hint":State.level==5?"undo-move":State.level==6?"solver-info":"power");break;
-                case "moves":Advance("coverage");break;
+                case "moves":Advance("time");break;
+                case "time":Advance("score");break;
+                case "score":Advance("coverage");break;
                 case "coverage":Advance("orbit");break;
                 case "solver-info":Advance("independent");break;
             }
@@ -256,6 +258,8 @@ namespace FloodFill.ThreeD.Tutorial
                     case "recolor":text="Tap the highlighted region. Connected cubes of its original color change together.";Highlight(lesson.target);break;
                     case "merge":text="Choose "+TutorialLesson.ColorName(lesson.mergeColor)+", then tap this region. Matching face-neighbors merge into a larger group.";target=game.SelectedColorIndex==lesson.mergeColor?null:ui.TutorialColorTarget(lesson.mergeColor);Highlight(lesson.target);break;
                     case "moves":text="Each normal recolor uses one move. Finish before this move limit.";target=ui.TutorialMovesTarget;break;
+                    case "time":text="Time Elapsed shows how long you have been playing this level. Finishing faster can help with time-based goals and achievements.";target=ui.TutorialTimeTarget;break;
+                    case "score":text="Merge separate regions to earn points. Merging more regions in one move earns extra points. Winning adds a bonus, with higher scores for harder levels and fewer moves.";target=ui.TutorialScoreTarget;break;
                     case "coverage":text="The bar shows total coverage. To win, the whole board must also be connected in one color.";target=ui.TutorialProgressTarget;break;
                     case "orbit":text="Drag with one finger to rotate the board. On desktop, use the left mouse button.";break;
                     case "pan":text="Drag with two fingers to pan. On desktop, drag with the right or middle mouse button.";break;
@@ -271,7 +275,7 @@ namespace FloodFill.ThreeD.Tutorial
                     case "solver-info":text="Auto Solver is optional. Eligible hidden rewards can award stock. It cannot be bought with coins or diamonds. Two completed rewarded ads are planned, but ads are not available yet.";target=ui.TutorialSolverTarget;break;
                     default:text="Your turn! Merge regions and finish the board. Help appears if you pause for a while.";if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps?.highlights?.Clear();break;
                 }
-                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="coverage");
+                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage");
                 game.RefreshPowerUpUI();
             }
             finally{refreshing=false;}
