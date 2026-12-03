@@ -32,19 +32,7 @@ namespace FloodFill.EditorTools
                 config.definitionVersion=2;EditorUtility.SetDirty(config);AssetDatabase.SaveAssets();
             }
             for(int i=1;i<=6;i++)config.Definition(i,new[]{Color.green,Color.magenta,Color.yellow,new Color(1,.5f,0),Color.blue,Color.cyan});
-            const string hudPath="Assets/FloodFill/Prefabs/UI/GameplayHUD.prefab";
-            var hud=PrefabUtility.LoadPrefabContents(hudPath);
-            try
-            {
-                foreach(string name in new[]{"MOVESCard","ProgressTrack"})
-                {
-                    var target=hud.GetComponentsInChildren<Transform>(true).First(t=>t.name==name);
-                    var outline=target.GetComponent<Outline>();if(outline==null)outline=target.gameObject.AddComponent<Outline>();
-                    outline.effectColor=Color.white;outline.effectDistance=new Vector2(4,-4);outline.enabled=false;
-                }
-                PrefabUtility.SaveAsPrefabAsset(hud,hudPath);
-            }
-            finally{PrefabUtility.UnloadPrefabContents(hud);}
+            TutorialHighlightSetup.Install();
             AssetDatabase.SaveAssets();EditorApplication.Exit(0);
         }
     }

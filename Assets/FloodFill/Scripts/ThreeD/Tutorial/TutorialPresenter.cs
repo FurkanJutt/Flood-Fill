@@ -13,17 +13,20 @@ namespace FloodFill.ThreeD.Tutorial
         public RectTransform hand;
         public CanvasGroup group;
         public Transform worldTarget;
+        [Header("HUD Information Highlight")]
+        [Tooltip("Padding around the highlighted HUD control, in UI units.")]
+        [Min(1)] public float informationHighlightWidth=12f;
+        [Range(.5f,1)] public float informationHighlightMinimumAlpha=.85f;
+        [Min(.1f)] public float informationHighlightPulseSeconds=.65f;
         private RectTransform target;
-        private Outline informationOutline;
-        private bool outlineWasEnabled, information;
-        private Color outlineColor;
-        private Vector2 outlineDistance;
+        public Image informationHighlight;
+        private bool information;
         private Tween highlightTween;
+        private readonly Vector3[] targetCorners=new Vector3[4];
         private void ReleaseInformation()
         {
             highlightTween?.Kill();highlightTween=null;
-            if(informationOutline!=null){informationOutline.effectColor=outlineColor;informationOutline.effectDistance=outlineDistance;informationOutline.enabled=outlineWasEnabled;}
-            informationOutline=null;
+            if(informationHighlight!=null)informationHighlight.gameObject.SetActive(false);
         }
         private Vector3 resting;
         private Canvas canvas;
@@ -38,15 +41,10 @@ namespace FloodFill.ThreeD.Tutorial
         public void Show(string text,bool reading,RectTransform anchor,bool practice,bool informational=false)
         {
             ReleaseInformation();information=informational;
-            if(information&&anchor!=null)
+            if(information&&anchor!=null&&informationHighlight!=null)
             {
-                informationOutline=anchor.GetComponent<Outline>();
-                if(informationOutline!=null)
-                {
-                    outlineWasEnabled=informationOutline.enabled;outlineColor=informationOutline.effectColor;outlineDistance=informationOutline.effectDistance;
-                    informationOutline.enabled=true;informationOutline.effectDistance=new Vector2(4,-4);informationOutline.effectColor=Color.white;
-                    highlightTween=DOTween.To(()=>informationOutline.effectColor,c=>{if(informationOutline!=null)informationOutline.effectColor=c;},new Color(1,1,1,.45f),.7f).SetLoops(-1,LoopType.Yoyo).SetUpdate(true);
-                }
+                informationHighlight.color=Color.white;informationHighlight.gameObject.SetActive(true);
+                highlightTween=informationHighlight.DOFade(informationHighlightMinimumAlpha,informationHighlightPulseSeconds).SetLoops(-1,LoopType.Yoyo).SetUpdate(true);
             }
             instruction.text=text;if(background!=null)background.raycastTarget=reading;target=anchor;
             acknowledge.gameObject.SetActive(reading);exit.gameObject.SetActive(practice);
@@ -60,6 +58,15 @@ namespace FloodFill.ThreeD.Tutorial
         {
             if(!panel.activeInHierarchy)return;
             Camera uiCamera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+            if(information&&target!=null&&informationHighlight!=null)
+            {
+                target.GetWorldCorners(targetCorners);
+                var parent=(RectTransform)informationHighlight.transform.parent;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,RectTransformUtility.WorldToScreenPoint(uiCamera,targetCorners[0]),uiCamera,out var min);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,RectTransformUtility.WorldToScreenPoint(uiCamera,targetCorners[2]),uiCamera,out var max);
+                informationHighlight.rectTransform.anchoredPosition=(min+max)*.5f;
+                informationHighlight.rectTransform.sizeDelta=max-min+Vector2.one*informationHighlightWidth;
+            }
             Vector2 screen;
             if(target!=null)screen=RectTransformUtility.WorldToScreenPoint(uiCamera,target.TransformPoint(target.rect.center));
             else if(worldTarget!=null&&Camera.main!=null)screen=Camera.main.WorldToScreenPoint(worldTarget.position);

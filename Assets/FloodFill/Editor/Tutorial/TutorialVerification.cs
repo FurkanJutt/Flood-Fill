@@ -89,8 +89,8 @@ namespace FloodFill.EditorTools
                             if(t.State.step=="moves"||t.State.step=="coverage")
                             {
                                 var anchor=t.State.step=="moves"?t.ui.TutorialMovesTarget:t.ui.TutorialProgressTarget;
-                                if(anchor.GetComponent<UnityEngine.UI.Outline>()?.enabled!=true)return;
-                                Check(!t.presenter.hand.gameObject.activeSelf,"HUD information uses no hand pointer");Check(anchor.GetComponent<UnityEngine.UI.Outline>().effectColor.r==1,"HUD information has a white highlight");
+                                if(t.presenter.informationHighlight==null||!t.presenter.informationHighlight.gameObject.activeInHierarchy)return;
+                                Check(!t.presenter.hand.gameObject.activeSelf,"HUD information uses no hand pointer");Check(t.presenter.informationHighlight.color.r==1&&t.presenter.informationHighlight.color.g==1&&t.presenter.informationHighlight.color.b==1&&!t.presenter.informationHighlight.fillCenter,"HUD information uses a single hollow white frame");
                             }
                             double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");return;
                         case "choose":game.SelectColor(t.configuration.Lesson(lastLevel).color);return;
