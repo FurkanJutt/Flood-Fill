@@ -23,6 +23,8 @@ namespace FloodFill.ThreeD
         private Vector2 leftPosition,rightPosition;
         private bool cached;
         private int finalMoves, finalBudget;
+        private string rewardAttemptId;
+        private bool practiceReward;
         private double finalElapsedSeconds;
         private Vector3 movesScale, elapsedScale;
         private Color[] sparkleColors;
@@ -49,9 +51,18 @@ namespace FloodFill.ThreeD
             bool last=game.NumberedLevel==LevelProgression.LevelCount;
             primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.level==6)primaryLabel.text=Tutorial.TutorialPolicy.Practice?"BACK":"MAIN MENU";
             primaryLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,primaryLabel.GetPreferredValues(primaryLabel.text).x+8);levelsButton.SetActive(!last);
-            // Display placeholders only. No wallet, persistence or award calls.
-            coinReward.text="+100";gemReward.text="+5";
+            rewardAttemptId=game.EconomyAttempt?.id??game.ScoringAttempt?.id??game.CurrentAchievementAttempt?.id;practiceReward=game.IsPractice;
+            RefreshRewardLabels();
         }
+        private void RefreshRewardLabels()
+        {
+            // Read the committed result receipt; refreshing never awards currency.
+            long awardedCoins=0,awardedDiamonds=0;
+            if(!practiceReward)Economy.EconomyService.TryGetLevelReward(rewardAttemptId,out awardedCoins,out awardedDiamonds);
+            if(coinReward!=null)coinReward.text="+"+awardedCoins.ToString("N0");
+            if(gemReward!=null)gemReward.text="+"+awardedDiamonds.ToString("N0");
+        }
+
         private void Cache()
         {
             if(cached)return;leftPosition=leftLaurel.anchoredPosition;rightPosition=rightLaurel.anchoredPosition;movesScale=moves.rectTransform.localScale;elapsedScale=elapsedTime.rectTransform.localScale;
@@ -65,6 +76,7 @@ namespace FloodFill.ThreeD
         private void OnEnable()
         {
             if(!Application.isPlaying)return;
+            Economy.EconomyService.Changed+=RefreshRewardLabels;RefreshRewardLabels();
             Cache();StopAnimations();AnimationStartCount++;
             glowTime=0;
             for(int i=0;i<sparkleColors.Length;i++)
@@ -153,6 +165,7 @@ namespace FloodFill.ThreeD
         }
         private void OnDisable()
         {
+            Economy.EconomyService.Changed-=RefreshRewardLabels;
             StopAnimations();IsCountingStatistics=false;
             if(!cached)return;
             if(heroGlow!=null){heroGlow.color=glowColor;heroGlow.rectTransform.localRotation=glowRotation;heroGlow.rectTransform.localScale=glowScale;}

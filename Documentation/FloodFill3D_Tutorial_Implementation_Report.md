@@ -102,7 +102,7 @@ Lifecycle callbacks remain best-effort. Atomic replacement, a launch intent and 
 
 ## Economy and achievement integration
 
-No economy values, star formulas, difficulty thresholds or unrelated unlock rules changed. Initial onboarding uses configured eligible rewards and normal reward deduplication. Goals remain optional. Cyan indicators remain goal UI, not a new currency. Existing victory reward placeholders remain presentation-only.
+No economy values, star formulas, difficulty thresholds or unrelated unlock rules changed. Initial onboarding uses configured eligible rewards and normal reward deduplication. Goals remain optional. Cyan indicators remain goal UI, not a new currency. Victory reward labels now display committed payouts, as described below.
 
 Free direct effects carry `AchievementAction.tutorialDemonstration` through the checkpoint/reducer. The receipt and unique-capture dedupe remain monotonic, but demonstration effects do not grant paid power-use or skill-action statistics. Free Hint records no paid hint/following receipt. Assistance is retained for score/achievement restrictions. Ordinary compatible moves and onboarding wins can progress achievements; the entire attempt is not marked as development/ineligible.
 
@@ -199,3 +199,9 @@ The expanded uGUI Outline duplicated the entire colored card in four offset dire
 ### Level 1 double-tap reset lesson
 
 Added the persisted semantic step `reset-view` immediately after zoom and before independent play. It asks the player to double-tap anywhere (double-click on desktop) to reset the board's pan position and zoom using the existing camera reset animation. The lesson recognizes taps over non-navigational HUD UI as well as the board; ordinary UI gesture restrictions remain unchanged outside this step. A single tap or a programmatic reset cannot complete it. Completion is checkpointed only after the user-triggered reset finishes. Orientation is retained, matching the existing camera behavior. The 203-check tutorial verification passed in a disposable project, including saved-step validation, single-tap rejection, automatic-reset rejection, actual pan/zoom restoration, animation completion and unchanged move count.
+
+### Tutorial currency and victory reward labels
+
+Removed the legacy fixed +100 coins / +5 diamonds labels from VictoryPopup. Each eligible outcome records its payout in the existing economy audit history, atomically with the wallet transaction. The popup reads this attempt receipt and refreshes on economy changes; displaying or refreshing it cannot award currency again. Amounts include credits deferred by wallet caps. Non-improving replays and practice runs show +0. Existing reward rates and eligibility rules are unchanged. Tools → Flood Fill → Tutorial → Play Tutorial continues to use a disposable profile, so its balances do not alter the player's real wallet.
+
+The updated tutorial verification passed **228 checks** in `/tmp/FloodLevelVerify`, including actual payouts for all six lessons, popup labels, live currency refresh, receipt reload, duplicate-payment prevention, zero-reward replay/practice and final Main Menu wallet labels. The separate older economy regression did not pass: it stops on obsolete authored UI-count/card assumptions before its transaction checks. No real player data was reset or changed by verification.

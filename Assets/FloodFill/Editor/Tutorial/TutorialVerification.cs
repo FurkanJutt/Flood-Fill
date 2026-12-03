@@ -60,13 +60,28 @@ namespace FloodFill.EditorTools
                         Check(engine.Level(game.CurrentAchievementAttempt.key).completed,"Eligible tutorial clear reaches achievement progression");
                         Check(engine.Statistics().powerUses.All(n=>n==0)&&engine.Statistics().hintsFollowed==0,"Free demonstrations and advice cannot farm paid power or hint-following statistics");
                         long paidCoins=EconomyService.Coins,paidDiamonds=EconomyService.Diamonds;SessionPersistence.Save(game.CapturePowerUpCheckpoint());Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Repeated outcome recovery pays no duplicate rewards");
-                        Check(EconomyService.Coins>coins,"Eligible tutorial completion grants configured rewards");coins=EconomyService.Coins;
+                        Check(EconomyService.Coins>coins,"Eligible tutorial completion grants configured rewards");
+                        Check(EconomyService.TryGetLevelReward(game.EconomyAttempt.id,out var earnedCoins,out var earnedDiamonds)&&earnedCoins==EconomyService.Coins-coins&&earnedDiamonds==EconomyService.Diamonds-diamonds,"Per-attempt reward receipt matches actual tutorial payout");
+                        var popup=t.ui.GetComponentInChildren<VictoryPopup>(true);popup.Present(game);
+                        Check(popup.coinReward.text=="+"+earnedCoins.ToString("N0")&&popup.gemReward.text=="+"+earnedDiamonds.ToString("N0"),"Victory currency texts match the committed receipt");
+                        popup.Present(game);Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Refreshing reward labels does not award again");
+                        if(t.State.level==1)
+                        {
+                            var replay=JsonUtility.FromJson<SessionSaveData>(JsonUtility.ToJson(game.CapturePowerUpCheckpoint()));replay.economyAttempt.id="replay-no-improvement";
+                            EconomyService.RecoverCheckpoint(replay);Check(EconomyService.TryGetLevelReward(replay.economyAttempt.id,out var replayCoins,out var replayDiamonds)&&replayCoins==0&&replayDiamonds==0,"A no-improvement replay records zero new rewards");
+                            Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Replay outcome does not duplicate wallet payout");
+                            PowerUpInventory.ResetCacheForVerification();Check(EconomyService.TryGetLevelReward(game.EconomyAttempt.id,out var restoredCoins,out var restoredDiamonds)&&restoredCoins==earnedCoins&&restoredDiamonds==earnedDiamonds,"Payout receipt survives inventory reload");
+                            popup.coinReward.text=popup.gemReward.text="stale";var notificationFixture=PowerUpInventory.ReadIsolatedTestProfile(root);
+                            Check(PowerUpInventory.SaveIsolatedTestProfile(root,notificationFixture.economy,notificationFixture.stock,out _),"Economy refresh fixture commits");
+                            Check(popup.coinReward.text=="+"+earnedCoins.ToString("N0")&&popup.gemReward.text=="+"+earnedDiamonds.ToString("N0"),"Visible victory labels refresh on economy changes");
+                        }
+                        coins=EconomyService.Coins;
                         t.ResultAction();return;
                     }
                     if(!Ready())return;
                     if(lastLevel!=t.State.level)
                     {
-                        lastLevel=t.State.level;
+                        lastLevel=t.State.level;diamonds=EconomyService.Diamonds;
                         var bar=t.ui.GetComponentInChildren<PowerUpBar>(true);
                         Check(!bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial owns layout without expanding hidden slots");
                         foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps its normal slot width");
@@ -163,6 +178,7 @@ namespace FloodFill.EditorTools
                 }
                 if(stage==3&&game.State==GameManager.GameState.Won)
                 {
+                    var practicePopup=t.ui.GetComponentInChildren<VictoryPopup>(true);practicePopup.Present(game);Check(practicePopup.coinReward.text=="+0"&&practicePopup.gemReward.text=="+0","Practice popup does not advertise unawarded currency");
                     t.ExitPractice();Check(!TutorialPolicy.Active,"Practice releases overlay/input restrictions");Check(File.ReadAllText(SessionPersistence.SavePath)==ordinary,"Practice preserves ordinary Continue byte-for-byte");
                     Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==baseline,"Practice grants no campaign progress");Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds&&Stock().SequenceEqual(stock),"Practice does not change currency or inventory");
                     Check(game.ContinueSavedGame(),"Ordinary Continue remains loadable after practice");t.ui.EnterTutorialHUD();Check(!TutorialPolicy.Active,"Ordinary replay of lesson 1 does not enable tutorial");
@@ -178,7 +194,9 @@ namespace FloodFill.EditorTools
         {
             if(!Application.isPlaying||stage!=1||t==null||t.Active)return;
             Check(TutorialStartup.Profile?.completed==true,"Level 6 final action persists completion");
-            Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");t.ui.StartSelectedLevel(0,0,1);stage=2;
+            Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");
+            var displays=t.ui.GetComponentsInChildren<CurrencyDisplay>(true).Where(d=>d.gameObject.activeInHierarchy).ToArray();
+            Check(displays.Length>0&&displays.All(d=>d.coins.text==EconomyService.Coins.ToString("N0")&&d.diamonds.text==EconomyService.Diamonds.ToString("N0")),"Main Menu currency texts refresh to the earned tutorial balance");t.ui.StartSelectedLevel(0,0,1);stage=2;
         }
     }
 }

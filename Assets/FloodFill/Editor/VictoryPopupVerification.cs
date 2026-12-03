@@ -91,7 +91,8 @@ namespace FloodFill.EditorTools
                     Check(popup.level.text=="LEVEL 1"&&popup.moves.text==$"<color=#FFD341>0</color> / {game.CurrentMoveBudget}","Move count starts at zero while keeping full budget");
                     Check(popup.best.text==LevelProgression.Get(0,0,1).bestMoves.ToString()&&popup.elapsedTime.text=="00:00"&&popup.IsCountingStatistics,"Best remains final while elapsed count starts at zero");
                     Check(popup.stars.Count(s=>s.sprite==s.GetComponent<UIState>().selectedSprite)==LevelProgression.Stars(game.MoveCount,game.CurrentMoveBudget),"Stars reflect this win's efficiency");
-                    Check(popup.coinReward.text=="+100"&&popup.gemReward.text=="+5","Fixed display-only rewards");
+                    FloodFill.ThreeD.Economy.EconomyService.TryGetLevelReward(game.EconomyAttempt?.id,out var awardedCoins,out var awardedDiamonds);
+                    Check(popup.coinReward.text=="+"+awardedCoins.ToString("N0")&&popup.gemReward.text=="+"+awardedDiamonds.ToString("N0"),"Committed result rewards displayed");
                     Check(popup.primaryLabel.text=="NEXT LEVEL"&&popup.levelsButton.activeSelf,"Ordinary win actions");
                     Check(popup.confetti.Length==60&&popup.confetti.All(c=>!c.raycastTarget),"Bounded confetti pool never blocks input");
                     Check(popup.rewardSparkles.Length==2&&popup.rewardSparkles.All(s=>!s.raycastTarget),"Both authored reward sparkles are bound and do not block input");

@@ -199,10 +199,29 @@ namespace FloodFill.ThreeD.Economy
             if(saved.gameState==(int)GameManager.GameState.Won&&saved.numberedLevel>0&&(attempt==null||attempt.Eligible))
             {
                 var goals=LevelProgression.Get(saved.numberedMode,saved.difficulty,saved.numberedLevel).earnedGoalIds??Array.Empty<string>();
-                PowerUpInventory.TransactEconomy(s=>EconomyRules.Level(s.economy,Config,SessionPersistence.LevelId(saved.numberedMode,saved.difficulty,saved.numberedLevel),saved.difficulty,LevelProgression.Stars(saved),goals,true,true,out _),out _);
+                string attemptId=attempt?.id??saved.scoring?.id??saved.achievementAttempt?.id;
+                string receiptId=string.IsNullOrEmpty(attemptId)?null:"level-result:"+attemptId;
+                if(receiptId==null||!Data.history.Exists(h=>h.id==receiptId))
+                    PowerUpInventory.TransactEconomy(s=>
+                    {
+                        // Freeze this attempt's payout in the same durable wallet transaction.
+                        // Include owed credits so a currency cap does not hide earned rewards.
+                        long beforeCoins=s.economy.coins+s.economy.owedCoins,beforeDiamonds=s.economy.diamonds+s.economy.owedDiamonds;
+                        bool awarded=EconomyRules.Level(s.economy,Config,SessionPersistence.LevelId(saved.numberedMode,saved.difficulty,saved.numberedLevel),saved.difficulty,LevelProgression.Stars(saved),goals,true,true,out _);
+                        if(receiptId!=null)EconomyRules.Audit(s.economy,receiptId,"level result",s.economy.coins+s.economy.owedCoins-beforeCoins,s.economy.diamonds+s.economy.owedDiamonds-beforeDiamonds);
+                        return awarded||receiptId!=null;
+                    },out _);
             }
             if(attempt!=null&&Data.solver!=null&&Data.solver.active&&Data.solver.id==attempt.solverActivationId&&saved.gameState!=(int)GameManager.GameState.Playing)
                 EndSolver(attempt.solverActivationId,false);
+        }
+        public static bool TryGetLevelReward(string attemptId,out long coins,out long diamonds)
+        {
+            coins=diamonds=0;
+            if(string.IsNullOrEmpty(attemptId)||!Ensure())return false;
+            var receipt=Data.history.Find(h=>h.id=="level-result:"+attemptId);
+            if(receipt==null)return false;
+            coins=receipt.coins;diamonds=receipt.diamonds;return true;
         }
         public static bool HasPendingSolver(EconomyAttempt attempt)=>attempt!=null&&attempt.autoSolverUsed&&Ensure()&&Data.solver!=null&&Data.solver.active&&!Data.solver.refunded&&Data.solver.id==attempt.solverActivationId&&Data.solver.attemptId==attempt.id;
         public static bool TryGetPendingSolverPlan(EconomyAttempt attempt,int moveCount,out int[] targets,out int[] colors)
