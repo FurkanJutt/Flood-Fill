@@ -13,6 +13,11 @@ namespace FloodFill.ThreeD.Tutorial
     {
         public static TutorialManager Instance {get;internal set;}
         public TutorialConfiguration configuration;
+        private TutorialConfiguration activeConfiguration;
+        private TutorialConfiguration Config=>activeConfiguration!=null?activeConfiguration:configuration;
+        public TutorialLesson CurrentLesson=>Config.Lesson(State.level);
+        private void SelectDefinitionVersion(int version)
+        {activeConfiguration=version==1&&configuration.definitionVersion!=1?Resources.Load<TutorialConfiguration>("FloodTutorialLegacy"):null;}
         public TutorialPresenter presenter;
         public GameManager game;
         public MobileUI ui;
@@ -45,7 +50,7 @@ namespace FloodFill.ThreeD.Tutorial
             {Recovery("The tutorial save could not be read. Your files will be preserved. Restart this lesson?");yield break;}
             if(loaded&&saved.tutorial?.context==TutorialContext.Onboarding)
             {
-                game.TutorialState=saved.tutorial;
+                game.TutorialState=saved.tutorial;SelectDefinitionVersion(saved.tutorial.definitionVersion);
                 if(!ValidCheckpoint(saved))
                 {Recovery("This tutorial version needs recovery. Your files will be preserved. Restart this lesson?");yield break;}
                 if(saved.gameState==(int)GameManager.GameState.Playing && game.ContinueSavedGame())
@@ -59,7 +64,7 @@ namespace FloodFill.ThreeD.Tutorial
         private bool ValidCheckpoint(SessionSaveData saved)
         {
             var state=saved.tutorial;
-            if(state==null||state.version!=1||state.definitionVersion!=configuration.definitionVersion||state.level<1||state.level>6||state.level!=saved.numberedLevel||saved.numberedMode!=0||saved.difficulty!=0||saved.board?.voxels?.Length!=56||string.IsNullOrEmpty(state.attemptId)||state.consumedMask<0||state.consumedMask>15)return false;
+            if(state==null||state.version!=1||state.definitionVersion!=Config.definitionVersion||state.level<1||state.level>6||state.level!=saved.numberedLevel||saved.numberedMode!=0||saved.difficulty!=0||saved.board?.voxels?.Length!=56||string.IsNullOrEmpty(state.attemptId)||state.consumedMask<0||state.consumedMask>15)return false;
             string steps=state.level==1?";objective;choose;recolor;merge;moves;coverage;orbit;pan;zoom;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
             if(string.IsNullOrEmpty(state.step)||!steps.Contains(";"+state.step+";"))return false;
             if(state.step=="hint-follow"&&(!state.hintPresented||state.hintColor<0||state.hintColor>=game.PowerUpColorCount||state.hintTargets==null||state.hintTargets.Length==0||(state.consumedMask&2)==0))return false;
@@ -79,16 +84,18 @@ namespace FloodFill.ThreeD.Tutorial
                 var p=TutorialStartup.Profile??new TutorialProfile();p.nextLevel=level;p.pendingTransition="launch:"+level;
                 if(!TutorialStartup.Store(p))return;
             }
+            activeConfiguration=null;
+            if(context==TutorialContext.Onboarding&&SessionPersistence.TryLoadLevel(0,0,level,out var stored,out _)&&stored.generationParameters=="Authored tutorial v1")SelectDefinitionVersion(1);
             ready=false;displayed=null;idle=struggle=cooldown=0;
-            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=configuration.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
+            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=Config.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
             game.StartTutorialLevel(level,game.TutorialState);ui.EnterTutorialHUD();
         }
-        public NumberedLevelDefinition Definition()=>configuration.Definition(State.level,game.TutorialPalette);
+        public NumberedLevelDefinition Definition()=>Config.Definition(State.level,game.TutorialPalette);
         public void PrepareRestart()
         {
             if(!Active)return;
             int level=State.level;var context=State.context;
-            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=configuration.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
+            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=Config.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
             ready=false;displayed=null;idle=struggle=0;game.TutorialReading=true;
             if(context==TutorialContext.Practice)State.practiceStock=new[]{PowerUpInventory.Quantity(PowerUpKind.ColorSwap),PowerUpInventory.Quantity(PowerUpKind.SmartHint),PowerUpInventory.Quantity(PowerUpKind.ColorBlast),PowerUpInventory.Quantity(PowerUpKind.Undo)};
         }
@@ -103,9 +110,9 @@ namespace FloodFill.ThreeD.Tutorial
         public bool AllowsColor(int color)
         {
             if(!Active||State.step=="independent")return true;
-            if(State.step=="choose"||State.step=="recolor"||State.step=="undo-move")return color==configuration.Lesson(State.level).color;
-            if(State.step=="merge")return color==2;
-            if(State.step=="power")return color==configuration.Lesson(State.level).color;
+            if(State.step=="choose"||State.step=="recolor"||State.step=="undo-move")return color==Config.Lesson(State.level).color;
+            if(State.step=="merge")return color==CurrentLesson.mergeColor;
+            if(State.step=="power")return color==Config.Lesson(State.level).color;
             if(State.step=="hint-follow")return color==State.hintColor;
             return false;
         }
@@ -115,7 +122,7 @@ namespace FloodFill.ThreeD.Tutorial
             if(State.step=="independent")return true;
             int logical=game.BoardManager.LogicalIndex(cell);
             if(State.step=="hint-follow")return State.hintTargets!=null&&Array.IndexOf(State.hintTargets,logical)>=0;
-            return (State.step=="recolor"||State.step=="merge"||State.step=="undo-move"||State.step=="power")&&logical==configuration.Lesson(State.level).target;
+            return (State.step=="recolor"||State.step=="merge"||State.step=="undo-move"||State.step=="power")&&logical==Config.Lesson(State.level).target;
         }
         public void Activity(bool refresh=false)
         {
@@ -123,7 +130,7 @@ namespace FloodFill.ThreeD.Tutorial
             if(State.step=="independent"&&game.PowerUps!=null&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
         }
         public void ColorSelected(int color)
-        {if(Active&&State.step=="choose"&&color==configuration.Lesson(State.level).color)Advance("recolor");}
+        {if(Active&&State.step=="choose"&&color==Config.Lesson(State.level).color)Advance("recolor");}
         public void ActionCommitted(int kind,VoxelCell target,int color)
         {
             if(!Active)return;
@@ -236,29 +243,29 @@ namespace FloodFill.ThreeD.Tutorial
                 game.TutorialReading=Reading;
                 if(displayed==State.step)return;displayed=State.step;
                 presenter.worldTarget=null;
-                string text="";RectTransform target=null;var lesson=configuration.Lesson(State.level);
+                string text="";RectTransform target=null;var lesson=Config.Lesson(State.level);
                 switch(State.step)
                 {
                     case "objective":text="Make the entire connected board one color before moves run out. You can recolor any connected region.";break;
                     case "choose":text="Choose the highlighted color.";target=ui.TutorialColorTarget(lesson.color);break;
                     case "recolor":text="Tap the highlighted region. Connected cubes of its original color change together.";Highlight(lesson.target);break;
-                    case "merge":text="Choose yellow, then tap this region. Matching face-neighbors merge into a larger group.";target=game.SelectedColorIndex==2?null:ui.TutorialColorTarget(2);Highlight(lesson.target);break;
+                    case "merge":text="Choose "+TutorialLesson.ColorName(lesson.mergeColor)+", then tap this region. Matching face-neighbors merge into a larger group.";target=game.SelectedColorIndex==lesson.mergeColor?null:ui.TutorialColorTarget(lesson.mergeColor);Highlight(lesson.target);break;
                     case "moves":text="Each normal recolor uses one move. Finish before this move limit.";target=ui.TutorialMovesTarget;break;
                     case "coverage":text="The bar shows total coverage. To win, the whole board must also be connected in one color.";target=ui.TutorialProgressTarget;break;
                     case "orbit":text="Drag with one finger to rotate the board. On desktop, use the left mouse button.";break;
                     case "pan":text="Drag with two fingers to pan. On desktop, drag with the right or middle mouse button.";break;
                     case "zoom":text="Pinch to zoom. On desktop, scroll the mouse wheel.";break;
                     case "intro":text=lesson.introduction;break;
-                    case "power":text="FREE tutorial use: select "+(State.level==2?"Color Swap":"Color Blast")+", choose green and tap the highlighted cube.";target=game.PowerUps.SelectedKind!=(PowerUpKind)(State.level-2)?ui.TutorialPowerTarget(State.level-2):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
+                    case "power":text="FREE tutorial use: select "+(State.level==2?"Color Swap":"Color Blast")+", choose "+TutorialLesson.ColorName(lesson.color)+" and tap the highlighted cube.";target=game.PowerUps.SelectedKind!=(PowerUpKind)(State.level-2)?ui.TutorialPowerTarget(State.level-2):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
                     case "hint":text="Press Smart Hint for one FREE tutorial recommendation. Follow it yourself.";target=ui.TutorialPowerTarget(1);break;
                     case "hint-follow":text="Choose the recommended color and tap the highlighted region. This hint does not play the move for you.";target=game.SelectedColorIndex==State.hintColor?null:ui.TutorialColorTarget(State.hintColor);if(State.hintTargets?.Length>0){if(game.PowerUps.CurrentHint==null)Highlight(State.hintTargets[0]);else presenter.worldTarget=game.BoardManager.CellAtLogical(State.hintTargets[0])?.transform;}break;
-                    case "undo-move":text="Choose purple and tap this region. Then we will reverse this nonterminal move.";target=game.SelectedColorIndex==lesson.color?null:ui.TutorialColorTarget(lesson.color);Highlight(lesson.target);break;
+                    case "undo-move":text="Choose "+TutorialLesson.ColorName(lesson.color)+(Config.definitionVersion>=2?", a color absent from this board, and tap this region. Then undo it.":" and tap this region. Then undo it.");target=game.SelectedColorIndex==lesson.color?null:ui.TutorialColorTarget(lesson.color);Highlight(lesson.target);break;
                     case "undo":text="Press Undo (FREE). It returns the last action and move. It does not rewind time or refund spent power-ups. Only one action is kept.";target=ui.TutorialPowerTarget(3);break;
                     case "undo-wait":text="Returning to the last view and restoring the board…";break;
                     case "solver-info":text="Auto Solver is optional. Eligible hidden rewards can award stock. It cannot be bought with coins or diamonds. Two completed rewarded ads are planned, but ads are not available yet.";target=ui.TutorialSolverTarget;break;
                     default:text="Your turn! Merge regions and finish the board. Help appears if you pause for a while.";if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps?.highlights?.Clear();break;
                 }
-                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice);
+                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="coverage");
                 game.RefreshPowerUpUI();
             }
             finally{refreshing=false;}

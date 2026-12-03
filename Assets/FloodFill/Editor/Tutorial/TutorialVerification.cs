@@ -67,6 +67,9 @@ namespace FloodFill.EditorTools
                     if(lastLevel!=t.State.level)
                     {
                         lastLevel=t.State.level;
+                        var bar=t.ui.GetComponentInChildren<PowerUpBar>(true);
+                        Check(!bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial owns layout without expanding hidden slots");
+                        foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps its normal slot width");
                         // Batch mode normally excludes achievement fixtures. Explicitly enable this disposable attempt to exercise real reducer policy.
                         game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
                         Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
@@ -83,6 +86,12 @@ namespace FloodFill.EditorTools
                     switch(t.State.step)
                     {
                         case "objective":case "intro":case "moves":case "coverage":case "solver-info":
+                            if(t.State.step=="moves"||t.State.step=="coverage")
+                            {
+                                var anchor=t.State.step=="moves"?t.ui.TutorialMovesTarget:t.ui.TutorialProgressTarget;
+                                if(anchor.GetComponent<UnityEngine.UI.Outline>()?.enabled!=true)return;
+                                Check(!t.presenter.hand.gameObject.activeSelf,"HUD information uses no hand pointer");Check(anchor.GetComponent<UnityEngine.UI.Outline>().effectColor.r==1,"HUD information has a white highlight");
+                            }
                             double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");return;
                         case "choose":game.SelectColor(t.configuration.Lesson(lastLevel).color);return;
                         case "recolor":game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);return;
@@ -94,7 +103,7 @@ namespace FloodFill.EditorTools
                             var kind=(PowerUpKind)(lastLevel-2);var target=game.BoardManager.CellAtLogical(t.configuration.Lesson(lastLevel).target);int oldMask=t.State.consumedMask;
                             Check(!game.CommitPowerUpRecolor(kind,target,target.ColorIndex,game.PowerUps.settings)&&t.State.consumedMask==oldMask,"Invalid free edit consumes no allowance");
                             game.PowerUps.Select(kind);game.PowerUps.CancelActivePowerUp();Check(t.State.consumedMask==oldMask,"Cancelled targeting preserves allowance");
-                            game.PowerUps.Select(kind);game.SelectColor(0);game.ExecuteHintMove(target,0); // HandleCube commits real targeting path.
+                            game.PowerUps.Select(kind);game.SelectColor(t.CurrentLesson.color);game.ExecuteHintMove(target,t.CurrentLesson.color); // HandleCube commits real targeting path.
                             Check(t.State.step=="independent"&&(t.State.consumedMask&(1<<(int)kind))!=0,"Successful free edit advances atomically");return;
                         case "hint":if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps.Select(PowerUpKind.SmartHint);return;
                         case "hint-follow":
@@ -102,7 +111,7 @@ namespace FloodFill.EditorTools
                             Check(t.State.hintPresented&&t.State.consumedMask==2,"Hint presentation durably consumes only tutorial allowance");
                             Check(game.PowerUpsUsed(PowerUpKind.SmartHint)==0,"Free hint has no paid usage count");
                             game.ExecuteHintMove(game.BoardManager.CellAtLogical(t.State.hintTargets[0]),t.State.hintColor);Check(t.State.step=="independent","Following actual hint completes lesson");return;
-                        case "undo-move":beforeUndo=game.CapturePowerUpCheckpoint().board;game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);return;
+                        case "undo-move":beforeUndo=game.CapturePowerUpCheckpoint().board;Check(game.BoardManager.ActiveCells.All(c=>c.ColorIndex!=t.CurrentLesson.color),"Undo lesson chooses a color absent from the board");game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),t.CurrentLesson.color);return;
                         case "undo":Check(game.PowerUps.TryUndo(),"Free Undo uses existing restoration");return;
                         case "undo-wait":return;
                         case "independent":
@@ -133,7 +142,7 @@ namespace FloodFill.EditorTools
                     if(!Ready())return;
                     Check(t.Active&&TutorialPolicy.Practice,"How to Play launches explicit isolated practice context");
                     if(t.State.step=="intro"){t.Acknowledge();return;}
-                    if(t.State.step=="power"){game.PowerUps.Select(PowerUpKind.ColorBlast);game.SelectColor(0);game.ExecuteHintMove(game.BoardManager.CellAtLogical(61),0);return;}
+                    if(t.State.step=="power"){game.PowerUps.Select(PowerUpKind.ColorBlast);game.SelectColor(t.CurrentLesson.color);game.ExecuteHintMove(game.BoardManager.CellAtLogical(61),t.CurrentLesson.color);return;}
                     if(game.State!=GameManager.GameState.Won){SolveMove();return;}
                 }
                 if(stage==3&&game.State==GameManager.GameState.Won)

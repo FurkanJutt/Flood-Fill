@@ -10,7 +10,8 @@ namespace FloodFill.ThreeD.Tutorial
         public string title;
         [TextArea] public string introduction;
         [Tooltip("64 logical positions; -1 marks the hollow interior.")] public int[] colors;
-        public int target=60, color=1;
+        public int target=60, color=1, mergeColor=2;
+        public static string ColorName(int color)=>new[]{"green","purple","yellow","orange","blue","cyan"}[Mathf.Clamp(color,0,5)];
         public int[] witnessRegions, witnessColors;
         public SecondaryGoalDefinition[] goals;
     }

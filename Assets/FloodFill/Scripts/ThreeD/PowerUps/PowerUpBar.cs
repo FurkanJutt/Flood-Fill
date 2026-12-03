@@ -12,10 +12,36 @@ namespace FloodFill.ThreeD.PowerUps
         public UIState[] backgroundStates,iconStates;
         public TMP_Text[] quantities,names;
         private PowerUpController owner;
-        private bool bound;
+        private bool bound, ownsTutorialLayout, layoutWasEnabled;
+        private HorizontalLayoutGroup layout;
+        private Vector2[] quantitySizes;
+        private TextWrappingModes[] quantityWrapping;
+        private void TutorialLayout()
+        {
+            bool tutorial=Tutorial.TutorialPolicy.Active;
+            if(tutorial&&!ownsTutorialLayout)
+            {
+                layout=GetComponent<HorizontalLayoutGroup>();layoutWasEnabled=layout!=null&&layout.enabled;
+                // Resolve all three normal slots before hiding any controls.
+                foreach(var b in buttons)b.gameObject.SetActive(true);
+                if(layoutWasEnabled)LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)transform);
+                if(layout!=null)layout.enabled=false;
+                ownsTutorialLayout=true;
+            }
+            else if(!tutorial&&ownsTutorialLayout)RestoreTutorialLayout();
+        }
+        private void RestoreTutorialLayout()
+        {
+            if(!ownsTutorialLayout)return;
+            foreach(var b in buttons)b.gameObject.SetActive(true);
+            if(layout!=null)layout.enabled=layoutWasEnabled;
+            ownsTutorialLayout=false;LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+        }
         private static readonly string[] Labels={"COLOR SWAP","SMART HINT","COLOR BLAST"};
         private void Awake()
         {
+            quantitySizes=new Vector2[quantities.Length];quantityWrapping=new TextWrappingModes[quantities.Length];
+            for(int i=0;i<quantities.Length;i++){quantitySizes[i]=quantities[i].rectTransform.sizeDelta;quantityWrapping[i]=quantities[i].textWrappingMode;}
             for(int i=0;i<buttons.Length;i++){int index=i;buttons[i].onClick.AddListener(()=>
             {
                 owner?.Select((PowerUpKind)index);
@@ -30,12 +56,13 @@ namespace FloodFill.ThreeD.PowerUps
         private void OnDisable()
         {
             if(owner!=null&&bound){owner.Changed-=Refresh;owner.CancelActivePowerUp();}bound=false;
+            RestoreTutorialLayout();
             foreach(var b in buttons)if(b!=null){b.transform.DOKill();}
         }
         public void Refresh()
         {
             if(owner==null||owner.settings==null)return;var settings=owner.settings;
-            // Layout is authored in the prefab; refresh only live power-up state.
+            TutorialLayout();
             for(int i=0;i<3;i++)
             {
                 var kind=(PowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
@@ -46,7 +73,10 @@ namespace FloodFill.ThreeD.PowerUps
                 iconStates[i].ApplyState(selected,disabled);
                 quantities[i].gameObject.SetActive(settings.showQuantityIndicators);
                 if(settings.quantityFont!=null)quantities[i].font=settings.quantityFont;quantities[i].fontStyle=settings.quantityFontStyle;
-                quantities[i].text=Tutorial.TutorialPolicy.ShowFree(kind)?"FREE":settings.Unlimited?"∞":Tutorial.TutorialPolicy.Quantity(kind).ToString();
+                bool free=Tutorial.TutorialPolicy.ShowFree(kind);
+                quantities[i].textWrappingMode=free?TextWrappingModes.NoWrap:quantityWrapping[i];
+                quantities[i].rectTransform.sizeDelta=free?new Vector2(Mathf.Max(92,quantitySizes[i].x),quantitySizes[i].y):quantitySizes[i];
+                quantities[i].text=free?"FREE":settings.Unlimited?"∞":Tutorial.TutorialPolicy.Quantity(kind).ToString();
                 names[i].gameObject.SetActive(settings.showPowerUpNames);names[i].text=owner.State==PowerUpState.Calculating&&i==1?"CALCULATING…":Labels[i];
                 if(owner.State!=PowerUpState.Calculating)icons[i].rectTransform.localRotation=Quaternion.identity;
             }

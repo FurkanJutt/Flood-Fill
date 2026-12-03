@@ -11,7 +11,7 @@ namespace FloodFill.EditorTools
     public sealed class TutorialMenu:EditorWindow
     {
         int lesson=1;Vector2 scroll;
-        [MenuItem("Tools/Flood Fill/Tutorial Menu")]
+        [MenuItem("Tools/Flood Fill/Tutorial/Tutorial Menu")]
         public static void Open()=>GetWindow<TutorialMenu>("Tutorial Menu");
         void OnGUI()
         {

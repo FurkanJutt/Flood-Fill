@@ -110,7 +110,7 @@ Player Auto Solver retains its separate one-star/restricted policy. Development 
 
 ## Editor tools and setup
 
-Open **Tools → Flood Fill → Tutorial Menu**. It exposes lesson layouts/targets/witnesses/goals, introductions, semantic instruction/order overrides, timings and animation settings, validation and read-only live checkpoint inspection. It provides disposable profile creation, selected lesson practice launch, zero-inventory fixtures, forced reminders, checkpoint/resume and isolated test reset. Development launch/reset operations require the existing isolated-profile root.
+Open **Tools → Flood Fill → Tutorial → Tutorial Menu**. It exposes lesson layouts/targets/witnesses/goals, introductions, semantic instruction/order overrides, timings and animation settings, validation and read-only live checkpoint inspection. It provides disposable profile creation, selected lesson practice launch, zero-inventory fixtures, forced reminders, checkpoint/resume and isolated test reset. Development launch/reset operations require the existing isolated-profile root.
 
 Use **Create Fresh Disposable Profile** before entering Play Mode to test first launch. The menu clears memory caches without initializing progression first, so profile evidence remains genuinely fresh. Use **Return to Real Profile** outside Play Mode afterward. No real Data/Reset All command is invoked.
 
@@ -175,3 +175,15 @@ The reported Reset All failure was caused by `DataMenu.ResetActiveProfile` calli
 Reset now clears only the progression memory cache and writes an explicit, profile-scoped fresh-onboarding intent. Startup honors that intent even if inspectors or services recreate default catalog/wallet headers before Play. It removes the reset marker only after the onboarding launch intent is durably stored. Existing profiles without an explicit reset retain the normal migration behavior.
 
 The actual reset verification was updated to reproduce recreated catalog/wallet headers and require Level 1 onboarding instead of the obsolete Main Menu expectation. **24 checks passed** in a disposable project using the current scene, covering repeated reset, old data removal, starting balances/stock, preserved unrelated files, explicit intent lifecycle, new tutorial checkpoint, fresh unlocks and the Play Mode reset guard. No real player reset was invoked during verification.
+
+## Updated tutorial presentation and Editor playback
+
+The current teaching configuration is **version 2**. Each lesson now uses a distinct color arrangement: Level 1 green/purple/yellow/orange; Level 2 blue/cyan/blue/yellow; Level 3 yellow/orange/blue/cyan; Level 4 purple/yellow/cyan/blue; Level 5 orange/blue/green/yellow; Level 6 cyan/green/purple/blue. Swap demonstrates blue, Blast demonstrates purple, and Undo asks for cyan, which is absent from its initial board. Instruction colors come from the lesson data. The original configuration is retained in `FloodTutorialLegacy.asset` so unfinished version-1 checkpoints and existing immutable teaching definitions keep their compatible targets/goals. New launches and isolated Editor tutorial runs use version 2.
+
+During tutorials, PowerUpBar resolves its normal three slots before disabling the horizontal layout group. Hidden controls no longer cause the remaining button to stretch across the row. The previous layout-enabled state is restored when guidance releases ownership. FREE labels have sufficient width and do not wrap; ordinary quantity styling is restored afterward.
+
+Moves and coverage explanations now use a pulsing white Outline on their existing HUD graphics. The hand is suppressed for these informational targets. Original outline settings are restored when the explanation closes. No new artwork was generated. The user's existing guidance-prefab placement edits were preserved.
+
+The Editor commands are now **Tools → Flood Fill → Tutorial → Play Tutorial** and **Tools → Flood Fill → Tutorial → Tutorial Menu**. Play Tutorial starts the complete six-lesson onboarding sequence in a new disposable profile, regardless of the selected real profile's progress or onboarding status. It also supports restarting an already playing tutorial. Stopping Play restores the previous profile selection and removes only the disposable profile. Existing scenes are not rewritten.
+
+Verification: **196 live lesson checks passed**, including normal button widths, white informational highlights without a hand, all six varied routes, and the absent-color Undo action. **11 Editor Play Tutorial checks passed**, including prior-completion bypass, repeat launch while playing, restored profile selection and byte-identical original campaign, inventory/wallet/onboarding data and Continue file. Cold resume passed its 9 checks. Android and iOS production scripts compiled successfully. Physical mobile interaction and visual review remain device-test work.

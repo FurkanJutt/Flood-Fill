@@ -21,8 +21,8 @@ namespace FloodFill.ThreeD
             var bar=GetComponentInChildren<PowerUpBar>(true);return bar!=null&&i>=0&&i<bar.buttons.Length?(RectTransform)bar.buttons[i].transform:null;
         }
         public RectTransform TutorialSolverTarget=>gameplayAutoSolverButton!=null?(RectTransform)gameplayAutoSolverButton.transform:null;
-        public RectTransform TutorialMovesTarget=>moves!=null?moves.rectTransform:null;
-        public RectTransform TutorialProgressTarget=>progress!=null?progress.rectTransform:null;
+        public RectTransform TutorialMovesTarget=>moves!=null?moves.transform.parent as RectTransform:null;
+        public RectTransform TutorialProgressTarget=>progress!=null?progress.transform.parent as RectTransform:null;
         public bool TutorialSolverBusy=>developmentSolver!=null||autoSolverPlaybackActive||autoSolverBudgetCheck!=null;
         public void LaunchTutorialPractice(int level)
         {

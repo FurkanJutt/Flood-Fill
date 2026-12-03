@@ -1748,6 +1748,7 @@ GameObject:
   - component: {fileID: 2328965451681694669}
   - component: {fileID: 5713130822213393150}
   - component: {fileID: 3212187096335330833}
+  - component: {fileID: 300214212205026424}
   m_Layer: 5
   m_Name: MOVESCard
   m_TagString: Untagged
@@ -1814,6 +1815,21 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 3.544274
+--- !u!114 &300214212205026424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2691035317407570858}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 1, g: 1, b: 1, a: 1}
+  m_EffectDistance: {x: 4, y: -4}
+  m_UseGraphicAlpha: 1
 --- !u!1 &3054029632460284782
 GameObject:
   m_ObjectHideFlags: 0
@@ -3236,6 +3252,7 @@ GameObject:
   - component: {fileID: 5118084874183381893}
   - component: {fileID: 3627802769292235500}
   - component: {fileID: 3285296946495035942}
+  - component: {fileID: 7332059436430395190}
   m_Layer: 5
   m_Name: ProgressTrack
   m_TagString: Untagged
@@ -3301,6 +3318,21 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 4.7532806
+--- !u!114 &7332059436430395190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5439842075080843442}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 1, g: 1, b: 1, a: 1}
+  m_EffectDistance: {x: 4, y: -4}
+  m_UseGraphicAlpha: 1
 --- !u!1 &5700300866373882419
 GameObject:
   m_ObjectHideFlags: 0
