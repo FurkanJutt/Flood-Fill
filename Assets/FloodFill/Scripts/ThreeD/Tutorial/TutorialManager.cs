@@ -206,13 +206,18 @@ namespace FloodFill.ThreeD.Tutorial
             if(!Active)return false;
             if(game.State!=GameManager.GameState.Won){ui.RestartTutorial();return true;}
             if(State.level<6)Launch(State.level+1,State.context);
-            else if(State.context==TutorialContext.Practice)ExitPractice();else Finish();return true;
+            else if(State.context==TutorialContext.Practice)ExitPractice();else Finish(true);return true;
         }
-        private void Finish()
+        private bool CompleteOnboarding()
         {
             var p=TutorialStartup.Profile??new TutorialProfile();p.completed=true;p.nextLevel=6;p.pendingTransition=null;
-            if(!TutorialStartup.Store(p))return;
-            game.TutorialState=null;Release();ui.TutorialReturn(false);
+            if(!TutorialStartup.Store(p))return false;
+            game.TutorialState=null;Release();return true;
+        }
+        private void Finish(bool startNextLevel=false)
+        {
+            if(!CompleteOnboarding())return;
+            if(startNextLevel)ui.StartSelectedLevel(0,0,7);else ui.TutorialReturn(false);
         }
         public void ExitPractice()
         {
@@ -223,6 +228,9 @@ namespace FloodFill.ThreeD.Tutorial
         private void Update()
         {
             if(!routed||!Active||recovery)return;
+            // The last onboarding win is a normal result screen, including all navigation.
+            if(State.context==TutorialContext.Onboarding&&State.level==6&&game.State==GameManager.GameState.Won&&game.IsResultReady)
+            {CompleteOnboarding();return;}
             bool playable=game.State==GameManager.GameState.Playing&&!game.IsLoading&&!game.BoardManager.IsStartAnimationPlaying;
             if(!playable){if(presenter.panel.activeSelf)presenter.Hide();return;}
             if(!ui.PowerUpGameplayVisible||game.IsGamePaused)

@@ -50,12 +50,25 @@ namespace FloodFill.EditorTools
                 }
                 if(stage==1)
                 {
-                    if(!t.Active)return;
+                    if(!t.Active&&!(game.NumberedLevel==6&&game.State==GameManager.GameState.Won))return;
                     if(game.State==GameManager.GameState.Won)
                     {
                         if(!game.IsResultReady)return;
-                        Check(Stock().SequenceEqual(stock),"Free demonstrations preserve permanent stock at level "+t.State.level);
-                        Check(LevelProgression.Get(0,0,t.State.level).completed,"Real numbered completion recorded");
+                        if(game.NumberedLevel==6)
+                        {
+                            if(t.Active)return;
+                            var result=t.ui.GetComponentInChildren<VictoryPopup>(true);
+                            var buttons=result.GetComponentsInChildren<UIActionBinding>(true);
+                            foreach(var action in new[]{UIAction.Result,UIAction.Restart,UIAction.ReturnToMenu,UIAction.Levels})
+                            {
+                                var binding=buttons.Single(b=>b.action==action);var group=binding.GetComponent<CanvasGroup>();
+                                if(group!=null&&(group.alpha==0||!group.interactable||!group.blocksRaycasts))return;
+                                Check(binding.gameObject.activeInHierarchy&&binding.GetComponent<UnityEngine.UI.Button>().interactable,"Final result exposes usable "+action+" button");
+                            }
+                            Check(TutorialStartup.Profile.completed&&game.TutorialState==null,"Final result completes onboarding before choosing navigation");
+                        }
+                        Check(Stock().SequenceEqual(stock),"Free demonstrations preserve permanent stock at level "+game.NumberedLevel);
+                        Check(LevelProgression.Get(0,0,game.NumberedLevel).completed,"Real numbered completion recorded");
                         var engine=FloodFill.ThreeD.Achievements.AchievementService.Instance.Engine;
                         Check(engine.Level(game.CurrentAchievementAttempt.key).completed,"Eligible tutorial clear reaches achievement progression");
                         Check(engine.Statistics().powerUses.All(n=>n==0)&&engine.Statistics().hintsFollowed==0,"Free demonstrations and advice cannot farm paid power or hint-following statistics");
@@ -65,7 +78,7 @@ namespace FloodFill.EditorTools
                         var popup=t.ui.GetComponentInChildren<VictoryPopup>(true);popup.Present(game);
                         Check(popup.coinReward.text=="+"+earnedCoins.ToString("N0")&&popup.gemReward.text=="+"+earnedDiamonds.ToString("N0"),"Victory currency texts match the committed receipt");
                         popup.Present(game);Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Refreshing reward labels does not award again");
-                        if(t.State.level==1)
+                        if(game.NumberedLevel==1)
                         {
                             var replay=JsonUtility.FromJson<SessionSaveData>(JsonUtility.ToJson(game.CapturePowerUpCheckpoint()));replay.economyAttempt.id="replay-no-improvement";
                             EconomyService.RecoverCheckpoint(replay);Check(EconomyService.TryGetLevelReward(replay.economyAttempt.id,out var replayCoins,out var replayDiamonds)&&replayCoins==0&&replayDiamonds==0,"A no-improvement replay records zero new rewards");
@@ -76,7 +89,7 @@ namespace FloodFill.EditorTools
                             Check(popup.coinReward.text=="+"+earnedCoins.ToString("N0")&&popup.gemReward.text=="+"+earnedDiamonds.ToString("N0"),"Visible victory labels refresh on economy changes");
                         }
                         coins=EconomyService.Coins;
-                        t.ResultAction();return;
+                        if(game.NumberedLevel==6){Check(popup.primaryLabel.text=="NEXT LEVEL","Final onboarding result offers Next Level");t.ui.ExecuteAuthoredAction(UIAction.Result,0);}else t.ResultAction();return;
                     }
                     if(!Ready())return;
                     if(lastLevel!=t.State.level)
@@ -167,7 +180,7 @@ namespace FloodFill.EditorTools
                     }
                     return;
                 }
-                // Stage 2 begins when completed onboarding returns to the menu.
+                // Stage 2 begins after the final onboarding action starts ordinary Level 7.
                 if(stage==2)
                 {
                     if(game.IsLoading)return;
@@ -198,9 +211,11 @@ namespace FloodFill.EditorTools
         [InitializeOnLoadMethod] static void BindCompletionWatch(){EditorApplication.update+=Watch;}
         static void Watch()
         {
-            if(!Application.isPlaying||stage!=1||t==null||t.Active)return;
+            if(!Application.isPlaying||stage!=1||t==null||t.Active||game.IsLoading||game.NumberedLevel!=7)return;
             Check(TutorialStartup.Profile?.completed==true,"Level 6 final action persists completion");
             Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");
+            Check(game.NumberedLevel==7&&game.State==GameManager.GameState.Playing&&game.TutorialState==null,"Final Next Level action starts ordinary Level 7 without tutorial restrictions");
+            t.ui.TutorialReturn(false);
             var displays=t.ui.GetComponentsInChildren<CurrencyDisplay>(true).Where(d=>d.gameObject.activeInHierarchy).ToArray();
             Check(displays.Length>0&&displays.All(d=>d.coins.text==EconomyService.Coins.ToString("N0")&&d.diamonds.text==EconomyService.Diamonds.ToString("N0")),"Main Menu currency texts refresh to the earned tutorial balance");t.ui.StartSelectedLevel(0,0,1);stage=2;
         }

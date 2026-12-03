@@ -49,7 +49,7 @@ namespace FloodFill.ThreeD
             int earned=game.EarnedStars;
             for(int i=0;i<stars.Length;i++)stars[i].GetComponent<UIState>()?.Apply(i<earned);
             bool last=game.NumberedLevel==LevelProgression.LevelCount;
-            primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.level==6)primaryLabel.text=Tutorial.TutorialPolicy.Practice?"BACK":"MAIN MENU";
+            primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.level==6&&Tutorial.TutorialPolicy.Practice)primaryLabel.text="BACK";
             primaryLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,primaryLabel.GetPreferredValues(primaryLabel.text).x+8);levelsButton.SetActive(!last);
             rewardAttemptId=game.EconomyAttempt?.id??game.ScoringAttempt?.id??game.CurrentAchievementAttempt?.id;practiceReward=game.IsPractice;
             RefreshRewardLabels();

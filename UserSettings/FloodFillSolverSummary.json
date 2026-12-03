@@ -1,0 +1,38 @@
+{
+    "version": 1,
+    "attempts": [
+        {
+            "id": "717c4169efca4f81ae827a185653b471",
+            "boardRunId": "1208ce5375a44aa081ccba8a111deee8:568105584920761590:1",
+            "kind": "Numbered",
+            "startedUtc": "2026-12-03T19:14:20.6668150Z",
+            "finishedUtc": "2026-12-03T19:14:24.7984720Z",
+            "updatedUtc": "2026-12-03T19:14:24.7984750Z",
+            "outcome": "Won",
+            "searchResult": "Within budget",
+            "algorithm": "Free-flood portfolio + memoized lookahead + diverse/anchored beam + IDA*",
+            "unityVersion": "6000.5.8f1",
+            "mode": 0,
+            "difficulty": 0,
+            "level": 8,
+            "seed": 1179738867,
+            "width": 4,
+            "height": 4,
+            "depth": 4,
+            "voxels": 56,
+            "moveBudget": 15,
+            "startingMoves": 0,
+            "moves": 9,
+            "solverMoves": 9,
+            "score": 1515,
+            "searches": 1,
+            "plannedMoves": 9,
+            "searchMilliseconds": 853.2651000000001,
+            "elapsedSeconds": 4.130179374944419,
+            "levelElapsedSeconds": 1.6650114592630417,
+            "hasLevelElapsedTime": true,
+            "capturedPercentage": 100.0,
+            "provenOptimal": false
+        }
+    ]
+}

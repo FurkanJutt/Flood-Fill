@@ -4,7 +4,7 @@ Implemented 3 December 2026, against the current renamed project. The pre-tutori
 
 ## Delivered behavior
 
-New installations enter **Full Grid / Easy / Level 1** directly. Initial onboarding uses the first six real numbered identities, `0_0_1`–`0_0_6`, and cannot be exited through Home, Levels, Custom or Main Menu navigation. Pause, Resume and Settings remain available. Completing Level 6 directs the victory action to Main Menu; later launches open the normal menu.
+New installations enter **Full Grid / Easy / Level 1** directly. Initial onboarding uses the first six real numbered identities, `0_0_1`–`0_0_6`, and cannot be exited through Home, Levels, Custom or Main Menu navigation. Pause, Resume and Settings remain available. When the Level 6 result is ready, onboarding completion is saved and its navigation restrictions are released. The result offers all four normal controls: Next Level, Replay, Home and Levels. Next Level starts ordinary Full Grid / Easy / Level 7. Later launches open the normal menu.
 
 Existing installations are migrated without forced onboarding. Existing numbered definitions, wallet, inventory, achievements and Continue data are preserved. How to Play contains six lesson links for voluntary practice. Ordinary starts/replays from Levels do **not** activate guidance, even on levels 1–6.
 
@@ -209,3 +209,11 @@ The updated tutorial verification passed **228 checks** in `/tmp/FloodLevelVerif
 ### Level 1 time and score explanations
 
 Added two acknowledged HUD explanations between Moves and Coverage: Time Elapsed, then Score. They use the existing white information frame with no hand pointer. The score explanation describes region-merge points, additional merge bonuses, the victory bonus and difficulty/move-efficiency scaling. Both semantic steps are accepted in saved checkpoints. Existing checkpoints at other steps remain valid. The updated full tutorial verification passed **248 checks** in the disposable project, including the new step order, HUD targets, checkpoint validity, unchanged moves/score during explanations and the six teaching routes.
+
+### Continue from onboarding into Level 7
+
+Removed the final onboarding result override to Main Menu. Its primary action remains Next Level and commits onboarding completion before starting ordinary numbered Level 7. Practice retains Back and returns to How to Play. Cold recovery of an already completed final checkpoint retains the normal menu route. The full disposable-profile tutorial verification passed **250 checks**, including the actual authored result action, Level 7 launch with no tutorial state/restrictions, durable completion and existing replay/practice/Continue behavior.
+
+### All four final tutorial result controls
+
+Onboarding is now committed as complete as soon as the final victory result is ready, before the player chooses a button. This releases the tutorial navigation gates so Home and Levels appear alongside Next Level and Replay. Subsequent actions use the standard result handlers; Replay is an ordinary Level 6 replay. Practice tutorials retain their existing behavior. Verification passed **255 checks** in the disposable project, including visibility/interactability of all four authored controls, completion before navigation and the actual Next Level transition to Level 7.
