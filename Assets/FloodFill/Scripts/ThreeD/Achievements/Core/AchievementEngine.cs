@@ -253,6 +253,7 @@ namespace FloodFill.ThreeD.Achievements
         {
             if(action==null||action.sequence<=receipt.sequence)return;
             int unique=CreditCubes(record,action.freshCubeIds);receipt.sequence=action.sequence;
+            if(action.tutorialDemonstration)return; // Receipt/capture dedupe remains monotonic; no paid-use or skill credit for demonstrations.
             var stats=Bucket(a);stats.capturedCubes+=unique;if(a.scoreVersion<2)stats.score=SafeScoreSum(stats.score,Math.Max(0,action.scoreDelta));stats.peakScore=Math.Max(stats.peakScore,action.scoreAfter>0?action.scoreAfter:a.score);
             if(action.kind>=0&&action.kind<4){stats.powerUses[action.kind]++;stats.powerDirectCubes[action.kind]+=action.direct;stats.powerConnectedCubes[action.kind]+=action.connected;stats.powerMergedRegions[action.kind]+=action.merged;}
             stats.peakRawCapture=Math.Max(stats.peakRawCapture,action.rawConnected);stats.peakRawMerge=Math.Max(stats.peakRawMerge,action.rawMerged);stats.peakComponentSize=Math.Max(stats.peakComponentSize,action.resultingComponent);if(action.kind==-1&&action.connected==0)stats.zeroCaptureMoves++;

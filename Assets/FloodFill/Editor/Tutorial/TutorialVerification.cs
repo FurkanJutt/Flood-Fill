@@ -1,0 +1,159 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using FloodFill.ThreeD;
+using FloodFill.ThreeD.Tutorial;
+using FloodFill.ThreeD.PowerUps;
+using FloodFill.ThreeD.Solver;
+using FloodFill.ThreeD.Economy;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+namespace FloodFill.EditorTools
+{
+    /// <summary>Disposable-profile verification through actual manager, board, hint and power-up commits.</summary>
+    public static class TutorialVerification
+    {
+        static int checks, stage, lastLevel, followCount;static double deadline;static string root,baseline,ordinary;static long coins,diamonds;static int[] stock;
+        static VoxelBoardSaveData beforeUndo;static TutorialManager t;static GameManager game;
+        static void Check(bool value,string message){checks++;if(!value)throw new Exception(message);}
+        public static void BeginBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable /tmp project required.");
+            root=Path.Combine(ProfilePaths.TestBase,"tutorial-live-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);ProfilePaths.SetEditorTestRoot(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();SessionPersistence.ClearNumberedDefinitionCache();
+            EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+            EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");deadline=EditorApplication.timeSinceStartup+240;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
+        }
+        static bool Ready()=>game!=null&&game.CanInteract&&Time.time>=game.BoardManager.VisualsSettledAt&&!game.IsUndoing;
+        static void Settle(){DG.Tweening.DOTween.CompleteAll();Physics.SyncTransforms();}
+        static void SolveMove()
+        {
+            Check(game.BoardManager.TryCreateSolverSnapshot(out var snapshot)&&RegionGraph.TryBuild(snapshot,out _),"Live board produces graph");RegionGraph.TryBuild(snapshot,out var graph);
+            var result=MoveSolver.Solve(graph,new MoveSolverSettings(),false);Check(result.SolutionValidated&&result.BestMoveCount<=game.CurrentMoveBudget-game.MoveCount,"Live post-teaching board has a fitting validated continuation");
+            int logical=graph.RepresentativeLogicalIndices[result.BestRegionSequence[0]];int old=game.MoveCount;game.ExecuteHintMove(game.BoardManager.CellAtLogical(logical),result.BestColorSequence[0]);Check(game.MoveCount==old+1,"Actual normal move accepted");
+        }
+        static int[] Stock()=>Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
+        static void Tick()
+        {
+            try
+            {
+                if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Tutorial verification timed out at stage "+stage+", step "+t?.State?.step);
+                if(!Application.isPlaying)return;t=TutorialManager.Instance;if(t==null||t.game==null||t.ui==null)return;game=t.game;Settle();
+                if(stage==0)
+                {
+                    if(!t.Active||!Ready())return;
+                    Check(!TutorialStartup.ExistingProfile&&t.State.context==TutorialContext.Onboarding&&game.NumberedLevel==1,"Fresh profile routes directly to onboarding level 1");
+                    Check(EconomyService.Coins==EconomyService.Config.startingCoins,"Normal initial currency exactly once");
+                    Check(!TutorialPolicy.Visible(PowerUpKind.ColorSwap)&&!TutorialPolicy.SolverVisible,"All powers hidden in level 1");
+                    stock=Stock();coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stage=1;
+                }
+                if(stage==1)
+                {
+                    if(!t.Active)return;
+                    if(game.State==GameManager.GameState.Won)
+                    {
+                        if(!game.IsResultReady)return;
+                        Check(Stock().SequenceEqual(stock),"Free demonstrations preserve permanent stock at level "+t.State.level);
+                        Check(LevelProgression.Get(0,0,t.State.level).completed,"Real numbered completion recorded");
+                        var engine=FloodFill.ThreeD.Achievements.AchievementService.Instance.Engine;
+                        Check(engine.Level(game.CurrentAchievementAttempt.key).completed,"Eligible tutorial clear reaches achievement progression");
+                        Check(engine.Statistics().powerUses.All(n=>n==0)&&engine.Statistics().hintsFollowed==0,"Free demonstrations and advice cannot farm paid power or hint-following statistics");
+                        long paidCoins=EconomyService.Coins,paidDiamonds=EconomyService.Diamonds;SessionPersistence.Save(game.CapturePowerUpCheckpoint());Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Repeated outcome recovery pays no duplicate rewards");
+                        Check(EconomyService.Coins>coins,"Eligible tutorial completion grants configured rewards");coins=EconomyService.Coins;
+                        t.ResultAction();return;
+                    }
+                    if(!Ready())return;
+                    if(lastLevel!=t.State.level)
+                    {
+                        lastLevel=t.State.level;
+                        // Batch mode normally excludes achievement fixtures. Explicitly enable this disposable attempt to exercise real reducer policy.
+                        game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
+                        Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
+                        for(int kind=0;kind<4;kind++)Check(TutorialPolicy.Visible((PowerUpKind)kind)==(lastLevel>=kind+2),"Progressive control visibility "+lastLevel+"/"+kind);
+                        // Exercise both stock boundaries without developer Add methods or real player data.
+                        if(lastLevel==2||lastLevel==4)
+                        {
+                            var fixture=PowerUpInventory.ReadIsolatedTestProfile(root);for(int i=0;i<4;i++)fixture.stock[i]=lastLevel==2?0:EconomyService.Config.maximumStock[i];
+                            Check(PowerUpInventory.SaveIsolatedTestProfile(root,fixture.economy,fixture.stock,out _),"Set isolated zero/max inventory fixture");stock=Stock();
+                        }
+                        int count=game.MoveCount;game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),5);Check(game.MoveCount==count,"Unrelated mandatory action rejected");
+                        t.ui.ExecuteAuthoredAction(UIAction.Home,0);Check(t.Active&&game.State==GameManager.GameState.Playing,"Home cannot skip onboarding");
+                    }
+                    switch(t.State.step)
+                    {
+                        case "objective":case "intro":case "moves":case "coverage":case "solver-info":
+                            double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");return;
+                        case "choose":game.SelectColor(t.configuration.Lesson(lastLevel).color);return;
+                        case "recolor":game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);return;
+                        case "merge":game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),2);return;
+                        case "orbit":game.PowerUpCamera.GetType().GetMethod("Orbit",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{new Vector2(60,0)});return;
+                        case "pan":game.PowerUpCamera.GetType().GetMethod("Pan",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{new Vector2(40,0)});return;
+                        case "zoom":game.PowerUpCamera.GetType().GetMethod("Zoom",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{-1f});return;
+                        case "power":
+                            var kind=(PowerUpKind)(lastLevel-2);var target=game.BoardManager.CellAtLogical(t.configuration.Lesson(lastLevel).target);int oldMask=t.State.consumedMask;
+                            Check(!game.CommitPowerUpRecolor(kind,target,target.ColorIndex,game.PowerUps.settings)&&t.State.consumedMask==oldMask,"Invalid free edit consumes no allowance");
+                            game.PowerUps.Select(kind);game.PowerUps.CancelActivePowerUp();Check(t.State.consumedMask==oldMask,"Cancelled targeting preserves allowance");
+                            game.PowerUps.Select(kind);game.SelectColor(0);game.ExecuteHintMove(target,0); // HandleCube commits real targeting path.
+                            Check(t.State.step=="independent"&&(t.State.consumedMask&(1<<(int)kind))!=0,"Successful free edit advances atomically");return;
+                        case "hint":if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps.Select(PowerUpKind.SmartHint);return;
+                        case "hint-follow":
+                            if(game.PowerUps.State==PowerUpState.FocusingHint)return;
+                            Check(t.State.hintPresented&&t.State.consumedMask==2,"Hint presentation durably consumes only tutorial allowance");
+                            Check(game.PowerUpsUsed(PowerUpKind.SmartHint)==0,"Free hint has no paid usage count");
+                            game.ExecuteHintMove(game.BoardManager.CellAtLogical(t.State.hintTargets[0]),t.State.hintColor);Check(t.State.step=="independent","Following actual hint completes lesson");return;
+                        case "undo-move":beforeUndo=game.CapturePowerUpCheckpoint().board;game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);return;
+                        case "undo":Check(game.PowerUps.TryUndo(),"Free Undo uses existing restoration");return;
+                        case "undo-wait":return;
+                        case "independent":
+                            if(lastLevel==5&&beforeUndo!=null){Check(SessionPersistence.BoardHash(beforeUndo)==SessionPersistence.BoardHash(game.CapturePowerUpCheckpoint().board),"Undo restores exact logical state and moves");beforeUndo=null;}
+                            if(lastLevel==6)Check(AutoSolverInventory.Count==0&&TutorialPolicy.SolverVisible,"Solver introduced at zero stock without a grant");
+                            if(lastLevel==2&&followCount==0)
+                            {
+                                Check(SessionPersistence.TryLoad(out var saved)&&saved.tutorial.consumedMask==1&&saved.tutorial.step=="independent","Board, allowance and semantic step persisted together");
+                                string cold=Path.Combine(ProfilePaths.TestBase,"tutorial-cold-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(cold);
+                                foreach(string file in Directory.GetFiles(root))File.Copy(file,Path.Combine(cold,Path.GetFileName(file)));
+                                Directory.CreateDirectory(Path.Combine(cold,"numbered-levels-v1"));foreach(string file in Directory.GetFiles(Path.Combine(root,"numbered-levels-v1")))File.Copy(file,Path.Combine(cold,"numbered-levels-v1",Path.GetFileName(file)));
+                                File.WriteAllText("/tmp/FloodTutorialColdFixture.txt",cold);File.WriteAllText("/tmp/FloodTutorialColdCatalog.txt",PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1")));
+                                Check(game.ContinueSavedGame(),"Committed tutorial checkpoint resumes");t.ui.EnterTutorialHUD();followCount++;return;
+                            }
+                            SolveMove();return;
+                    }
+                    return;
+                }
+                // Stage 2 begins when completed onboarding returns to the menu.
+                if(stage==2)
+                {
+                    if(game.IsLoading)return;
+                    if(!Ready())return;
+                    game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);ordinary=File.ReadAllText(SessionPersistence.SavePath);baseline=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stock=Stock();t.ui.LaunchTutorialPractice(4);stage=3;return;
+                }
+                if(stage==3&&game.State!=GameManager.GameState.Won)
+                {
+                    if(!Ready())return;
+                    Check(t.Active&&TutorialPolicy.Practice,"How to Play launches explicit isolated practice context");
+                    if(t.State.step=="intro"){t.Acknowledge();return;}
+                    if(t.State.step=="power"){game.PowerUps.Select(PowerUpKind.ColorBlast);game.SelectColor(0);game.ExecuteHintMove(game.BoardManager.CellAtLogical(61),0);return;}
+                    if(game.State!=GameManager.GameState.Won){SolveMove();return;}
+                }
+                if(stage==3&&game.State==GameManager.GameState.Won)
+                {
+                    t.ExitPractice();Check(!TutorialPolicy.Active,"Practice releases overlay/input restrictions");Check(File.ReadAllText(SessionPersistence.SavePath)==ordinary,"Practice preserves ordinary Continue byte-for-byte");
+                    Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==baseline,"Practice grants no campaign progress");Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds&&Stock().SequenceEqual(stock),"Practice does not change currency or inventory");
+                    Check(game.ContinueSavedGame(),"Ordinary Continue remains loadable after practice");t.ui.EnterTutorialHUD();Check(!TutorialPolicy.Active,"Ordinary replay of lesson 1 does not enable tutorial");
+                    // Force a genuine profile reload; startup evidence is captured before further initialization.
+                    TutorialStartup.Capture();Check(TutorialStartup.ExistingProfile&&TutorialStartup.Profile.completed,"Completed onboarding is durable on next launch");
+                    File.WriteAllText("/tmp/FloodTutorialVerification.txt","PASS: "+checks+" checks. Six actual teaching routes, real committed actions/Undo/hint, zero/max stock, rewards, invalid/cancelled actions, committed resume, practice isolation, ordinary Continue, explicit context and completion persistence.\n");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+                }
+            }
+            catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodTutorialVerification.txt","FAIL after "+checks+" checks, stage "+stage+", level "+t?.State?.level+", step "+t?.State?.step+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+        }
+        [InitializeOnLoadMethod] static void BindCompletionWatch(){EditorApplication.update+=Watch;}
+        static void Watch()
+        {
+            if(!Application.isPlaying||stage!=1||t==null||t.Active)return;
+            Check(TutorialStartup.Profile?.completed==true,"Level 6 final action persists completion");
+            Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");t.ui.StartSelectedLevel(0,0,1);stage=2;
+        }
+    }
+}

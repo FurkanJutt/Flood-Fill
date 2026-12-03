@@ -39,13 +39,14 @@ namespace FloodFill.ThreeD.PowerUps
             for(int i=0;i<3;i++)
             {
                 var kind=(PowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
-                bool usable=owner.Available(kind);buttons[i].interactable=settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||PowerUpInventory.Quantity(kind)==0);
+                buttons[i].gameObject.SetActive(Tutorial.TutorialPolicy.Visible(kind));
+                bool usable=owner.Available(kind);buttons[i].interactable=Tutorial.TutorialPolicy.AllowPower(kind)&&settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||!Tutorial.TutorialPolicy.Practice&&PowerUpInventory.Quantity(kind)==0);
                 bool disabled=!buttons[i].interactable&&!selected;
                 backgroundStates[i].ApplyState(selected,disabled);
                 iconStates[i].ApplyState(selected,disabled);
                 quantities[i].gameObject.SetActive(settings.showQuantityIndicators);
                 if(settings.quantityFont!=null)quantities[i].font=settings.quantityFont;quantities[i].fontStyle=settings.quantityFontStyle;
-                quantities[i].text=settings.Unlimited?"∞":PowerUpInventory.Quantity(kind).ToString();
+                quantities[i].text=Tutorial.TutorialPolicy.ShowFree(kind)?"FREE":settings.Unlimited?"∞":Tutorial.TutorialPolicy.Quantity(kind).ToString();
                 names[i].gameObject.SetActive(settings.showPowerUpNames);names[i].text=owner.State==PowerUpState.Calculating&&i==1?"CALCULATING…":Labels[i];
                 if(owner.State!=PowerUpState.Calculating)icons[i].rectTransform.localRotation=Quaternion.identity;
             }

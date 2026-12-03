@@ -22,6 +22,9 @@ namespace FloodFill.ThreeD
         public static event Action<string> MessageRequested;
         public static void Notify(string message)=>MessageRequested?.Invoke(message);
         private static void Save(){PlayerPrefs.SetString(Key,JsonUtility.ToJson(data));PlayerPrefs.Save();}
+        #if UNITY_EDITOR
+        public static void ClearProfileCache(){data=null;completedCounts=null;nextLevels=null;}
+#endif
         public static void Reload(){data=null;completedCounts=null;var ignored=Data;Changed?.Invoke();}
         private static void RefreshUnlocks()
         {

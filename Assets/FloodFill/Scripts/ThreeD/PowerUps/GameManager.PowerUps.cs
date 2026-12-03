@@ -33,18 +33,20 @@ namespace FloodFill.ThreeD
         }
         public void SelectPowerUpColor(int color)
         {
-            if(color<0||color>=colors.Length||!CanInteract)return;
+            if(!Tutorial.TutorialPolicy.AllowColor(color)||color<0||color>=colors.Length||!CanInteract)return;
             if(color!=SelectedColorIndex){SelectedColorIndex=color;SecondaryGoals?.SelectColor(color);FloodFill.ThreeD.Audio.AudioSignals.SelectColor();}
             RefreshUI();QueueSelectionSave();
         }
         public bool CommitPowerUpRecolor(PowerUpKind kind,VoxelCell target,int color,PowerUpSettings settings)
         {
+            if(!Tutorial.TutorialPolicy.AllowPower(kind)||!Tutorial.TutorialPolicy.AllowColor(color)||!Tutorial.TutorialPolicy.AllowTarget(target))return false;
+            bool tutorialFree=Tutorial.TutorialPolicy.Free(kind);
             if(settings==null||!settings.enablePowerUpSystem||(kind!=PowerUpKind.ColorSwap&&kind!=PowerUpKind.ColorBlast)||!settings.Definition(kind).enabled)return false;
-            if(!CanInteract||State!=GameState.Playing||Time.time<boardManager.VisualsSettledAt||!PowerUpInventory.Available(kind))return false;
+            if(!CanInteract||State!=GameState.Playing||Time.time<boardManager.VisualsSettledAt||!Tutorial.TutorialPolicy.Stock(kind))return false;
             var definition=settings.Definition(kind);int cost=Mathf.Max(0,definition.moveCost);
             if(cost>currentMoveBudget-MoveCount)return false;
             #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(settings.Unlimited)MarkDevelopmentEconomy();
+            if(settings.Unlimited&&!tutorialFree)MarkDevelopmentEconomy();
 #endif
             var before=CapturePowerUpCheckpoint();if(before==null)return false;
             // Clone only at a paid transaction boundary, not on every frame or every cube.
@@ -57,15 +59,17 @@ namespace FloodFill.ThreeD
             int fresh=PowerUpScoreCount(boardManager.LastNewlyCapturedCount);
             if(ScoreFormulaVersion>=2)ScoreDirectPowerAction(regionsBefore);
             else if(settings.awardScoreForPowerUpCaptures)AwardLegacyScore(fresh);
-            if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)kind]++;
+            if(settings.trackPowerUpUsage&&!tutorialFree)powerUpAttempt.used[(int)kind]++;
             SecondaryGoals?.PowerUpChange(MoveCount,boardManager.LastNewlyCapturedCount,boardManager.CapturedVoxelCount,settings.allowCompatibleGoalProgressFromPowerUps);
-            RecordAchievementAction(achievementProbe,(int)kind);
+            RecordAchievementAction(achievementProbe,(int)kind,tutorialFree);
+            if(tutorialFree)MarkScoreAssisted();
+            TutorialAction((int)kind,target,color);
             LastSolverResult=null;var after=CapturePowerUpCheckpoint();
             if(boardManager.IsFullyCaptured){FinalizeAttemptScore(true);after=CapturePowerUpCheckpoint();after.gameState=(int)GameState.Won;}
             else if(MoveCount>=currentMoveBudget)after.gameState=(int)GameState.Lost;
-            if(!PowerUpInventory.Commit(kind,after))
+            if(!PowerUpInventory.Commit(kind,after,tutorialFree))
             {
-                undoMove=previousUndo;boardManager.RestorePersistentState(rollback.board,colors);MoveCount=rollback.moveCount;Score=rollback.score;RestoreScoreAttempt(rollback);RestorePowerUpAttempt(rollback.powerUpAttempt);RestoreSecondaryAttempt(rollback);achievementAttempt=rollback.achievementAttempt;RestoreAchievementConnections();UnityEngine.Random.state=randomState;LastSolverResult=previousSolver;
+                TutorialState=rollback.tutorial;undoMove=previousUndo;boardManager.RestorePersistentState(rollback.board,colors);MoveCount=rollback.moveCount;Score=rollback.score;RestoreScoreAttempt(rollback);RestorePowerUpAttempt(rollback.powerUpAttempt);RestoreSecondaryAttempt(rollback);achievementAttempt=rollback.achievementAttempt;RestoreAchievementConnections();UnityEngine.Random.state=randomState;LastSolverResult=previousSolver;
                 RefreshUI();return false;
             }
             if(boardManager.IsFullyCaptured)ScheduleResult(GameState.Won);
@@ -76,16 +80,19 @@ namespace FloodFill.ThreeD
         public bool CommitHintUse(PowerUpSettings settings)
         {
             if(!CanInteract||State!=GameState.Playing)return false;
+            bool tutorialFree=Tutorial.TutorialPolicy.Free(PowerUpKind.SmartHint);
             #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(settings.Unlimited)MarkDevelopmentEconomy();
+            if(settings.Unlimited&&!tutorialFree)MarkDevelopmentEconomy();
 #endif
             var previousAchievement=achievementAttempt!=null?JsonUtility.FromJson<Achievements.AchievementAttempt>(JsonUtility.ToJson(achievementAttempt)):null;
             var previousScoring=CopyUndo(scoreAttempt);MarkScoreAssisted();
-            RecordAchievementHint();
-            if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)PowerUpKind.SmartHint]++;
-            if(PowerUpInventory.Commit(PowerUpKind.SmartHint,CapturePowerUpCheckpoint()))return true;
-            achievementAttempt=previousAchievement;scoreAttempt=previousScoring;
-            if(settings.trackPowerUpUsage)powerUpAttempt.used[(int)PowerUpKind.SmartHint]--;return false;
+            var previousTutorial=TutorialState?.Copy();
+            if(!tutorialFree)RecordAchievementHint();
+            else {if(achievementAttempt!=null)achievementAttempt.assisted=true;Tutorial.TutorialPolicy.Owner?.PracticeUse(PowerUpKind.SmartHint);Tutorial.TutorialPolicy.Owner?.HintPresented(PowerUps.CurrentHint);}
+            if(settings.trackPowerUpUsage&&!tutorialFree)powerUpAttempt.used[(int)PowerUpKind.SmartHint]++;
+            if(PowerUpInventory.Commit(PowerUpKind.SmartHint,CapturePowerUpCheckpoint(),tutorialFree))return true;
+            TutorialState=previousTutorial;achievementAttempt=previousAchievement;scoreAttempt=previousScoring;
+            if(settings.trackPowerUpUsage&&!tutorialFree)powerUpAttempt.used[(int)PowerUpKind.SmartHint]--;return false;
         }
         public void ExecuteHintMove(VoxelCell cube,int color){SelectColor(color);HandleVoxelClicked(cube);}
     }

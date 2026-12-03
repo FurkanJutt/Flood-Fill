@@ -1,0 +1,177 @@
+# Flood Fill 3D — Tutorial Implementation Report
+
+Implemented 3 December 2026, against the current renamed project. The pre-tutorial audit was read and the gameplay, save, input, UI, power-up, economy and achievement source was checked before integration.
+
+## Delivered behavior
+
+New installations enter **Full Grid / Easy / Level 1** directly. Initial onboarding uses the first six real numbered identities, `0_0_1`–`0_0_6`, and cannot be exited through Home, Levels, Custom or Main Menu navigation. Pause, Resume and Settings remain available. Completing Level 6 directs the victory action to Main Menu; later launches open the normal menu.
+
+Existing installations are migrated without forced onboarding. Existing numbered definitions, wallet, inventory, achievements and Continue data are preserved. How to Play contains six lesson links for voluntary practice. Ordinary starts/replays from Levels do **not** activate guidance, even on levels 1–6.
+
+All artwork is reused. No texture, sprite, procedural panel graphic, icon, particle effect or new shader was generated. The authored guidance prefab uses existing panel/button sprites, the imported touch-hand sprite, TMP font, existing palette emphasis and the existing power-up outline renderer.
+
+## Architecture
+
+Runtime code is organized under `Assets/FloodFill/Scripts/ThreeD/Tutorial/`:
+
+| File | Responsibility |
+|---|---|
+| `TutorialModels.cs` | Versioned checkpoint/profile models, pre-Awake profile evidence capture, durable startup intent, recovery reconciliation and authoritative tutorial availability policy. |
+| `TutorialConfiguration.cs` | Versioned six-lesson asset, explicit shell color maps, targets, instruction/semantic-step overrides, saved solution witnesses and compatible goals. Builds normal numbered definitions through the existing graph/trace/budget APIs. |
+| `TutorialManager.cs` | Startup routing, semantic lesson state, committed-action advancement, demonstration receipts, practice lifecycle, reminders and tutorial-only inactivity coordination. |
+| `TutorialPresenter.cs` | Authored panel/text/hand presentation, fades/pulses, actual control/world target projection and responsive placement. No procedural graphics. |
+| `TutorialNavigationGate.cs` | Scoped CanvasGroup ownership for navigation that would bypass initial onboarding; restores original values when released. |
+| `TutorialLessonLinks.cs` | Authored How to Play lesson buttons. |
+| `GameManager.Tutorial.cs` | Minimal gameplay adapter, explicit current gameplay context, readiness, checkpoint integration and practice-session detachment. |
+| `MobileUI.Tutorial.cs` | HUD entry, lesson replay, actual UI target references, solver-busy inspection and return navigation. |
+
+`GameManager.GameplayContext` distinguishes onboarding, practice, ordinary numbered play, custom play and development testing. Tutorial activation requires an explicit onboarding/practice checkpoint context; level number alone never enables it.
+
+The normal board, region recolor, solver, camera, Undo, scoring, goal tracker, inventory, economy and achievement engine remain the authorities. There is no second gameplay engine or permanent tutorial campaign.
+
+## Teaching boards and sequences
+
+The asset is `Assets/FloodFill/Resources/FloodTutorial.asset`. Each layout has exactly **56 occupied positions** in a **4×4×4 hollow shell**, the existing six-entry palette, normal numbered seed and normal Easy allowance calculation. Interior positions are `-1` in the serialized 64-position color map.
+
+Logical indices use `x + 4*(y + 4*z)`. The primary visible normal target is index **60**, `(0,3,3)`. Swap/Blast use index **61**, `(1,3,3)`.
+
+| Level | Authored layout and initial witness | Mandatory sequence |
+|---|---|---|
+| 1 | Shell stripes by x: green, purple, yellow, orange. Initial witness: region 0 → purple → yellow → orange, 3 moves. | Acknowledge objective; choose purple; recolor target 60; select yellow and merge at target 60; acknowledge move/coverage explanations; perform manual orbit, pan and zoom; independently finish. |
+| 2 | x=0 and x=2 green; x=1 purple; x=3 orange. Initial witness: region 1 → green, then region 0 → orange, 2 moves. | Acknowledge Swap; select Swap, green and target 61. The single recolor bridges the two green groups. Commit the free use, then finish independently. |
+| 3 | Same four-stripe shell as Level 1; 3-move initial witness. | Acknowledge Hint; request the free recommendation; reveal a selectable target with a validated fitting continuation; manually follow its suggested color/region; independently finish. |
+| 4 | Same four-stripe shell; 3-move initial witness. | Acknowledge Blast; select Blast, green and target 61. Execute the existing center-and-occupied-face-neighbors edit; independently finish. No assumption of seven occupied targets. |
+| 5 | Same four-stripe shell; 3-move initial witness. | Acknowledge Undo; recolor target 60 to purple; use free Undo; wait for the durable restoration and camera/reverse presentation to finish; independently finish. |
+| 6 | Same four-stripe shell; 3-move initial witness. | Acknowledge the optional solver introduction and acquisition explanation; solve independently. A zero-stock informational solver control grants nothing and opens no purchase flow. |
+
+For these small initial graphs, the current Easy allowances are **9** for the 3-move witnesses and **8** for Level 2's 2-move witness, including normal cross-difficulty ordering. These are computed by the existing balance code, not hardcoded tutorial budgets.
+
+Each board has compatible Move Saver, Final Color and Limited Color Usage goals. Their definitions use the actual witness's final color and the calculated allowance. The editor setup validates the initial graph/witness/goals. Runtime verification separately executes the mandatory edits/Undo/hint through actual gameplay and validates a fitting winning continuation afterward.
+
+Fresh onboarding publishes each teaching definition through immutable `SessionPersistence.SaveLevel`. It does not replace an existing file. Practice restores the teaching asset through the normal manager without publishing it over the player's saved definitions. Ordinary replays use the saved numbered definition and have no tutorial context.
+
+## Startup and migration
+
+`TutorialStartup.Capture` runs at `BeforeSceneLoad`, before UI/service Awake methods can create profile headers. It captures evidence from primary/backup inventory, achievements and session files, the numbered-definition directory, progression and legacy preferences. Unreadable existing evidence is treated as an existing installation, not a fresh one.
+
+For a genuinely new installation, a tutorial launch intent is immediately stored in the existing inventory/profile store. This closes the gap where a process could otherwise exit after services created files but before onboarding was marked started. Normal inventory and wallet initialization still run once through their existing services.
+
+Routing waits for `MobileUI.IsBuilt` and `GameManager.IsReady`. A valid unfinished onboarding session automatically enters Continue/HUD. A committed terminal checkpoint resumes its next lesson or final completion. Existing profiles without tutorial metadata receive migrated/completed status and retain normal menu behavior.
+
+Unsupported tutorial versions or unreadable tutorial sessions are preserved. A non-skippable recovery instruction offers **Restart Lesson**; confirmation archives the original session/backup before starting that lesson again. The recovery hold prevents lifecycle saves from silently replacing the unsupported file. This explicit recovery branch was source-reviewed; exhaustive malformed-file variants were not runtime-tested.
+
+## Demonstration allowances and input
+
+Each new regular power-up has one successful free demonstration receipt per tutorial attempt. The state stores a consumed mask, attempt ID and semantic step. Invalid edits, cancelled targeting and failed hints do not consume it.
+
+Swap/Blast advance before the post-action checkpoint is constructed. Hint advances when the recommendation is successfully presented, then separately requires the manual follow-up move. Undo writes the restored board and tutorial receipt before presentation, and advances beyond `undo-wait` only when restoration presentation finishes. A cold restore of the committed Undo state does not replay or charge the action.
+
+The inventory journal's existing `free` transaction path writes the checkpoint without adding/removing permanent stock. Free demonstrations therefore work at zero and maximum permanent stock. Initial onboarding returns to ordinary stock/purchase rules after the demonstration. The UI shows FREE for the required demonstration.
+
+Practice uses a temporary stock copy for optional regular power-up use; its mandatory demonstration is still separately free. Practice never deducts real inventory or opens acquisition flows to mutate the wallet. Practice completion, score and achievements do not persist.
+
+Availability checks combine tutorial policy inside controller/manager logic and live button refreshes. Restricted controls cannot become usable merely because an unrelated UI refresh runs. Required normal targets/colors are gated, and a normal recolor cannot substitute for a required direct power edit. Camera gestures remain available.
+
+Manual camera methods emit tutorial activity/gesture observations; automatic framing, focus and Undo camera return do not count. Gesture steps require accumulated meaningful input. Zoom counts only when distance actually changes.
+
+## Inactivity and presentation
+
+Configured defaults are 6 seconds for mandatory reminders, 15 seconds for independent guidance, 12 seconds for repeat cooldown and 45 seconds for an optional solver suggestion. Hand/fade durations are also configurable.
+
+The inactivity update exits immediately when no explicit tutorial is active. It excludes loading/reveal, reading, pause/settings, goals, focus loss, targeting/execution, hint calculation/presentation, Undo, solver work/development testing and terminal presentation. Manual activity rebases timing and invalidates advisory guidance. Mandatory reminders point back to the required action instead of starting an unrelated search.
+
+Independent advice uses a **neutral tutorial guidance purpose** in the existing HintService/presenter path. It does not execute a move, consume inventory/currency, mark development testing, record paid hint usage/following or touch advertisement counters. Existing cancellation/revision/visibility checks reject stale requests. Already displayed/calculating advice prevents repeated requests; the hint service's gate remains in use.
+
+The Level 6 solver suggestion additionally requires sustained struggle/idle evidence. It does not activate the solver or grant stock. Legitimately owned player solvers retain their existing confirmation, payment, validated playback and restricted outcome policy. Ads are explicitly described as planned, not functional.
+
+The authored guidance root sits within Canvas/SafeArea and uses UIFit. Instruction cards respond to actual control RectTransforms; hand guidance follows UI/world projections. Independent guidance backgrounds do not intercept world input. Existing control colors, sprites and scales are not replaced by tutorial styling.
+
+Achievement and content notifications are deferred during mandatory steps, including an already showing notification; they are queued without marking it seen. They resume at safe points. Instructional reading, mandatory hint calculation/focus and committed teaching-action presentation use a separate timer hold, leaving existing pause ownership intact.
+
+## Persistence and practice isolation
+
+`SessionSaveData` now contains the versioned tutorial payload: context/status, definition version, numbered lesson, semantic step, completed steps, introduced controls, consumed demonstration mask, attempt identity, hint-following target/color data and pending transition.
+
+Install-wide initialized/migrated/completed status and launch/transition intent live inside the **existing inventory/profile store**, not a separate tutorial gameplay-save file. The same complete session object is carried by the inventory transaction journal. Ordinary session writes now flush a temporary file and atomically replace the primary with backup; loading can recover a supported backup without deleting unsupported primary evidence.
+
+The ordering is logical action → next step/receipt → complete checkpoint → durable journal/session → presentation. Completed paid/free actions are never re-executed just to recreate guidance. Targeting and unfinished calculations restart presentation from the uncommitted step. Palette-only selection retains the existing debounce; accepted board actions checkpoint immediately.
+
+Practice session writes are suppressed at the persistence boundary, and practice checkpoints are excluded from economy/achievement recovery. Initial onboarding alone records ordinary numbered completion/rewards. Exiting practice explicitly detaches its gameplay session before clearing context, preventing a later pause/quit/destroy save from overwriting the real Continue file. Terminal practice navigation also preserves that file.
+
+Lifecycle callbacks remain best-effort. Atomic replacement, a launch intent and transaction receipts protect committed states; this does not promise recovery of an uncommitted input or every possible OS/filesystem failure.
+
+## Economy and achievement integration
+
+No economy values, star formulas, difficulty thresholds or unrelated unlock rules changed. Initial onboarding uses configured eligible rewards and normal reward deduplication. Goals remain optional. Cyan indicators remain goal UI, not a new currency. Existing victory reward placeholders remain presentation-only.
+
+Free direct effects carry `AchievementAction.tutorialDemonstration` through the checkpoint/reducer. The receipt and unique-capture dedupe remain monotonic, but demonstration effects do not grant paid power-use or skill-action statistics. Free Hint records no paid hint/following receipt. Assistance is retained for score/achievement restrictions. Ordinary compatible moves and onboarding wins can progress achievements; the entire attempt is not marked as development/ineligible.
+
+Player Auto Solver retains its separate one-star/restricted policy. Development solver policies remain distinct. No ad SDK, fake callback, shop, currency or permanent solver grant was added.
+
+## Editor tools and setup
+
+Open **Tools → Flood Fill → Tutorial Menu**. It exposes lesson layouts/targets/witnesses/goals, introductions, semantic instruction/order overrides, timings and animation settings, validation and read-only live checkpoint inspection. It provides disposable profile creation, selected lesson practice launch, zero-inventory fixtures, forced reminders, checkpoint/resume and isolated test reset. Development launch/reset operations require the existing isolated-profile root.
+
+Use **Create Fresh Disposable Profile** before entering Play Mode to test first launch. The menu clears memory caches without initializing progression first, so profile evidence remains genuinely fresh. Use **Return to Real Profile** outside Play Mode afterward. No real Data/Reset All command is invoked.
+
+The authored additions are already installed; **no manual scene wiring or prefab creation is required**. Configuration and visual tuning are optional. Semantic override edits should be validated and exercised through the live lesson verification before release.
+
+Created assets:
+
+- `Assets/FloodFill/Resources/FloodTutorial.asset` and metadata.
+- `Assets/FloodFill/Prefabs/UI/TutorialGuidance.prefab` and metadata.
+
+Modified authored assets:
+
+- `Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab`: guidance instance and scoped navigation gates.
+- `Assets/FloodFill/Prefabs/UI/HowToPlay.prefab`: corrected region-rule text and six practice links.
+
+No scene, balance, economy, palette, voxel material, procedural generation asset or image asset was regenerated.
+
+## Modified existing code
+
+- `Gameplay/GameManager.cs`: readiness, tutorial action hooks, teaching-definition load boundary, timer hold, practice completion guards and tutorial checkpoint capture/restore.
+- `Persistence/SessionPersistence.cs`: payload, practice write exclusion, atomic primary/backup handling and profile reconciliation.
+- `PowerUps/GameManager.PowerUps.cs`, `GameManager.Undo.cs`, `PowerUpController.cs`, `PowerUpInventory.cs`, `PowerUpBar.cs`, `UndoButton.cs`: authoritative visibility/availability, journaled free use, neutral guidance and stock display.
+- `Camera/OrbitCameraController.cs`: manual gesture observation.
+- `Goals/GameManager.Goals.cs`: restore teaching goal state with the saved tutorial.
+- `Achievements/Core/AchievementModels.cs`, `AchievementEngine.cs`, `Runtime/GameManager.Achievements.cs`, `AchievementService.cs`: demonstration provenance and practice exclusion.
+- `Achievements/UI/AchievementNotifications.cs`: scoped queue deferral.
+- `Economy/Runtime/EconomyService.cs`: practice checkpoint exclusion.
+- `UI/Mobile/MobileUI.cs`, `MobileUIBindings.cs`, `MobileUI.AutoSolver.cs`: routing/navigation and zero-stock solver introduction.
+- `UI/Results/VictoryPopup.cs`: final tutorial action label.
+- `Progression/LevelProgression.cs`: Editor-only cache clearing without creating a profile.
+
+Editor files under `Assets/FloodFill/Editor/Tutorial/`: `TutorialMenu`, `TutorialSetup`, `TutorialVerification`, `TutorialRecoveryVerification`, `TutorialRegressionVerification`. Setup authors normal Unity UI components using imported sprites; it does not manufacture artwork.
+
+## Verification actually executed
+
+All Unity work used `/tmp/FloodLevelVerify` and disposable profiles under its `UserSettings/FloodEconomyTests`. Real player saves were not reset or used as fixtures.
+
+| Executed check | Result |
+|---|---|
+| Six-lesson live gameplay harness | **173 checks passed**: fresh routing, shell geometry, progressive controls, intended normal moves, real Swap/Blast targeting, invalid/cancelled uses, zero/max stock fixtures, real hint presentation/following, Undo restoration, fitting continuations, eligible achievement completion, excluded paid-use statistics, normal rewards, duplicate recovery, committed resume, practice isolation, ordinary Continue and completion persistence. |
+| Cold recovery and onboarding inactivity | **9 checks passed**: fresh process restores a committed Level 2 demonstration/step from a supported backup after primary corruption; paused time excludes guidance; neutral automatic advice changes no moves/inventory/paid statistics; manual input cancels it; mandatory reminders do not request unrelated hints. |
+| Migration / paid hints / ordinary and practice idle / unfinished-practice exit | **9 checks passed**: existing wallet/stock/progression retained; no forced onboarding; normal paid Hint still charges and records a paid use; ordinary gameplay never starts idle guidance; explicit How to Play practice does; exiting unfinished practice preserves real Continue through a subsequent checkpoint. |
+| Existing `ResultTimingVerification` | **42 checks passed**, including real player Auto Solver and manual wins/losses, final wave, win celebration, delayed result reveal and readiness reset. |
+| Existing Game Balance editor regression | Passed authoritative configuration, editor Undo, comparison calculations and unchanged disposable player-file checks. |
+| Android/iOS production script compilation | **Passed for Android and iOS** (65 compiled assemblies per target in the final run). This is script compilation, not signed builds or device execution. |
+
+Logs/results are under `/tmp/FloodTutorial*.log`, `/tmp/FloodTutorialVerification.txt`, `/tmp/FloodTutorialRecovery0.txt`, `/tmp/FloodTutorialRecovery1.txt`, `/tmp/FloodResultTimingVerification.txt`, `/tmp/FloodBalanceEditorVerification.txt` and `/tmp/FloodBalancePlayerCompilation.txt`. Verification sources remain in the project for repeatable runs. The lesson harness explicitly enables eligible disposable achievement attempts because the existing batch-mode guard otherwise excludes automated attempts.
+
+## Remaining verification limits
+
+- No physical mobile build/device test, touch usability review, signed store build or advertisement completion was performed.
+- No claim of exhaustive process-kill testing at every instruction, filesystem write, animation or OS suspension boundary is made. Committed resume and backup recovery were exercised; other boundaries were integrated/source-reviewed.
+- Automated camera tests call the actual camera input methods; they do not substitute for real two-finger gesture testing.
+- Safe-area/UIFit/target positioning are wired, but all device aspect ratios, notches, text localization and final visual polish still need on-device review.
+- The explicit unsupported-session restart/archive UI and arbitrary future configuration/version migrations need further destructive-fixture testing. Unsupported data is preserved rather than silently upgraded.
+- Designer changes to layouts, targets, step overrides, power move costs or balance require repeating witness and live-route validation. The shipped six routes were exercised.
+
+## Reset All startup correction
+
+The reported Reset All failure was caused by `DataMenu.ResetActiveProfile` calling `LevelProgression.Reload` after deleting preferences. Reload recreated a default catalog before first-launch evidence was captured, so the empty reset installation was classified as an existing player and migrated past onboarding.
+
+Reset now clears only the progression memory cache and writes an explicit, profile-scoped fresh-onboarding intent. Startup honors that intent even if inspectors or services recreate default catalog/wallet headers before Play. It removes the reset marker only after the onboarding launch intent is durably stored. Existing profiles without an explicit reset retain the normal migration behavior.
+
+The actual reset verification was updated to reproduce recreated catalog/wallet headers and require Level 1 onboarding instead of the obsolete Main Menu expectation. **24 checks passed** in a disposable project using the current scene, covering repeated reset, old data removal, starting balances/stock, preserved unrelated files, explicit intent lifecycle, new tutorial checkpoint, fresh unlocks and the Play Mode reset guard. No real player reset was invoked during verification.

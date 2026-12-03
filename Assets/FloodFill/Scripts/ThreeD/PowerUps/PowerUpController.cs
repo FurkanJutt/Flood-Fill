@@ -27,6 +27,7 @@ namespace FloodFill.ThreeD.PowerUps
         public PowerUpKind? SelectedKind {get;private set;}
         public HintRecommendation CurrentHint {get;private set;}
         public event Action Changed;
+        public bool TutorialAdvisory {get;private set;}
         public bool Ready=>settings!=null&&settings.enablePowerUpSystem&&game!=null&&game.CanInteract&&Time.time>=game.BoardManager.VisualsSettledAt&&(settings.allowPowerUpsInCustomGames||game.NumberedLevel>0)&&ui!=null&&ui.PowerUpGameplayVisible;
         public bool CanSelect=>settings!=null&&settings.enablePowerUpSystem&&game!=null&&game.CanChooseColor&&(IsExecuting||Time.time>=game.BoardManager.VisualsSettledAt)&&(settings.allowPowerUpsInCustomGames||game.NumberedLevel>0)&&ui!=null&&ui.PowerUpGameplayVisible;
         private VoxelBoardManager board;
@@ -86,22 +87,24 @@ namespace FloodFill.ThreeD.PowerUps
             if(cameraRig!=null)cameraRig.HintFocusInterrupted-=OnManualFocusInterrupt;PowerUpInventory.Changed-=Refresh;
         }
         private void OnDisable(){UnbindEvents();CancelActivePowerUp();}
-        public bool Available(PowerUpKind kind)=>settings!=null&&settings.Definition(kind).enabled&&PowerUpInventory.Available(kind)&&(kind==PowerUpKind.Undo?game!=null&&game.CanUndoLastMove:kind==PowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
+        public bool Available(PowerUpKind kind)=>settings!=null&&settings.Definition(kind).enabled&&Tutorial.TutorialPolicy.AllowPower(kind)&&Tutorial.TutorialPolicy.Stock(kind)&&(kind==PowerUpKind.Undo?game!=null&&game.CanUndoLastMove:kind==PowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
         private void Trace(string text){if(settings!=null&&settings.debugLogging)Debug.Log("[Power-Ups] "+text,this);}
         private void Sound(AudioClip clip)=>AudioManager.Instance?.PlayPowerUpClip(clip);
         private void Refresh(){Changed?.Invoke();}
         private void Message(string text){ui?.SetPowerUpInstruction(text);}
         public bool TryUndo()
         {
-            if(game!=null&&CanSelect&&!settings.Unlimited&&PowerUpInventory.Quantity(PowerUpKind.Undo)==0){ui?.OpenEconomyReplenishment(3);return false;}
+            Tutorial.TutorialPolicy.Activity();if(!Tutorial.TutorialPolicy.AllowPower(PowerUpKind.Undo))return false;
+            if(game!=null&&CanSelect&&!Tutorial.TutorialPolicy.Free(PowerUpKind.Undo)&&!settings.Unlimited&&PowerUpInventory.Quantity(PowerUpKind.Undo)==0){ui?.OpenEconomyReplenishment(3);return false;}
             if(game==null||!game.UndoLastMove())return false;
             Sound(settings.Definition(PowerUpKind.Undo).activationSound);Refresh();return true;
         }
         [Button("Use Undo")] public void UseUndo(){if(Application.isPlaying)TryUndo();}
         public void Select(PowerUpKind kind)
         {
+            Tutorial.TutorialPolicy.Activity();if(!Tutorial.TutorialPolicy.AllowPower(kind))return;
             if(kind==PowerUpKind.Undo){TryUndo();return;}
-            if(CanSelect&&!settings.Unlimited&&PowerUpInventory.Quantity(kind)==0){ui?.OpenEconomyReplenishment((int)kind);return;}
+            if(CanSelect&&!Tutorial.TutorialPolicy.Free(kind)&&!settings.Unlimited&&PowerUpInventory.Quantity(kind)==0){ui?.OpenEconomyReplenishment((int)kind);return;}
             if(SelectedKind==kind){CancelActivePowerUp();return;}
             if(!CanSelect||!Available(kind)){Sound(settings.unavailableSound);return;}
             CancelActivePowerUp();SelectedKind=kind;TargetColor=-1;Trace("Selected "+kind);
@@ -170,13 +173,18 @@ namespace FloodFill.ThreeD.PowerUps
                 {var cell=representative;int color=CurrentHint.color;CancelActivePowerUp();game.ExecuteHintMove(cell,color);}
             }
         }
-        private void BeginHint(bool development)
+        public void ShowTutorialGuidance()
+        {
+            if(!Tutorial.TutorialPolicy.Active||!Ready||State!=PowerUpState.Idle)return;
+            BeginHint(false,true);
+        }
+        private void BeginHint(bool development,bool advisory=false)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(development)game.MarkAchievementAttemptIneligible("Free development hint preview");
 #endif
             if(!Ready||!board.TryCreateSolverSnapshot(out var snapshot))return;
-            freeHint=development;SelectedKind=PowerUpKind.SmartHint;State=PowerUpState.Calculating;hintRevision=board.PowerUpRevision;
+            TutorialAdvisory=advisory;freeHint=development||advisory;SelectedKind=PowerUpKind.SmartHint;State=PowerUpState.Calculating;hintRevision=board.PowerUpRevision;
             var captured=new int[board.CapturedCells.Count];for(int i=0;i<captured.Length;i++)captured[i]=board.LogicalIndex(board.CapturedCells[i]);
             int target=Mathf.Clamp(settings.calculationTimeBudgetMs,50,settings.maximumSearchBudgetMs);
             if(settings.enableExtendedSearch)target=settings.maximumSearchBudgetMs;
@@ -208,7 +216,9 @@ namespace FloodFill.ThreeD.PowerUps
         {
             while(hintResult!=null&&hintCandidate<hintResult.recommendations.Count)
             {
-                var candidate=hintResult.recommendations[hintCandidate++];primary.Clear();secondary.Clear();
+                var candidate=hintResult.recommendations[hintCandidate++];
+                if(Tutorial.TutorialPolicy.Owner!=null&&Tutorial.TutorialPolicy.Owner.Demonstration(PowerUpKind.SmartHint)&&(!candidate.winningContinuation||candidate.solutionLength>game.CurrentMoveBudget-game.MoveCount))continue;
+                primary.Clear();secondary.Clear();
                 foreach(int logical in candidate.primary){var c=board.CellAtLogical(logical);if(c!=null)primary.Add(c);}
                 if(!cameraRig.TryFindHintView(board,primary,settings,out hintView))continue;
                 CurrentHint=candidate;representative=hintView.representative;hintPaid=false;focusInterrupted=false;
@@ -236,7 +246,7 @@ namespace FloodFill.ThreeD.PowerUps
             if(hintPaid)return;
             if(!freeHint&&!game.CommitHintUse(settings)){CancelActivePowerUp();Message("The hint could not be saved. No hint was used.");return;}
             Trace("Displayed hint: "+CurrentHint.expectedCaptured+" connected; validated continuation="+CurrentHint.winningContinuation);hintPaid=true;cache=CurrentHint.plan;Sound(settings.hintRevealedSound);
-            if(!freeHint&&settings.autoExecuteRecommendedMove&&!focusInterrupted)executeAfter=Time.unscaledTime+settings.automaticExecutionPreviewDuration;
+            if(!freeHint&&!Tutorial.TutorialPolicy.Active&&settings.autoExecuteRecommendedMove&&!focusInterrupted)executeAfter=Time.unscaledTime+settings.automaticExecutionPreviewDuration;
             Refresh();
         }
         [Button("Cancel Active Power-Up")]
@@ -247,7 +257,7 @@ namespace FloodFill.ThreeD.PowerUps
             // Observe faults of an obsolete worker without keeping it attached to the UI.
             if(hintTask!=null){var obsolete=hintTask;_ = obsolete.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);hintTask=null;}
             if(IsExecuting&&board!=null)foreach(var cell in directTargets)if(board.IsValidPowerTarget(cell))cell.SetColor(cell.ColorIndex,board.PaletteColor(cell.ColorIndex));
-            State=PowerUpState.Idle;SelectedKind=null;Target=null;TargetColor=-1;CurrentHint=null;representative=null;hintResult=null;executeAfter=-1;hintPaid=false;freeHint=false;
+            State=PowerUpState.Idle;SelectedKind=null;Target=null;TargetColor=-1;CurrentHint=null;representative=null;hintResult=null;executeAfter=-1;hintPaid=false;freeHint=false;TutorialAdvisory=false;
             if(cameraRig!=null)cameraRig.CancelHintFocus();highlights?.Clear();ui?.SetPowerUpPaletteHint(-1);ui?.RestorePowerUpInstruction();
             if(executing&&board!=null)board.FinishPowerVisuals();
             if(active&&game!=null&&ui!=null&&ui.PowerUpGameplayVisible)game.RefreshPowerUpUI();

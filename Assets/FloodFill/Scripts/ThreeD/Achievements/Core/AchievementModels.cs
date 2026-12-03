@@ -200,7 +200,7 @@ namespace FloodFill.ThreeD.Achievements
         public int regionsEliminated,qualifyingRegions;
         public int sequence,kind=-1,direct,connected,merged,rawConnected,rawMerged,resultingComponent,revisitedCubes,multiplier,scoreDelta,scoreAfter,targetColor=-1;
         public double capturePercent;
-        public bool hintFollowed,finishing;
+        public bool hintFollowed,finishing,tutorialDemonstration;
         public int[] freshCubeIds=Array.Empty<int>();
     }
     [Serializable] public sealed class AchievementAttempt

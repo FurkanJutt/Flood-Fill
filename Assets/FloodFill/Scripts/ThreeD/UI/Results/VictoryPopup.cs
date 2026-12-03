@@ -47,7 +47,8 @@ namespace FloodFill.ThreeD
             int earned=game.EarnedStars;
             for(int i=0;i<stars.Length;i++)stars[i].GetComponent<UIState>()?.Apply(i<earned);
             bool last=game.NumberedLevel==LevelProgression.LevelCount;
-            primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";primaryLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,primaryLabel.GetPreferredValues(primaryLabel.text).x+8);levelsButton.SetActive(!last);
+            primaryLabel.text=game.NumberedLevel<=0&&!game.IsCampaignGame?"PLAY AGAIN":last?"LEVELS":"NEXT LEVEL";if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.level==6)primaryLabel.text=Tutorial.TutorialPolicy.Practice?"BACK":"MAIN MENU";
+            primaryLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,primaryLabel.GetPreferredValues(primaryLabel.text).x+8);levelsButton.SetActive(!last);
             // Display placeholders only. No wallet, persistence or award calls.
             coinReward.text="+100";gemReward.text="+5";
         }

@@ -475,6 +475,7 @@ namespace FloodFill.ThreeD
         {
             if(delta.sqrMagnitude>0 && inputEnabled)CancelHintFocus();
             if (!inputEnabled) return;
+            if(delta.sqrMagnitude>0)Tutorial.TutorialPolicy.Owner?.Gesture("orbit",delta.magnitude);
             yaw += delta.x * orbitSensitivity;
             pitch = Mathf.Clamp(
                 pitch - delta.y * orbitSensitivity,
@@ -493,6 +494,7 @@ namespace FloodFill.ThreeD
 
             if (delta.sqrMagnitude > 0f) zoomResetAnimating = false;
             float scale = distance * panSensitivity / Mathf.Max(1f, Screen.height);
+            if(delta.sqrMagnitude>0)Tutorial.TutorialPolicy.Owner?.Gesture("pan",delta.magnitude);
             targetPosition -= targetCamera.transform.right * delta.x * scale;
             targetPosition -= targetCamera.transform.up * delta.y * scale;
         }
@@ -502,12 +504,14 @@ namespace FloodFill.ThreeD
             if(!Mathf.Approximately(amount,0) && inputEnabled)CancelHintFocus();
             if (!inputEnabled) return;
             zoomResetAnimating = false;
+            float previousDistance=distance;
             float outsideDistance = GetMinimumOutsideDistance();
             maximumDistance = Mathf.Max(maximumDistance, outsideDistance);
             distance = Mathf.Clamp(
                 distance - amount * zoomSensitivity,
                 outsideDistance,
                 maximumDistance);
+            if(!Mathf.Approximately(previousDistance,distance))Tutorial.TutorialPolicy.Owner?.Gesture("zoom",Mathf.Abs(amount));
         }
 
         private float GetMinimumOutsideDistance()

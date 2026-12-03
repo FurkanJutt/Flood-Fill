@@ -107,7 +107,7 @@ namespace FloodFill.ThreeD
             LoadSetupSelections();
             LevelProgression.Changed+=RefreshProgressionUI;
             RefreshProgressionUI();
-            Show(menu);
+            Show(!Tutorial.TutorialStartup.ExistingProfile?loading:menu);
             Refresh();
         }
 
@@ -565,6 +565,7 @@ namespace FloodFill.ThreeD
         }
         public void OpenLevelSelection()
         {
+            if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();else return;}
             AchievementService.Instance?.RestoreTestingLevelResults();
             if (levelSelection == null) { Debug.LogError("Level selection prefab is not installed."); return; }
             if (started) manager.ReturnToMenu(); started = false;
@@ -578,6 +579,7 @@ namespace FloodFill.ThreeD
         }
         public void StartSelectedLevel(int mode, int difficulty, int level)
         {
+            if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();else return;}
             started = true;
             if (!manager.StartNumberedLevel(mode,difficulty,level)) { started = false; return; }
             Show(hud);
@@ -652,6 +654,7 @@ namespace FloodFill.ThreeD
         }
         private void OnResultAction()
         {
+            if(Tutorial.TutorialPolicy.Owner!=null&&Tutorial.TutorialPolicy.Owner.ResultAction())return;
             if (manager.State == GameManager.GameState.Won)
             {
                 started = true;
@@ -667,7 +670,7 @@ namespace FloodFill.ThreeD
             }
             Restart();
         }
-        private void BackToMenu() { manager.ReturnToMenu(); started = false; Show(menu); }
+        private void BackToMenu() { if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();return;} manager.ReturnToMenu(); started = false; Show(menu); }
 
         private void Refresh()
         {
@@ -750,6 +753,7 @@ namespace FloodFill.ThreeD
         private GameObject audioScreen;
         private void Show(GameObject target)
         {
+            if(Tutorial.TutorialPolicy.Practice&&(target==menu||target==setup||target==howTo||levelSelection!=null&&target==levelSelection.gameObject||achievementScreen!=null&&target==achievementScreen.gameObject))Tutorial.TutorialPolicy.Owner.ExitPractice();
             if(target==menu||levelSelection!=null&&target==levelSelection.gameObject)SuspendEconomicSolver();
             solverResumeBlocked=target!=hud;
             economyUI?.CloseForNavigation();

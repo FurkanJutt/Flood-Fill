@@ -1,0 +1,284 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using FloodFill.ThreeD.Goals;
+using FloodFill.ThreeD.PowerUps;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FloodFill.ThreeD.Tutorial
+{
+    /// <summary>Owns lessons only. All board actions still go through GameManager and its journal.</summary>
+    public sealed class TutorialManager:MonoBehaviour
+    {
+        public static TutorialManager Instance {get;internal set;}
+        public TutorialConfiguration configuration;
+        public TutorialPresenter presenter;
+        public GameManager game;
+        public MobileUI ui;
+        public TutorialState State=>game!=null?game.TutorialState:null;
+        public bool Active=>State!=null&&(State.context==TutorialContext.Onboarding||State.context==TutorialContext.Practice);
+        public bool Reading=>Active&&(State.step=="objective"||State.step=="intro"||State.step=="moves"||State.step=="coverage"||State.step=="solver-info");
+        private float idle, cooldown, struggle, gestureAmount, presentationUntil;
+        public bool PresentationActive=>Active&&Time.time<presentationUntil;
+        private bool routed, ready, refreshing, recovery;
+        private string displayed, focusStep, focusAttempt;
+        private int focusTarget=-1;
+        private readonly List<VoxelCell> region=new List<VoxelCell>();
+        private Coroutine startup;
+        private void Awake(){Instance=this;}
+        private void Start(){startup=StartCoroutine(Route());}
+        private IEnumerator Route()
+        {
+            if(game==null)game=FindAnyObjectByType<GameManager>();if(ui==null)ui=GetComponentInParent<MobileUI>();
+            while(game==null||!game.IsReady||ui==null||!ui.IsBuilt)yield return null;
+            var profile=TutorialStartup.Profile;
+            if(profile==null)
+            {
+                profile=new TutorialProfile{completed=TutorialStartup.ExistingProfile,migrated=TutorialStartup.ExistingProfile};
+                if(!TutorialStartup.Store(profile)){routed=true;yield break;} // Damaged stores follow existing recovery UI.
+            }
+            routed=true;
+            if(profile.completed){game.TutorialState=null;yield break;}
+            bool loaded=SessionPersistence.TryLoad(out var saved);
+            if(!loaded&&System.IO.File.Exists(SessionPersistence.SavePath))
+            {Recovery("The tutorial save could not be read. Your files will be preserved. Restart this lesson?");yield break;}
+            if(loaded&&saved.tutorial?.context==TutorialContext.Onboarding)
+            {
+                game.TutorialState=saved.tutorial;
+                if(!ValidCheckpoint(saved))
+                {Recovery("This tutorial version needs recovery. Your files will be preserved. Restart this lesson?");yield break;}
+                if(saved.gameState==(int)GameManager.GameState.Playing && game.ContinueSavedGame())
+                {ui.EnterTutorialHUD();ready=true;Refresh();yield break;}
+                if(saved.gameState==(int)GameManager.GameState.Won)
+                {int next=saved.tutorial.level+1;if(next>6){Finish();yield break;}Launch(next,TutorialContext.Onboarding);yield break;}
+                if(saved.gameState==(int)GameManager.GameState.Lost){Launch(saved.tutorial.level,TutorialContext.Onboarding);yield break;}
+            }
+            Launch(Mathf.Clamp(profile.nextLevel,1,6),TutorialContext.Onboarding);
+        }
+        private bool ValidCheckpoint(SessionSaveData saved)
+        {
+            var state=saved.tutorial;
+            if(state==null||state.version!=1||state.definitionVersion!=configuration.definitionVersion||state.level<1||state.level>6||state.level!=saved.numberedLevel||saved.numberedMode!=0||saved.difficulty!=0||saved.board?.voxels?.Length!=56||string.IsNullOrEmpty(state.attemptId)||state.consumedMask<0||state.consumedMask>15)return false;
+            string steps=state.level==1?";objective;choose;recolor;merge;moves;coverage;orbit;pan;zoom;independent;":state.level==3?";intro;hint;hint-follow;independent;":state.level==5?";intro;undo-move;undo;undo-wait;independent;":state.level==6?";intro;solver-info;independent;":";intro;power;independent;";
+            if(string.IsNullOrEmpty(state.step)||!steps.Contains(";"+state.step+";"))return false;
+            if(state.step=="hint-follow"&&(!state.hintPresented||state.hintColor<0||state.hintColor>=game.PowerUpColorCount||state.hintTargets==null||state.hintTargets.Length==0||(state.consumedMask&2)==0))return false;
+            if(state.step=="independent"&&state.level>=2&&state.level<=5&&(state.consumedMask&(1<<(state.level-2)))==0)return false;
+            return true;
+        }
+        private void Recovery(string message)
+        {
+            recovery=true;game.TutorialState=new TutorialState{context=TutorialContext.Onboarding,level=TutorialStartup.Profile?.nextLevel??1,step="recovery"};
+            game.HoldTutorialRecovery();ui.EnterTutorialHUD();presenter.Show(message,true,null,false);presenter.acknowledge.GetComponentInChildren<TMP_Text>().text="RESTART LESSON";
+        }
+        public void Launch(int level,TutorialContext context)
+        {
+            if(context==TutorialContext.Practice&&Active&&State.context==TutorialContext.Onboarding)return;
+            if(context==TutorialContext.Onboarding)
+            {
+                var p=TutorialStartup.Profile??new TutorialProfile();p.nextLevel=level;p.pendingTransition="launch:"+level;
+                if(!TutorialStartup.Store(p))return;
+            }
+            ready=false;displayed=null;idle=struggle=cooldown=0;
+            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=configuration.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
+            game.StartTutorialLevel(level,game.TutorialState);ui.EnterTutorialHUD();
+        }
+        public NumberedLevelDefinition Definition()=>configuration.Definition(State.level,game.TutorialPalette);
+        public void PrepareRestart()
+        {
+            if(!Active)return;
+            int level=State.level;var context=State.context;
+            game.TutorialState=new TutorialState{context=context,level=level,definitionVersion=configuration.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=(1<<Mathf.Min(4,level-1))-1,step=level==1?"objective":"intro"};
+            ready=false;displayed=null;idle=struggle=0;game.TutorialReading=true;
+            if(context==TutorialContext.Practice)State.practiceStock=new[]{PowerUpInventory.Quantity(PowerUpKind.ColorSwap),PowerUpInventory.Quantity(PowerUpKind.SmartHint),PowerUpInventory.Quantity(PowerUpKind.ColorBlast),PowerUpInventory.Quantity(PowerUpKind.Undo)};
+        }
+        public bool Demonstration(PowerUpKind kind)
+        {
+            if(!Active||(State.consumedMask&(1<<(int)kind))!=0)return false;
+            return State.level==(int)kind+2 && (State.step=="power"||State.step=="hint"||State.step=="undo");
+        }
+        public void PracticeUse(PowerUpKind kind)
+        {if(State?.context==TutorialContext.Practice&&!Demonstration(kind)&&State.practiceStock?.Length==4)State.practiceStock[(int)kind]=Math.Max(0,State.practiceStock[(int)kind]-1);}
+        public bool AllowsPower(PowerUpKind kind)=>State.step=="independent"||Demonstration(kind);
+        public bool AllowsColor(int color)
+        {
+            if(!Active||State.step=="independent")return true;
+            if(State.step=="choose"||State.step=="recolor"||State.step=="undo-move")return color==configuration.Lesson(State.level).color;
+            if(State.step=="merge")return color==2;
+            if(State.step=="power")return color==configuration.Lesson(State.level).color;
+            if(State.step=="hint-follow")return color==State.hintColor;
+            return false;
+        }
+        public bool AllowsTarget(VoxelCell cell)
+        {
+            if(cell==null)return false;
+            if(State.step=="independent")return true;
+            int logical=game.BoardManager.LogicalIndex(cell);
+            if(State.step=="hint-follow")return State.hintTargets!=null&&Array.IndexOf(State.hintTargets,logical)>=0;
+            return (State.step=="recolor"||State.step=="merge"||State.step=="undo-move"||State.step=="power")&&logical==configuration.Lesson(State.level).target;
+        }
+        public void Activity(bool refresh=false)
+        {
+            if(!Active)return;idle=0;if(refresh)displayed=null;
+            if(State.step=="independent"&&game.PowerUps!=null&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
+        }
+        public void ColorSelected(int color)
+        {if(Active&&State.step=="choose"&&color==configuration.Lesson(State.level).color)Advance("recolor");}
+        public void ActionCommitted(int kind,VoxelCell target,int color)
+        {
+            if(!Active)return;
+            if(State.step!="independent")presentationUntil=game.BoardManager.VisualsSettledAt;
+            if(kind>=0&&Demonstration((PowerUpKind)kind))
+            {
+                State.consumedMask|=1<<kind;
+                Advance(kind==3?"undo-wait":"independent",false);return;
+            }
+            if(kind!=-1){PracticeUse((PowerUpKind)kind);return;}
+            if(State.step=="recolor")Advance("merge",false);
+            else if(State.step=="merge")Advance("moves",false);
+            else if(State.step=="undo-move")Advance("undo",false);
+            else if(State.step=="hint-follow"&&color==State.hintColor&&State.hintTargets!=null&&Array.IndexOf(State.hintTargets,game.BoardManager.LogicalIndex(target))>=0)Advance("independent",false);
+        }
+        public void HintPresented(HintRecommendation hint)
+        {
+            if(!Active||State.step!="hint")return;
+            State.hintPresented=true;State.hintColor=hint.color;State.hintTargets=(int[])hint.primary.Clone();State.consumedMask|=1<<1;
+            Advance("hint-follow",false);
+        }
+        public void Gesture(string gesture,float amount=20)
+        {
+            if(!Active)return;Activity();if(State.step!=gesture)return;
+            gestureAmount+=amount;if(gestureAmount<(gesture=="zoom"?.2f:35))return;gestureAmount=0;
+            Advance(gesture=="orbit"?"pan":gesture=="pan"?"zoom":"independent");
+        }
+        public void Acknowledge()
+        {
+            if(!Active)return;
+            if(recovery)
+            {
+                try
+                {
+                    string suffix=".tutorial-recovery-"+DateTime.UtcNow.Ticks+".bak";
+                    foreach(string file in new[]{SessionPersistence.SavePath,SessionPersistence.SavePath+".bak"})if(System.IO.File.Exists(file))System.IO.File.Move(file,file+suffix);
+                    recovery=false;presenter.acknowledge.GetComponentInChildren<TMP_Text>().text="CONTINUE";Launch(State.level,TutorialContext.Onboarding);
+                }
+                catch(Exception e){presenter.Show("The save could not be archived: "+e.Message,true,null,false);}
+                return;
+            }
+            Activity();
+            switch(State.step)
+            {
+                case "objective":Advance("choose");break;
+                case "intro":Advance(State.level==3?"hint":State.level==5?"undo-move":State.level==6?"solver-info":"power");break;
+                case "moves":Advance("coverage");break;
+                case "coverage":Advance("orbit");break;
+                case "solver-info":Advance("independent");break;
+            }
+        }
+        private void Advance(string next,bool save=true)
+        {
+            next=configuration.Next(State.level,State.step,next);
+            State.completedSteps+=State.step+";";State.step=next;idle=0;displayed=null;
+            game.TutorialReading=Reading;
+            if(save)game.CheckpointTutorial();
+        }
+        public void Outcome(bool won)
+        {
+            if(!Active)return;game.TutorialReading=false;presenter.Hide();
+            State.pendingTransition=won?State.level==6?"complete":"launch:"+(State.level+1):"restart:"+State.level;
+        }
+        public bool ResultAction()
+        {
+            if(!Active)return false;
+            if(game.State!=GameManager.GameState.Won){ui.RestartTutorial();return true;}
+            if(State.level<6)Launch(State.level+1,State.context);
+            else if(State.context==TutorialContext.Practice)ExitPractice();else Finish();return true;
+        }
+        private void Finish()
+        {
+            var p=TutorialStartup.Profile??new TutorialProfile();p.completed=true;p.nextLevel=6;p.pendingTransition=null;
+            if(!TutorialStartup.Store(p))return;
+            game.TutorialState=null;Release();ui.TutorialReturn(false);
+        }
+        public void ExitPractice()
+        {
+            if(!Active||State.context!=TutorialContext.Practice)return;
+            game.PowerUps?.CancelActivePowerUp();Release();ui.TutorialReturn(true);game.TutorialState=null;game.RefreshPowerUpUI();
+        }
+        private void Release(){game.TutorialReading=false;presenter.Hide();displayed=null;game.RefreshPowerUpUI();}
+        private void Update()
+        {
+            if(!routed||!Active||recovery)return;
+            bool playable=game.State==GameManager.GameState.Playing&&!game.IsLoading&&!game.BoardManager.IsStartAnimationPlaying;
+            if(!playable){if(presenter.panel.activeSelf)presenter.Hide();return;}
+            if(!ui.PowerUpGameplayVisible||game.IsGamePaused)
+            {presenter.Hide();displayed=null;idle=0;return;}
+            if(!ready){ready=true;game.CheckpointTutorial();}
+            if(State.step=="undo-wait"&&!game.IsUndoing)Advance("independent");
+            Refresh();
+            bool externalExclusion=!Application.isFocused&&!Application.isBatchMode||Reading||game.IsUndoing||Time.time<game.BoardManager.VisualsSettledAt||ui.TutorialSolverBusy||game.EconomyAttempt?.development==true||game.GoalsPanelOpen;
+            if(externalExclusion&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
+            bool excluded=externalExclusion||game.PowerUps.State!=PowerUpState.Idle;
+            if(excluded){idle=0;return;}
+            idle+=Time.unscaledDeltaTime;struggle+=Time.unscaledDeltaTime;cooldown=Mathf.Max(0,cooldown-Time.unscaledDeltaTime);
+            if(State.step!="independent")
+            {if(idle>=configuration.reminderSeconds){presenter.Remind();idle=0;}return;}
+            if(State.level==6&&struggle>=configuration.solverSuggestionSeconds&&idle>=configuration.independentHintSeconds)
+            {presenter.Show("Need help? Auto Solver is optional. It can finish a board only when a validated solution fits your moves.",false,ui.TutorialSolverTarget,false);struggle=float.NegativeInfinity;idle=0;return;}
+            if(idle>=configuration.independentHintSeconds&&cooldown<=0)
+            {idle=0;cooldown=configuration.guidanceCooldown;game.PowerUps.ShowTutorialGuidance();}
+        }
+        private void Refresh()
+        {
+            if(refreshing)return;refreshing=true;
+            try
+            {
+                game.TutorialReading=Reading;
+                if(displayed==State.step)return;displayed=State.step;
+                presenter.worldTarget=null;
+                string text="";RectTransform target=null;var lesson=configuration.Lesson(State.level);
+                switch(State.step)
+                {
+                    case "objective":text="Make the entire connected board one color before moves run out. You can recolor any connected region.";break;
+                    case "choose":text="Choose the highlighted color.";target=ui.TutorialColorTarget(lesson.color);break;
+                    case "recolor":text="Tap the highlighted region. Connected cubes of its original color change together.";Highlight(lesson.target);break;
+                    case "merge":text="Choose yellow, then tap this region. Matching face-neighbors merge into a larger group.";target=game.SelectedColorIndex==2?null:ui.TutorialColorTarget(2);Highlight(lesson.target);break;
+                    case "moves":text="Each normal recolor uses one move. Finish before this move limit.";target=ui.TutorialMovesTarget;break;
+                    case "coverage":text="The bar shows total coverage. To win, the whole board must also be connected in one color.";target=ui.TutorialProgressTarget;break;
+                    case "orbit":text="Drag with one finger to rotate the board. On desktop, use the left mouse button.";break;
+                    case "pan":text="Drag with two fingers to pan. On desktop, drag with the right or middle mouse button.";break;
+                    case "zoom":text="Pinch to zoom. On desktop, scroll the mouse wheel.";break;
+                    case "intro":text=lesson.introduction;break;
+                    case "power":text="FREE tutorial use: select "+(State.level==2?"Color Swap":"Color Blast")+", choose green and tap the highlighted cube.";target=game.PowerUps.SelectedKind!=(PowerUpKind)(State.level-2)?ui.TutorialPowerTarget(State.level-2):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
+                    case "hint":text="Press Smart Hint for one FREE tutorial recommendation. Follow it yourself.";target=ui.TutorialPowerTarget(1);break;
+                    case "hint-follow":text="Choose the recommended color and tap the highlighted region. This hint does not play the move for you.";target=game.SelectedColorIndex==State.hintColor?null:ui.TutorialColorTarget(State.hintColor);if(State.hintTargets?.Length>0){if(game.PowerUps.CurrentHint==null)Highlight(State.hintTargets[0]);else presenter.worldTarget=game.BoardManager.CellAtLogical(State.hintTargets[0])?.transform;}break;
+                    case "undo-move":text="Choose purple and tap this region. Then we will reverse this nonterminal move.";target=game.SelectedColorIndex==lesson.color?null:ui.TutorialColorTarget(lesson.color);Highlight(lesson.target);break;
+                    case "undo":text="Press Undo (FREE). It returns the last action and move. It does not rewind time or refund spent power-ups. Only one action is kept.";target=ui.TutorialPowerTarget(3);break;
+                    case "undo-wait":text="Returning to the last view and restoring the board…";break;
+                    case "solver-info":text="Auto Solver is optional. Eligible hidden rewards can award stock. It cannot be bought with coins or diamonds. Two completed rewarded ads are planned, but ads are not available yet.";target=ui.TutorialSolverTarget;break;
+                    default:text="Your turn! Merge regions and finish the board. Help appears if you pause for a while.";if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps?.highlights?.Clear();break;
+                }
+                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice);
+                game.RefreshPowerUpUI();
+            }
+            finally{refreshing=false;}
+        }
+        private void Highlight(int logical)
+        {
+            var cell=game.BoardManager.CellAtLogical(logical);if(cell==null||game.PowerUps?.highlights==null)return;
+            region.Clear();region.Add(cell);game.PowerUps.highlights.Show(game.BoardManager,region,Color.cyan,null,Color.clear,2);
+            if(focusAttempt!=State.attemptId||focusStep!=State.step||focusTarget!=logical)
+            {
+                focusAttempt=State.attemptId;focusStep=State.step;focusTarget=logical;
+                if(game.PowerUpCamera.TryFindHintView(game.BoardManager,region,game.PowerUps.settings,out var view))game.PowerUpCamera.FocusHint(view,game.PowerUps.settings);
+            }
+            presenter.worldTarget=cell.transform;
+        }
+        #if UNITY_EDITOR
+        public void LaunchForTesting(int level)
+        {if(!ProfilePaths.IsIsolatedRoot(ProfilePaths.EditorTestRoot))throw new InvalidOperationException("Isolated profile required.");game.TutorialState=null;Launch(level,TutorialContext.Practice);}
+#endif
+        public void ForceReminder(){if(Active){idle=configuration.independentHintSeconds;cooldown=0;displayed=null;}}
+        private void OnDestroy(){if(Instance==this)Instance=null;}
+    }
+}

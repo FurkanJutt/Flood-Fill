@@ -193,6 +193,7 @@ namespace FloodFill.ThreeD.Economy
         }
         public static void RecoverCheckpoint(SessionSaveData saved)
         {
+            if(saved?.tutorial?.context==Tutorial.TutorialContext.Practice)return;
             if(!Application.isPlaying||saved==null||!Ensure())return;
             var attempt=saved.economyAttempt;
             if(saved.gameState==(int)GameManager.GameState.Won&&saved.numberedLevel>0&&(attempt==null||attempt.Eligible))

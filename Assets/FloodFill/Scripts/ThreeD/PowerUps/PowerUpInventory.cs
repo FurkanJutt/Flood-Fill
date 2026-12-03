@@ -11,6 +11,7 @@ namespace FloodFill.ThreeD.PowerUps
         [Serializable] internal sealed class Store
         {
             public int version=1;
+            public Tutorial.TutorialProfile tutorial;
             public EconomyData economy=new EconomyData();
             public bool autoSolverInitialized;
             public int autoSolvers,developmentAutoSolvers;
@@ -89,6 +90,7 @@ namespace FloodFill.ThreeD.PowerUps
         public static bool Available(PowerUpKind kind)=>Settings.Definition(kind).enabled&&(Settings.Unlimited||Quantity(kind)>0);
         public static bool Commit(PowerUpKind kind,SessionSaveData after,bool free=false)
         {
+            if(after?.tutorial?.context==Tutorial.TutorialContext.Practice)return true;
             Ensure();if(data.revision==long.MaxValue){LastError="Inventory revision limit reached.";return false;}if(!free&&!Available(kind))return false;
             int index=(int)kind,previous=data.quantities[index],previousDevelopment=data.developmentStock[index];
             long revision=data.revision;var pending=data.pendingSession;bool hadPending=data.hasPendingSession;

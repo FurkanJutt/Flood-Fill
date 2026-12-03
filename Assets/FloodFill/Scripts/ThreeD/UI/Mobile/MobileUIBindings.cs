@@ -29,6 +29,12 @@ namespace FloodFill.ThreeD
         public void ExecuteAuthoredAction(UIAction action, int index)
         {
             if (!built) return;
+            Tutorial.TutorialPolicy.Activity();
+            if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.context==Tutorial.TutorialContext.Onboarding)
+                if(action==UIAction.Menu||action==UIAction.Home||action==UIAction.ConfirmHome||action==UIAction.Levels||action==UIAction.ReturnToMenu||action==UIAction.Setup||action==UIAction.Help||action==UIAction.Achievements||action==UIAction.Play)return;
+            if(action==UIAction.Result&&Tutorial.TutorialPolicy.Owner!=null&&Tutorial.TutorialPolicy.Owner.ResultAction())return;
+            if(action==UIAction.PromptAutoSolver&&Tutorial.TutorialPolicy.Active&&AutoSolverCount==0)
+            {Tutorial.TutorialPolicy.Owner.presenter.Show("Auto Solver needs stock from eligible rewards. Rewarded ads are planned and are not yet available. You can finish this lesson yourself.",false,null,Tutorial.TutorialPolicy.Practice);return;}
             switch (action)
             {
                 case UIAction.Achievements: OpenAchievements(); break;

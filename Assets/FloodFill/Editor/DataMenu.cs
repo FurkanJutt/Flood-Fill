@@ -50,7 +50,10 @@ namespace FloodFill.EditorTools
             PlayerPrefs.Save();
             SessionPersistence.ClearNumberedDefinitionCache();
             PowerUpInventory.ResetCacheForVerification();
-            LevelProgression.Reload();
+            // Do not recreate a catalog before startup captures new-install evidence.
+            LevelProgression.ClearProfileCache();
+            // Keep an explicit intent even if an inspector reads defaults before Play.
+            FloodFill.ThreeD.Tutorial.TutorialStartup.RequestFreshOnboarding();
             SceneView.RepaintAll();
         }
     }

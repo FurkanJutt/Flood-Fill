@@ -81,7 +81,7 @@ namespace FloodFill.ThreeD
         }
         private void BeginAchievementAttempt(bool checkpoint=true)
         {
-            if(achievementAttempt!=null)return;
+            if(IsPractice||achievementAttempt!=null)return;
             var service=AchievementService.Instance;if(service==null||!service.Ready)return;
             if(!string.IsNullOrEmpty(pendingAchievementAbandonId))service.Engine.AbandonById(pendingAchievementAbandonId,pendingAchievementRestart);
             pendingAchievementAbandonId=pendingAchievementAbandonKey=null;pendingAchievementRestart=false;
@@ -183,7 +183,7 @@ namespace FloodFill.ThreeD
             probe.rawMerged=kind==2?Math.Max(0,achievementRawRegions.Count-1):probe.targetComponents.Count;
             return probe;
         }
-        private void RecordAchievementAction(AchievementProbe probe,int kind)
+        private void RecordAchievementAction(AchievementProbe probe,int kind,bool tutorialDemonstration=false)
         {
             if(probe==null||achievementAttempt==null)return;var a=achievementAttempt;
             var bits=AchievementEngine.DecodeBits(a.capturedBits);int required=(boardManager.Width*boardManager.Height*boardManager.Depth+7)/8;if(bits.Length<required)Array.Resize(ref bits,required);
@@ -201,14 +201,15 @@ namespace FloodFill.ThreeD
             }
             PackAchievementConnections();
             a.capturedBits=Convert.ToBase64String(bits);a.targetMask|=1<<probe.color;
-            if(kind>=0){a.powerUses[kind]++;a.powerMask|=1<<kind;a.assisted=true;a.captureChain=a.multiplierChain=0;}
-            else
+            if(kind>=0&&!tutorialDemonstration){a.powerUses[kind]++;a.powerMask|=1<<kind;a.assisted=true;a.captureChain=a.multiplierChain=0;}
+            else if(kind==-1)
             {
                 if(connected==0)a.zeroMoves++;
                 a.captureChain=connected>=10?a.captureChain+1:0;
                 a.multiplierChain=achievementLastMultiplier==7?a.multiplierChain+1:0;
             }
-            a.lastAction=new AchievementAction{sequence=++a.sequence,kind=kind,direct=probe.direct,connected=connected,merged=merged,
+            a.assisted|=tutorialDemonstration;
+            a.lastAction=new AchievementAction{tutorialDemonstration=tutorialDemonstration,sequence=++a.sequence,kind=kind,direct=probe.direct,connected=connected,merged=merged,
                 rawConnected=probe.rawConnected,rawMerged=probe.rawMerged,resultingComponent=boardManager.CapturedVoxelCount,revisitedCubes=boardManager.CapturedVoxelCount-achievementFreshIds.Count,
                 capturePercent=boardManager.TotalVoxelCount>0?connected*100.0/boardManager.TotalVoxelCount:0,
                 multiplier=achievementLastMultiplier,scoreDelta=Math.Max(0,Score-probe.score),scoreAfter=Score,regionsEliminated=scoreAttempt!=null&&scoreAttempt.scoringVersion>=2?scoreAttempt.lastActualReduction:0,qualifyingRegions=scoreAttempt!=null&&scoreAttempt.scoringVersion>=2?scoreAttempt.lastQualifyingReduction:0,targetColor=probe.color,hintFollowed=kind==-1&&probe.followed,freshCubeIds=achievementFreshIds.ToArray()};
@@ -240,7 +241,7 @@ namespace FloodFill.ThreeD
         }
         private void SampleAchievementTime()
         {
-            if(achievementAttempt==null||!elapsedTimerActive||elapsedTimerSuspended||audioPaused||State!=GameState.Playing||Time.unscaledTime<nextAchievementTimeSample)return;
+            if(IsPractice||TutorialReading||achievementAttempt==null||!elapsedTimerActive||elapsedTimerSuspended||audioPaused||State!=GameState.Playing||Time.unscaledTime<nextAchievementTimeSample)return;
             nextAchievementTimeSample=Time.unscaledTime+15;AchievementService.Instance?.Engine?.ObserveTime(achievementAttempt,ElapsedSeconds);
         }
     }

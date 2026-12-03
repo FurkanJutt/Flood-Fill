@@ -40,6 +40,7 @@ namespace FloodFill.ThreeD.Achievements
         private void ShowContentMessage(string message)
         {
             if(panel==null)return;
+            if(Tutorial.TutorialPolicy.Mandatory){contentNotices.Enqueue(new System.Collections.Generic.KeyValuePair<string,string>(null,message));return;}
             if(currentMessage==message&&showing!=null&&Time.unscaledTime-lastMessageTime<.4f)return;
             lastMessageTime=Time.unscaledTime;
             DismissCurrent();showing=StartCoroutine(DisplayContent(message,null));
@@ -94,11 +95,23 @@ namespace FloodFill.ThreeD.Achievements
         {
             RefreshIndicator();if(!service.settings.enableNotifications)return;
             // Notifications use a bounded queue; the menu indicator tracks claimable rewards independently.
-            if(queue.Count<service.settings.maximumQueuedNotifications)queue.Enqueue(unlock);
+            if(Tutorial.TutorialPolicy.Mandatory||queue.Count<service.settings.maximumQueuedNotifications)queue.Enqueue(unlock);
         }
         private void Update()
         {
             if(!bound)Initialize();
+            if(Tutorial.TutorialPolicy.Mandatory)
+            {
+                if(showing!=null)
+                {
+                    if(currentUnlock.HasValue&&!currentIsPreview)queue.Enqueue(currentUnlock.Value);
+                    else if(!string.IsNullOrEmpty(currentMessage))contentNotices.Enqueue(new System.Collections.Generic.KeyValuePair<string,string>(null,currentMessage));
+                    StopCoroutine(showing);showing=null;currentUnlock=null;currentMessage=null;currentIsPreview=false;
+                    panel.DOKill();panel.alpha=0;panel.gameObject.SetActive(false);
+                    for(int i=0;i<stars.Length;i++){stars[i].transform.DOKill();if(starScales!=null&&i<starScales.Length)stars[i].transform.localScale=starScales[i];}
+                }
+                return;
+            }
             if(showing!=null)
             {
                 if(Time.frameCount>shownFrame&&PointerPressed())DismissCurrent();

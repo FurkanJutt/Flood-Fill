@@ -62,6 +62,8 @@ namespace FloodFill.ThreeD
         {
             ActiveLevelDefinition=null;SecondaryGoals=null;
             if(NumberedLevel<=0)return;
+            if(saved.tutorial?.context==Tutorial.TutorialContext.Onboarding&&Tutorial.TutorialPolicy.Active)
+            {ActiveLevelDefinition=Tutorial.TutorialPolicy.Owner.Definition();SecondaryGoals=new SecondaryGoalTracker(ActiveLevelDefinition.id,ActiveLevelDefinition.goals,ActiveLevelDefinition.initialCaptured,colors.Length,saved.secondaryGoalAttempt);return;}
             if(SessionPersistence.TryLoadLevel(NumberedMode,(int)difficulty,NumberedLevel,out var definition,out var error))
             {
                 ActiveLevelDefinition=definition;

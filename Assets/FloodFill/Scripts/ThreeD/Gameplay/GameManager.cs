@@ -112,7 +112,7 @@ namespace FloodFill.ThreeD
             FlushSelectionSave();
             SampleAchievementTime();
             if (skipElapsedTick) { skipElapsedTick = false; return; }
-            if ((Application.isFocused || Application.isBatchMode) && elapsedTimerActive && !elapsedTimerSuspended && (CanInteract || PowerUps != null && PowerUps.IsExecuting && State == GameState.Playing && !IsLoading && !audioPaused) && Time.timeScale > 0)
+            if ((Application.isFocused || Application.isBatchMode) && elapsedTimerActive && !elapsedTimerSuspended && (CanInteract || PowerUps != null && PowerUps.IsExecuting && State == GameState.Playing && !IsLoading && !audioPaused) && Time.timeScale > 0 && !TutorialClockHeld)
                 ElapsedSeconds += Time.unscaledDeltaTime;
         }
 
@@ -173,6 +173,7 @@ namespace FloodFill.ThreeD
                 boardManager.SetInputEnabled(false);
             }
             UIChanged?.Invoke();
+            IsReady=true;
             ManagerReady?.Invoke();
         }
 
@@ -369,6 +370,8 @@ namespace FloodFill.ThreeD
 
         public void SelectColor(int colorIndex)
         {
+            Tutorial.TutorialPolicy.Activity();
+            if(!Tutorial.TutorialPolicy.AllowColor(colorIndex))return;
             if(CanChooseColor&&!Goals.SecondaryGoalsUI.ConsumedPointerThisFrame&&PowerUps!=null&&PowerUps.IsExecuting)PowerUps.CancelActivePowerUp();
             if (PowerUps != null && PowerUps.HandlePalette(colorIndex)) return;
             if (Goals.SecondaryGoalsUI.ConsumedPointerThisFrame || !CanInteract ||
@@ -380,6 +383,7 @@ namespace FloodFill.ThreeD
 
             SelectedColorIndex = colorIndex;
             SecondaryGoals?.SelectColor(colorIndex);
+            TutorialColorSelected(colorIndex);
             AudioSignals.SelectColor();
             RefreshUI();
             QueueSelectionSave();
@@ -387,8 +391,11 @@ namespace FloodFill.ThreeD
 
         private void HandleVoxelClicked(VoxelCell voxel)
         {
+            Tutorial.TutorialPolicy.Activity();
+            if(!Tutorial.TutorialPolicy.AllowTarget(voxel))return;
             if (!CanInteract) return;
             if (PowerUps != null && PowerUps.HandleCube(voxel)) return;
+            if(Tutorial.TutorialPolicy.Mandatory && TutorialState.step!="recolor"&&TutorialState.step!="merge"&&TutorialState.step!="undo-move"&&TutorialState.step!="hint-follow")return;
             if (SelectedColorIndex < 0) return;
 
             int regionsBefore=ScoreRegionsBeforeAction();
@@ -404,6 +411,7 @@ namespace FloodFill.ThreeD
             SecondaryGoals?.Move(MoveCount, boardManager.LastNewlyCapturedCount, boardManager.CapturedVoxelCount);
             ScoreNormalAction(regionsBefore);
             RecordAchievementAction(achievementProbe, -1);
+            TutorialAction(-1,voxel,SelectedColorIndex);
             RefreshUI();
             if (boardManager.IsFullyCaptured)
             {
@@ -423,8 +431,9 @@ namespace FloodFill.ThreeD
         {
             string denied=RestartLockMessage();
             if(denied!=null){LevelProgression.Notify(denied);return;}
+            if(Tutorial.TutorialPolicy.Active)Tutorial.TutorialPolicy.Owner.PrepareRestart();
             PowerUps?.ui?.SuspendEconomicSolver();
-            Economy.EconomyService.AbandonPendingSolver();
+            if(!IsPractice)Economy.EconomyService.AbandonPendingSolver();
             IsResultReady=false;
             CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();
@@ -472,6 +481,14 @@ namespace FloodFill.ThreeD
         {
             // Let the loading screen render before any board setup or disk work.
             yield return null;
+            if(Tutorial.TutorialPolicy.Active)
+            {
+                var definition=Tutorial.TutorialPolicy.Owner.Definition();
+                if(!IsPractice && !System.IO.File.Exists(SessionPersistence.LevelPath(0,0,NumberedLevel)))
+                    if(!SessionPersistence.SaveLevel(definition,out var teachingError)){FailLoading(teachingError);yield break;}
+                if(!RestoreNumberedDefinition(definition)){FailLoading("Teaching board could not be restored.");yield break;}
+                yield return PresentPreparedLevel(generationId);yield break;
+            }
             if (NumberedLevel > 0)
             {
                 if (SessionPersistence.TryLoadLevel(NumberedMode,(int)difficulty,NumberedLevel,out var stored,out var error))
@@ -1117,7 +1134,7 @@ namespace FloodFill.ThreeD
             State = state;
             AudioSignals.Result(state == GameState.Won);
             SetColorInputEnabled(false);
-            if (state == GameState.Won)
+            if (state == GameState.Won && !IsPractice)
             {
                 if (NormalCompletionEligible && SecondaryGoals != null && NumberedLevel > 0)
                 {
@@ -1133,7 +1150,8 @@ namespace FloodFill.ThreeD
                 }
             }
             if (state == GameState.Lost) SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
-            if(state==GameState.Won&&NormalCompletionEligible)RecordSuccessfulScore();
+            if(state==GameState.Won&&NormalCompletionEligible&&!IsPractice)RecordSuccessfulScore();
+            Tutorial.TutorialPolicy.Owner?.Outcome(state==GameState.Won);
             SaveSession();
             if (resultCoroutine != null)
             {
@@ -1259,6 +1277,7 @@ namespace FloodFill.ThreeD
                 : GameState.Calculating;
             NumberedLevel = saved.numberedLevel >= 1 && saved.numberedLevel <= 100 && saved.numberedMode >= 0 && saved.numberedMode <= 2 ? saved.numberedLevel : 0;
             NumberedMode = saved.numberedMode;
+            TutorialState=saved.tutorial;
             RestoreSecondaryAttempt(saved);
             isCampaignGame = saved.isCampaignGame;
             activeCampaignLevel = saved.campaignLevel > 0
@@ -1338,7 +1357,7 @@ namespace FloodFill.ThreeD
             if (written) failedToRestoreSession = false;
             HasSavedSession = written && State == GameState.Playing && !boardManager.IsFullyCaptured && MoveCount < currentMoveBudget;
             availableSession = HasSavedSession ? saved : null;
-            if(written)CacheContinue(saved,HasSavedSession);else continueCacheReady=false;
+            if(written&&!IsPractice)CacheContinue(saved,HasSavedSession);else continueCacheReady=false;
             return written;
         }
 
@@ -1351,6 +1370,7 @@ namespace FloodFill.ThreeD
         {
             var saved = new SessionSaveData
             {
+                tutorial = TutorialState?.Copy(),
                 selectedBoardMode = (int)SelectedBoardMode,
                 selectedBoardSize = SelectedBoardSize,
                 difficulty = (int)difficulty,

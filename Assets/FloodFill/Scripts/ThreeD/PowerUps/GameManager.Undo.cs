@@ -30,7 +30,7 @@ namespace FloodFill.ThreeD
         public bool IsUndoing=>undoInProgress;
         public bool CanUndoLastMove=>!undoInProgress&&CanInteract&&State==GameState.Playing&&Time.time>=boardManager.VisualsSettledAt&&
             undoMove!=null&&undoMove.afterMoves==MoveCount&&undoMove.board?.voxels!=null&&undoMove.board.voxels.Length>0&&undoMove.camera!=null&&PowerUps!=null&&PowerUps.settings!=null&&PowerUps.settings.enablePowerUpSystem&&
-            (PowerUps.settings.allowPowerUpsInCustomGames||NumberedLevel>0)&&PowerUpInventory.Available(PowerUpKind.Undo);
+            (PowerUps.settings.allowPowerUpsInCustomGames||NumberedLevel>0)&&Tutorial.TutorialPolicy.AllowPower(PowerUpKind.Undo)&&Tutorial.TutorialPolicy.Stock(PowerUpKind.Undo);
         private static T CopyUndo<T>(T value) where T:class=>value==null?null:JsonUtility.FromJson<T>(JsonUtility.ToJson(value));
         private UndoMove CaptureMoveUndo(VoxelCell target)
         {
@@ -44,8 +44,9 @@ namespace FloodFill.ThreeD
         public bool UndoLastMove()
         {
             if(!CanUndoLastMove)return false;
+            bool tutorialFree=Tutorial.TutorialPolicy.Free(PowerUpKind.Undo);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(PowerUps.settings.Unlimited)MarkDevelopmentEconomy();
+            if(PowerUps.settings.Unlimited&&!tutorialFree)MarkDevelopmentEconomy();
 #endif
             PowerUps?.ui?.StopDevelopmentSolver();PowerUps?.CancelActivePowerUp();
             var snapshot=undoMove;
@@ -59,7 +60,7 @@ namespace FloodFill.ThreeD
             // A consumed power-up or paid hint stays consumed when its board move is undone.
             if(after.powerUpAttempt==null)after.powerUpAttempt=new PowerUpAttempt();
             after.powerUpAttempt.used=(int[])powerUpAttempt.used.Clone();
-            if(PowerUps.settings.trackPowerUpUsage)after.powerUpAttempt.used[(int)PowerUpKind.Undo]++;
+            if(PowerUps.settings.trackPowerUpUsage&&!tutorialFree)after.powerUpAttempt.used[(int)PowerUpKind.Undo]++;
             var restored=CopyUndo(snapshot.achievements);
             if(restored!=null&&achievementAttempt!=null)
             {
@@ -67,19 +68,20 @@ namespace FloodFill.ThreeD
                 restored.sequence=achievementAttempt.sequence;restored.lastAction=null;restored.pendingActions.Clear();
                 restored.powerUses=(int[])achievementAttempt.powerUses.Clone();
                 if(restored.powerUses.Length<PowerUpSettings.KindCount)Array.Resize(ref restored.powerUses,PowerUpSettings.KindCount);
-                restored.powerUses[(int)PowerUpKind.Undo]++;
-                restored.powerMask=achievementAttempt.powerMask|(1<<(int)PowerUpKind.Undo);
+                if(!tutorialFree)restored.powerUses[(int)PowerUpKind.Undo]++;
+                restored.powerMask=achievementAttempt.powerMask|(tutorialFree?0:1<<(int)PowerUpKind.Undo);
                 restored.assisted=true;restored.historyComplete&=achievementAttempt.historyComplete;
                 restored.eligible&=achievementAttempt.eligible;
                 if(!restored.eligible)restored.ineligibleReason=achievementAttempt.ineligibleReason;
                 restored.capturedBits=achievementAttempt.capturedBits;restored.connectionHistory=achievementAttempt.connectionHistory;
                 restored.lastAction=new AchievementAction{sequence=++restored.sequence,kind=(int)PowerUpKind.Undo,scoreAfter=after.score};
-                QueueAchievementAction(restored);
+                if(!tutorialFree)QueueAchievementAction(restored);else restored.lastAction=null;
                 restored.hintPaid=false;restored.hintPrimary=Array.Empty<int>();restored.hintColor=-1;restored.hintRevision=-1;
             }
             after.achievementAttempt=restored;
             // Persist the entire restored checkpoint before playing cosmetics; failed writes leave gameplay unchanged.
-            if(!PowerUpInventory.Commit(PowerUpKind.Undo,after))return false;
+            var tutorialBefore=TutorialState?.Copy();TutorialAction(3,null,-1);after.tutorial=TutorialState?.Copy();
+            if(!PowerUpInventory.Commit(PowerUpKind.Undo,after,tutorialFree)){TutorialState=tutorialBefore;return false;}
             undoMove=null;activeUndo=snapshot;undoInProgress=true;undoCameraInput=orbitCamera.UndoInputEnabled;
             MoveCount=after.moveCount;Score=after.score;RestoreScoreAttempt(after);SelectedColorIndex=after.selectedColorIndex;
             RestorePowerUpAttempt(after.powerUpAttempt);achievementAttempt=restored;RestoreAchievementConnections();

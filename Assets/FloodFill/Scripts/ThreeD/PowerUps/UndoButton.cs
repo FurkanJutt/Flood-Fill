@@ -11,10 +11,12 @@ namespace FloodFill.ThreeD.PowerUps
         public TMP_Text quantity;
         public Vector2 buttonSize=new Vector2(92,82);
         public float spacing=16;
+        private CanvasGroup visibility;
         private Button button;
         private GameManager game;
         private void Awake()
         {
+            visibility=GetComponent<CanvasGroup>();if(visibility==null)visibility=gameObject.AddComponent<CanvasGroup>();
             button=GetComponent<Button>();
             button.onClick.AddListener(()=>{if(game!=null&&game.PowerUps!=null&&game.PowerUps.TryUndo())TouchInput.PressFeedback(transform);});
         }
@@ -36,12 +38,13 @@ namespace FloodFill.ThreeD.PowerUps
         private void LateUpdate()
         {
             if(game==null)game=FindAnyObjectByType<GameManager>();
-            button.interactable=game!=null&&(game.CanUndoLastMove||game.PowerUps!=null&&game.PowerUps.CanSelect&&PowerUpInventory.Quantity(PowerUpKind.Undo)==0);
+            bool shown=Tutorial.TutorialPolicy.Visible(PowerUpKind.Undo);visibility.alpha=shown?1:0;visibility.blocksRaycasts=shown;
+            button.interactable=shown&&Tutorial.TutorialPolicy.AllowPower(PowerUpKind.Undo)&&game!=null&&(game.CanUndoLastMove||game.PowerUps!=null&&game.PowerUps.CanSelect&&!Tutorial.TutorialPolicy.Practice&&PowerUpInventory.Quantity(PowerUpKind.Undo)==0);
             if(quantity!=null&&game!=null&&game.PowerUps!=null&&game.PowerUps.settings!=null)
             {
                 var settings=game.PowerUps.settings;
                 quantity.gameObject.SetActive(settings.showQuantityIndicators);
-                quantity.text=settings.Unlimited?"∞":PowerUpInventory.Quantity(PowerUpKind.Undo).ToString();
+                quantity.text=Tutorial.TutorialPolicy.ShowFree(PowerUpKind.Undo)?"FREE":settings.Unlimited?"∞":Tutorial.TutorialPolicy.Quantity(PowerUpKind.Undo).ToString();
                 quantity.fontStyle=settings.quantityFontStyle;
                 if(settings.quantityFont!=null)quantity.font=settings.quantityFont;
             }

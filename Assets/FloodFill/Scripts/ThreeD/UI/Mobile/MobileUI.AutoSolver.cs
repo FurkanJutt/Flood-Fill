@@ -42,8 +42,10 @@ namespace FloodFill.ThreeD
                 foreach(var action in GetComponentsInChildren<UIActionBinding>(true))
                     if(action.action==UIAction.PromptAutoSolver){gameplayAutoSolverButton=action.GetComponent<Button>();break;}
             if(gameplayAutoSolverButton==null)return;
-            bool hasStock=AutoSolverCount>0;
+            bool preview=Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.level==6;
+            bool hasStock=Tutorial.TutorialPolicy.SolverVisible&&(AutoSolverCount>0||preview);
             if(gameplayAutoSolverButton.gameObject.activeSelf!=hasStock)gameplayAutoSolverButton.gameObject.SetActive(hasStock);
+            if(preview&&(AutoSolverCount==0||Tutorial.TutorialPolicy.Practice||Tutorial.TutorialPolicy.Mandatory)){gameplayAutoSolverButton.interactable=manager.CanChooseColor&&!Tutorial.TutorialPolicy.Mandatory;CancelAutoSolverBudgetCheck();return;}
             if(!hasStock){gameplayAutoSolverButton.interactable=false;CancelAutoSolverBudgetCheck();return;}
             gameplayAutoSolverButton.interactable=false;
             if(!hasStock||autoSolverBudgetDisposed||!started||manager==null||manager.IsLoading||

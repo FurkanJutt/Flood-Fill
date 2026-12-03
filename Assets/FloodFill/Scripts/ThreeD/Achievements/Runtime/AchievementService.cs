@@ -136,6 +136,7 @@ namespace FloodFill.ThreeD.Achievements
         }
         private static void RecoverCheckpointCore(SessionSaveData data)
         {
+            if(data?.tutorial?.context==Tutorial.TutorialContext.Practice)return;
             if(!Application.isPlaying||data==null||data.achievementAttempt==null&&string.IsNullOrEmpty(data.abandonedAchievementAttemptId))return;
             var service=Instance;if(service==null||!service.Ready)return;
             if(!string.IsNullOrEmpty(data.abandonedAchievementAttemptId)){service.Engine.AbandonById(data.abandonedAchievementAttemptId,data.abandonedAchievementWasRestart);service.changedAttempts.Add(data.abandonedAchievementAttemptId);}

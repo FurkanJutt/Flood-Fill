@@ -1,0 +1,117 @@
+using System;
+using System.IO;
+using System.Linq;
+using FloodFill.ThreeD;
+using FloodFill.ThreeD.Tutorial;
+using FloodFill.ThreeD.PowerUps;
+using FloodFill.ThreeD.Economy;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+namespace FloodFill.EditorTools
+{
+    public static class TutorialRecoveryVerification
+    {
+        static int mode,checks,stage;static double deadline,since;static string expected,root,catalog;static long coins;static int[] stock;static float hintDelay,cooldown;static bool ordinary;
+        static void Check(bool ok,string message){checks++;if(!ok)throw new Exception(message);}
+        static void Begin(int selected)
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable project required.");mode=selected;
+            root=selected==0?File.ReadAllText("/tmp/FloodTutorialColdFixture.txt"):Path.Combine(ProfilePaths.TestBase,"tutorial-migrate-"+Guid.NewGuid().ToString("N"));
+            ProfilePaths.SetEditorTestRoot(root);Directory.CreateDirectory(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();SessionPersistence.ClearNumberedDefinitionCache();
+            if(selected==0)
+            {
+                PlayerPrefs.SetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"),File.ReadAllText("/tmp/FloodTutorialColdCatalog.txt"));expected=File.ReadAllText(SessionPersistence.SavePath);
+                // Atomic session backup recovery should retain the last supported checkpoint.
+                File.Copy(SessionPersistence.SavePath,SessionPersistence.SavePath+".bak",true);File.WriteAllText(SessionPersistence.SavePath,"{broken");
+            }
+            else
+            {
+                var data=PowerUpInventory.ReadIsolatedTestProfile(root);data.economy.coins=1234;data.stock[0]=17;
+                Check(PowerUpInventory.SaveIsolatedTestProfile(root,data.economy,data.stock,out _),"Legacy profile fixture");
+                LevelProgression.Record(0,0,1,3,3);data.economy.levels.Add(new LevelRewardRecord{id="0_0_1",first=true,stars=3});PowerUpInventory.SaveIsolatedTestProfile(root,data.economy,data.stock,out _);catalog=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));
+            }
+            EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+            EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");deadline=EditorApplication.timeSinceStartup+120;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
+        }
+        public static void ColdBatch()=>Begin(0);
+        public static void MigrationBatch()=>Begin(1);
+        static void Tick()
+        {
+            try
+            {
+                if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Recovery/idle verification timeout stage "+stage);
+                if(!Application.isPlaying)return;var t=TutorialManager.Instance;if(t==null||t.game==null||t.ui==null)return;var g=t.game;DG.Tweening.DOTween.CompleteAll();
+                if(mode==1)
+                {
+                    if(TutorialStartup.Profile?.migrated!=true)return;
+                    if(stage==0)
+                    {
+                        Check(!t.Active&&TutorialStartup.Profile.completed,"Existing profile migrates without forced onboarding");Check(EconomyService.Coins==1234&&PowerUpInventory.Quantity(PowerUpKind.ColorSwap)==17,"Wallet and stock retained");Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==catalog,"Legacy numbered progression retained");Check(!g.BoardManager.HasActiveBoard,"Migration opens menu rather than launching lesson");
+                        t.ui.StartSelectedLevel(0,0,1);stage=1;return;
+                    }
+                    if(!g.CanInteract||Time.time<g.BoardManager.VisualsSettledAt)return;
+                    if(stage==1){g.CurrentAchievementAttempt.eligible=true;g.CurrentAchievementAttempt.ineligibleReason=null;stock=new[]{PowerUpInventory.Quantity(PowerUpKind.SmartHint)};g.PowerUps.Select(PowerUpKind.SmartHint);stage=2;return;}
+                    if(stage==2)
+                    {
+                        if(g.PowerUps.State!=PowerUpState.HintDisplayed)return;
+                        Check(PowerUpInventory.Quantity(PowerUpKind.SmartHint)==stock[0]-1&&g.PowerUpsUsed(PowerUpKind.SmartHint)==1&&FloodFill.ThreeD.Achievements.AchievementService.Instance.Engine.Statistics().powerUses[1]==1,"Ordinary manually activated Smart Hint still consumes one stock and records paid use");
+                        g.PowerUps.CancelActivePowerUp();hintDelay=t.configuration.independentHintSeconds;t.configuration.independentHintSeconds=.05f;since=EditorApplication.timeSinceStartup;stage=3;return;
+                    }
+                    if(stage==3&&EditorApplication.timeSinceStartup-since>.4)
+                    {
+                        Check(!t.Active&&g.PowerUps.State==PowerUpState.Idle,"Ordinary gameplay never starts an automatic inactivity hint");t.configuration.independentHintSeconds=hintDelay;
+                        g.CheckpointTutorial();expected=File.ReadAllText(SessionPersistence.SavePath);t.ui.LaunchTutorialPractice(1);stage=4;return;
+                    }
+                    if(stage==4)
+                    {
+                        if(!t.Active)return;t.State.step="independent";t.ForceReminder();stage=5;return;
+                    }
+                    if(stage==5)
+                    {
+                        if(g.PowerUps.State!=PowerUpState.HintDisplayed)return;
+                        Check(TutorialPolicy.Practice&&g.PowerUps.TutorialAdvisory,"Automatic inactivity guidance also runs in explicit How to Play practice");
+                        t.ui.ExecuteAuthoredAction(UIAction.Menu,0);g.CheckpointTutorial();
+                        Check(File.ReadAllText(SessionPersistence.SavePath)==expected,"Exiting an unfinished practice lesson and later lifecycle checkpoint preserves real Continue");Finish("migration-paid-hint-ordinary-idle-practice-exit");return;
+                    }
+                    return;
+                }
+                if(!g.CanInteract||Time.time<g.BoardManager.VisualsSettledAt)return;
+                if(stage==0)
+                {
+                    var saved=JsonUtility.FromJson<SessionSaveData>(expected);
+                    Check(t.Active&&t.State.level==2&&t.State.step=="independent"&&t.State.consumedMask==1,"Cold startup automatically resumes committed lesson/allowance");
+                    Check(g.MoveCount==saved.moveCount&&SessionPersistence.BoardHash(g.CapturePowerUpCheckpoint().board)==SessionPersistence.BoardHash(saved.board),"Backup recovery restores exact logical board and moves");
+                    Check(g.SecondaryGoals.Attempt.lastMove==saved.secondaryGoalAttempt.lastMove,"Goals restore with checkpoint");
+                    coins=EconomyService.Coins;stock=Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
+                    hintDelay=t.configuration.independentHintSeconds;cooldown=t.configuration.guidanceCooldown;t.configuration.independentHintSeconds=.1f;t.configuration.guidanceCooldown=.1f;
+                    g.PauseGame();since=EditorApplication.timeSinceStartup;stage=1;return;
+                }
+                if(stage==1){return;}
+                if(stage==2)
+                {
+                    if(g.PowerUps.State!=PowerUpState.HintDisplayed)return;
+                    Check(g.PowerUps.TutorialAdvisory&&g.PowerUps.CurrentHint!=null,"Tutorial idle guidance uses neutral hint purpose");Check(g.MoveCount==0&&g.PowerUpsUsed(PowerUpKind.SmartHint)==0,"Idle advice executes no move and records no paid hint");Check(EconomyService.Coins==coins&&stock.SequenceEqual(Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i))),"Idle advice consumes no permanent resources");
+                    g.SelectColor(2);Check(g.PowerUps.State==PowerUpState.Idle,"Manual input cancels neutral advice");t.configuration.independentHintSeconds=hintDelay;t.configuration.guidanceCooldown=cooldown;
+                    t.ResultAction(); // Playing uses same-level restart, so do not use for exit.
+                    stage=3;return;
+                }
+                if(stage==3)
+                {
+                    // Verify mandatory reminder remains on its semantic action, without unrelated solver advice.
+                    if(t.State.step!="intro")return;t.ForceReminder();Check(g.PowerUps.State==PowerUpState.Idle,"Mandatory reminder does not calculate unrelated hints");
+                    Finish("cold-resume-idle");
+                }
+            }
+            catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodTutorialRecovery"+mode+".txt","FAIL: "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+        }
+        [InitializeOnLoadMethod]static void ObservePause(){EditorApplication.update+=PauseTick;}
+        static void PauseTick()
+        {
+            if(!Application.isPlaying||mode!=0||stage!=1)return;var t=TutorialManager.Instance;if(t==null||EditorApplication.timeSinceStartup-since<.35)return;
+            try{Check(t.game.PowerUps.State==PowerUpState.Idle,"Pause excludes inactivity hint requests");t.game.ResumeGame();t.ForceReminder();stage=2;}catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
+        }
+        static void Finish(string label)
+        {File.WriteAllText("/tmp/FloodTutorialRecovery"+mode+".txt","PASS: "+checks+" checks; "+label+".\n");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);}
+    }
+}

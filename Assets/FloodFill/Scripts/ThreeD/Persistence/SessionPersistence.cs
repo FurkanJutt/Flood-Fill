@@ -12,6 +12,7 @@ namespace FloodFill.ThreeD
         public const int CurrentVersion = 1;
 
         public int version = CurrentVersion;
+        public Tutorial.TutorialState tutorial;
         public Achievements.AchievementAttempt achievementAttempt;
         public Economy.EconomyAttempt economyAttempt;
         public UndoMove undoMove;
@@ -92,15 +93,22 @@ namespace FloodFill.ThreeD
             PowerUps.PowerUpInventory.RecoverPendingSession();
             try
             {
-                if (!File.Exists(SavePath))
+                if (!File.Exists(SavePath)&&!File.Exists(SavePath+".bak"))
                 {
                     return false;
                 }
 
-                string json = File.ReadAllText(SavePath);
-                data = JsonUtility.FromJson<SessionSaveData>(json);
-                if (data != null && data.version == SessionSaveData.CurrentVersion) { Economy.EconomyService.RecoverCheckpoint(data); Achievements.AchievementService.RecoverCheckpoint(data); }
-                return data != null && data.version == SessionSaveData.CurrentVersion;
+                foreach(string candidate in new[]{SavePath,SavePath+".bak"})
+                {
+                    try
+                    {
+                        data=JsonUtility.FromJson<SessionSaveData>(File.ReadAllText(candidate));
+                        if(data!=null&&data.version==SessionSaveData.CurrentVersion)
+                        {Economy.EconomyService.RecoverCheckpoint(data);Achievements.AchievementService.RecoverCheckpoint(data);Tutorial.TutorialRecovery.Checkpoint(data);return true;}
+                    }
+                    catch(Exception){ }
+                }
+                data=null;return false;
             }
             catch (Exception exception)
             {
@@ -112,6 +120,7 @@ namespace FloodFill.ThreeD
 
         public static bool Save(SessionSaveData data)
         {
+            if(data?.tutorial?.context==Tutorial.TutorialContext.Practice)return true;
             if (data == null)
             {
                 return false;
@@ -127,11 +136,11 @@ namespace FloodFill.ThreeD
                 }
 
                 string json = JsonUtility.ToJson(data);
-                File.WriteAllText(temporaryPath, json);
-                File.Copy(temporaryPath, SavePath, true);
-                File.Delete(temporaryPath);
+                using(var stream=new FileStream(temporaryPath,FileMode.Create,FileAccess.Write,FileShare.None))
+                {var bytes=System.Text.Encoding.UTF8.GetBytes(json);stream.Write(bytes,0,bytes.Length);stream.Flush(true);}
+                if(File.Exists(SavePath))File.Replace(temporaryPath,SavePath,SavePath+".bak");else File.Move(temporaryPath,SavePath);
                 PowerUps.PowerUpInventory.Acknowledge(data.powerUpRevision);
-                Economy.EconomyService.RecoverCheckpoint(data); Achievements.AchievementService.RecoverCheckpoint(data);
+                Economy.EconomyService.RecoverCheckpoint(data); Achievements.AchievementService.RecoverCheckpoint(data); Tutorial.TutorialRecovery.Checkpoint(data);
                 return true;
             }
             catch (Exception exception)
@@ -143,6 +152,7 @@ namespace FloodFill.ThreeD
 
         public static void Delete()
         {
+            if(Tutorial.TutorialPolicy.Practice)return;
             try
             {
                 if (File.Exists(SavePath))
@@ -150,6 +160,7 @@ namespace FloodFill.ThreeD
                     File.Delete(SavePath);
                 }
 
+                if(File.Exists(SavePath+".bak"))File.Delete(SavePath+".bak");
                 string temporaryPath = SavePath + ".tmp";
                 if (File.Exists(temporaryPath))
                 {
