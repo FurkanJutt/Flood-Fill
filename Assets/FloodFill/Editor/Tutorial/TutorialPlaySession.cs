@@ -13,7 +13,9 @@ namespace FloodFill.EditorTools
     public static class TutorialPlaySession
     {
         const string Active="FloodFill.TutorialPlay.Active",Pending="FloodFill.TutorialPlay.Pending",Previous="FloodFill.TutorialPlay.Previous",Root="FloodFill.TutorialPlay.Root";
-        const string AddedScene="FloodFill.TutorialPlay.AddedScene";
+        const string AddedScene="FloodFill.TutorialPlay.AddedScene"; // Clean up runs started by the older additive implementation.
+        const string PreviousStartScene="FloodFill.TutorialPlay.PreviousStartScene",OwnsStartScene="FloodFill.TutorialPlay.OwnsStartScene";
+        const string DemoPath="Assets/FloodFill/Scenes/FloodFill3DDemo.unity";
         static TutorialPlaySession(){EditorApplication.playModeStateChanged+=OnPlayMode;}
         [MenuItem("Tools/Flood Fill/Tutorial/Play Tutorial",false,0)]
         public static void Play()
@@ -32,8 +34,13 @@ namespace FloodFill.EditorTools
                 string root=Path.Combine(ProfilePaths.TestBase,"tutorial-play-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);SessionState.SetString(Root,root);
                 ProfilePaths.SetEditorTestRoot(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();SessionPersistence.ClearNumberedDefinitionCache();
                 TutorialStartup.RequestFreshOnboarding();
-                if(UnityEngine.Object.FindAnyObjectByType<GameManager>()==null)
-                {EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity",OpenSceneMode.Additive);SessionState.SetBool(AddedScene,true);}
+                var demo=AssetDatabase.LoadAssetAtPath<SceneAsset>(DemoPath);
+                if(demo==null)throw new InvalidOperationException("The tutorial game scene is missing: "+DemoPath);
+                SessionState.SetString(PreviousStartScene,AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
+                SessionState.SetBool(OwnsStartScene,true);
+                // Enter one main scene, regardless of open scenes or the user's splash start override.
+                // Unity restores the untouched Editor scene setup when Play Mode stops.
+                EditorSceneManager.playModeStartScene=demo;
                 SessionState.SetBool(Active,true);SessionState.SetBool(Pending,false);EditorApplication.EnterPlaymode();
             }
             catch(Exception e){SessionState.SetBool(Pending,false);Restore();Debug.LogException(e);}
@@ -46,6 +53,12 @@ namespace FloodFill.EditorTools
         }
         static void Restore()
         {
+            if(SessionState.GetBool(OwnsStartScene,false))
+            {
+                string path=SessionState.GetString(PreviousStartScene,"");
+                EditorSceneManager.playModeStartScene=string.IsNullOrEmpty(path)?null:AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
+                SessionState.SetBool(OwnsStartScene,false);
+            }
             string root=SessionState.GetString(Root,"");
             if(ProfilePaths.IsIsolatedRoot(root))
             {

@@ -61,6 +61,65 @@ namespace FloodFill.EditorTools
             }
             finally{tracker.Attempt.progress=original;view.Refresh();}
         }
+        static void VerifyResponsivePowerUpLayout(PowerUpBar bar)
+        {
+            var rect=(RectTransform)bar.transform;var originalSize=rect.sizeDelta;string originalStep=t.State.step;
+            t.State.step="power";
+            try
+            {
+                // Reproduce a device HUD enabling before its canvas/parent dimensions resolve.
+                bar.gameObject.SetActive(false);rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,0);
+                bar.gameObject.SetActive(true);bar.Refresh();
+                foreach(float width in new[]{600f,850f,1000f})
+                {
+                    rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);Canvas.ForceUpdateCanvases();bar.Refresh();
+                    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+                    Check(bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Layout stays enabled after zero-width initialization and resize");
+                    foreach(var button in bar.buttons)
+                    {var size=((RectTransform)button.transform).rect.size;Check(size.x>100&&size.y>50&&size.x<=width/3+2,"Every reserved power-up slot recovers usable geometry");}
+                    Check(bar.buttons[0].GetComponent<CanvasGroup>().alpha>0,"Introduced Color Swap remains visible");
+                    for(int i=1;i<bar.buttons.Length;i++)
+                    {var group=bar.buttons[i].GetComponent<CanvasGroup>();Check(group.alpha==0&&!group.blocksRaycasts&&!group.interactable&&!bar.buttons[i].interactable,"Unintroduced slots remain invisible and cannot intercept taps");}
+                    Check(bar.names[0].rectTransform.rect.width>100,"Color Swap label does not collapse into vertical letters");
+                    Check(bar.quantities[0].text=="FREE"&&bar.quantities[0].textWrappingMode==TMPro.TextWrappingModes.NoWrap&&bar.quantities[0].rectTransform.rect.width>=92,"FREE quantity retains a horizontal label");
+                }
+                rect.sizeDelta=originalSize;UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);bar.Refresh();
+                typeof(TutorialManager).GetMethod("Refresh",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
+                CaptureMobilePowerLayout();
+            }
+            finally
+            {
+                t.State.step=originalStep;rect.sizeDelta=originalSize;
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);bar.Refresh();
+                typeof(TutorialManager).GetMethod("Refresh",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
+            }
+        }
+        static void CaptureMobilePowerLayout()
+        {
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
+            var canvas=t.ui.GetComponent<Canvas>();var camera=Camera.main;
+            var mode=canvas.renderMode;var worldCamera=canvas.worldCamera;float plane=canvas.planeDistance;
+            var target=camera.targetTexture;int mask=camera.cullingMask;var active=RenderTexture.active;
+            var output=new RenderTexture(1080,2400,24);var image=new Texture2D(1080,2400,TextureFormat.RGB24,false);
+            try
+            {
+                camera.targetTexture=output;camera.cullingMask|=1<<5;
+                canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
+                canvas.GetComponent<UnityEngine.UI.CanvasScaler>()?.SendMessage("Update");Canvas.ForceUpdateCanvases();
+                foreach(var fit in t.ui.GetComponentsInChildren<UIFit>())fit.SendMessage("LateUpdate");
+                Canvas.ForceUpdateCanvases();t.presenter.SendMessage("LateUpdate");camera.Render();RenderTexture.active=output;
+                image.ReadPixels(new Rect(0,0,1080,2400),0,0);image.Apply();File.WriteAllBytes("/tmp/FloodTutorialMobilePowerButtons.png",image.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active=active;camera.targetTexture=target;camera.cullingMask=mask;
+                canvas.renderMode=mode;canvas.worldCamera=worldCamera;canvas.planeDistance=plane;
+                output.Release();UnityEngine.Object.DestroyImmediate(output);UnityEngine.Object.DestroyImmediate(image);
+                canvas.GetComponent<UnityEngine.UI.CanvasScaler>()?.SendMessage("Update");Canvas.ForceUpdateCanvases();
+                foreach(var fit in t.ui.GetComponentsInChildren<UIFit>())fit.SendMessage("LateUpdate");Canvas.ForceUpdateCanvases();
+            }
+        }
         static int[] Stock()=>Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
         static void Tick()
         {
@@ -125,8 +184,9 @@ namespace FloodFill.EditorTools
                         lastLevel=t.State.level;diamonds=EconomyService.Diamonds;
                         if(lastLevel==1)VerifyLiveGoalCounter();
                         var bar=t.ui.GetComponentInChildren<PowerUpBar>(true);
-                        Check(!bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial owns layout without expanding hidden slots");
-                        foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps its normal slot width");
+                        Check(bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial keeps responsive layout enabled");
+                        foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width>100&&((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps a usable normal slot width");
+                        if(lastLevel==2)VerifyResponsivePowerUpLayout(bar);
                         // Batch mode normally excludes achievement fixtures. Explicitly enable this disposable attempt to exercise real reducer policy.
                         game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
                         Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
@@ -270,6 +330,10 @@ namespace FloodFill.EditorTools
             if(!Application.isPlaying||stage!=1||t==null||t.Active||game.IsLoading||game.NumberedLevel!=7)return;
             Check(TutorialStartup.Profile?.completed==true,"Level 6 final action persists completion");
             Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");
+            var normalBar=t.ui.GetComponentInChildren<PowerUpBar>(true);
+            Check(normalBar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Ordinary gameplay retains its authored responsive layout");
+            foreach(var button in normalBar.buttons)
+            {var group=button.GetComponent<CanvasGroup>();Check(group.alpha==1&&group.interactable&&group.blocksRaycasts,"Tutorial visibility ownership restores normal power-up groups");}
             Check(AutoSolverInventory.Count==1&&TutorialStartup.Profile.solverTutorialRewardGranted,"Final tutorial completion grants exactly one starter Auto Solver");
             Check(TutorialStartup.CompleteWithSolverReward()&&AutoSolverInventory.Count==1,"Repeated tutorial completion cannot grant another solver");
             PowerUpInventory.ResetCacheForVerification();

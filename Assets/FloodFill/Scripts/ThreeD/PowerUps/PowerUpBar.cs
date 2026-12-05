@@ -12,30 +12,50 @@ namespace FloodFill.ThreeD.PowerUps
         public UIState[] backgroundStates,iconStates;
         public TMP_Text[] quantities,names;
         private PowerUpController owner;
-        private bool bound, ownsTutorialLayout, layoutWasEnabled;
-        private HorizontalLayoutGroup layout;
+        private bool bound, ownsTutorialVisibility;
+        private CanvasGroup[] tutorialGroups;
+        private float[] originalAlpha;
+        private bool[] originalInteractable, originalRaycasts;
         private Vector2[] quantitySizes;
         private TextWrappingModes[] quantityWrapping;
         private void TutorialLayout()
         {
             bool tutorial=Tutorial.TutorialPolicy.Active;
-            if(tutorial&&!ownsTutorialLayout)
+            if(tutorial&&!ownsTutorialVisibility)
             {
-                layout=GetComponent<HorizontalLayoutGroup>();layoutWasEnabled=layout!=null&&layout.enabled;
-                // Resolve all three normal slots before hiding any controls.
-                foreach(var b in buttons)b.gameObject.SetActive(true);
-                if(layoutWasEnabled)LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)transform);
-                if(layout!=null)layout.enabled=false;
-                ownsTutorialLayout=true;
+                tutorialGroups=new CanvasGroup[buttons.Length];originalAlpha=new float[buttons.Length];
+                originalInteractable=new bool[buttons.Length];originalRaycasts=new bool[buttons.Length];
+                for(int i=0;i<buttons.Length;i++)
+                {
+                    var group=buttons[i].GetComponent<CanvasGroup>();
+                    if(group==null)group=buttons[i].gameObject.AddComponent<CanvasGroup>();
+                    tutorialGroups[i]=group;originalAlpha[i]=group.alpha;
+                    originalInteractable[i]=group.interactable;originalRaycasts[i]=group.blocksRaycasts;
+                }
+                ownsTutorialVisibility=true;
             }
-            else if(!tutorial&&ownsTutorialLayout)RestoreTutorialLayout();
+            else if(!tutorial&&ownsTutorialVisibility)RestoreTutorialLayout();
+        }
+        private void ApplyTutorialVisibility(int i,bool visible)
+        {
+            // Keep all three slots in the live layout. An early mobile canvas pass may have
+            // zero dimensions; disabling the layout there permanently freezes collapsed buttons.
+            buttons[i].gameObject.SetActive(ownsTutorialVisibility||visible);
+            if(!ownsTutorialVisibility)return;
+            var group=tutorialGroups[i];group.alpha=visible?originalAlpha[i]:0;
+            group.interactable=visible&&originalInteractable[i];group.blocksRaycasts=visible&&originalRaycasts[i];
         }
         private void RestoreTutorialLayout()
         {
-            if(!ownsTutorialLayout)return;
-            foreach(var b in buttons)b.gameObject.SetActive(true);
-            if(layout!=null)layout.enabled=layoutWasEnabled;
-            ownsTutorialLayout=false;LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+            if(!ownsTutorialVisibility)return;
+            for(int i=0;i<buttons.Length;i++)
+            {
+                var group=tutorialGroups[i];
+                if(group!=null){group.alpha=originalAlpha[i];group.interactable=originalInteractable[i];group.blocksRaycasts=originalRaycasts[i];}
+                buttons[i].gameObject.SetActive(true);
+            }
+            ownsTutorialVisibility=false;
+            LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
         }
         private static readonly string[] Labels={"COLOR SWAP","SMART HINT","COLOR BLAST"};
         private void Awake()
@@ -66,7 +86,7 @@ namespace FloodFill.ThreeD.PowerUps
             for(int i=0;i<3;i++)
             {
                 var kind=(PowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
-                buttons[i].gameObject.SetActive(Tutorial.TutorialPolicy.Visible(kind));
+                ApplyTutorialVisibility(i,Tutorial.TutorialPolicy.Visible(kind));
                 bool usable=owner.Available(kind);buttons[i].interactable=Tutorial.TutorialPolicy.AllowPower(kind)&&settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||!Tutorial.TutorialPolicy.Practice&&PowerUpInventory.Quantity(kind)==0);
                 bool disabled=!buttons[i].interactable&&!selected;
                 backgroundStates[i].ApplyState(selected,disabled);
