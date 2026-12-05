@@ -221,3 +221,19 @@ Onboarding is now committed as complete as soon as the final victory result is r
 ### Direct tutorial text editing
 
 Tutorial Menu now opens with Tutorial Level and Step dropdowns, the current instruction text and Save Text. All teaching steps are listed automatically, including dynamic color-specific instructions and each lesson introduction. Saving stores a per-lesson text override with Unity Undo support; no IDs need to be entered. Raw configuration remains available under Advanced Configuration. Default instructions are shared by runtime and the editor so the editor displays the actual default wording. The disposable Unity project compiled and the full tutorial verification passed **255 checks**.
+
+### Restore guidance after closing and reopening during onboarding
+
+The saved tutorial state was restored correctly, but Route rendered its instruction before asynchronous Continue loading had finished. Loading hid that panel while the displayed-step cache still treated it as visible. Route now defers presentation to the normal ready/HUD path; loading invalidates the presentation cache, and Refresh recreates guidance whenever its panel is hidden even if the semantic step is unchanged. Saved board state, step IDs and completion rules are preserved.
+
+The old code was reproduced failing after the resumed HUD had remained ready for multiple frames. The fixed full tutorial suite passed **255 checks**. Separate Unity process starts passed **25 checks** for the Time Elapsed step and **22 checks** for double-tap reset, including visible matching instructions, reading/highlight controls, repeated reloads, action-driven advancement, preserved board/moves and unfinished onboarding remaining incomplete. Backup recovery and idle guidance also passed **12 checks**. Verification used disposable profiles only; existing player data was not reset.
+
+### Anchor power-up introductions to their buttons
+
+The introductory prompts in lessons 2–5 now target Color Swap, Smart Hint, Color Blast and Undo respectively. The existing hollow white information frame highlights the introduced button, and the prompt follows its upper edge with a 24-unit gap while remaining inside the guidance frame. Other tutorial prompts retain their existing placement, including the independent Auto Solver explanation near the top HUD. No artwork was generated. The full disposable-profile tutorial verification passed **267 checks**, including visible introduction targets, prompt/button bounds and white-highlight visibility for all four power-ups.
+
+### Dismiss the final independent-play prompt
+
+During the independent step, mouse/touch presses anywhere in the gameplay HUD and ordinary color/button/gesture activity now hide the prompt. Dismissal is saved on TutorialState independently of lesson completion; the next lesson or a restarted lesson gets a fresh prompt. Refresh and Continue respect that flag, while required teaching steps retain their existing acknowledgement/action requirements. The pointer that completes the preceding step cannot immediately dismiss a newly displayed prompt in the same frame. Optional later inactivity guidance remains available and can also be dismissed by activity.
+
+The full disposable-profile verification passed **286 checks**, exercising generic input activity and real color-selection callbacks across all six lessons, saved dismissal, no move consumption, no prompt resurrection on Refresh and complete tutorial progression. Physical touchscreen input was not exercised in batch mode.

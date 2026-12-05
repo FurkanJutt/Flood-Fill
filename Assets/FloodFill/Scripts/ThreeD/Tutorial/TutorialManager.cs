@@ -6,6 +6,9 @@ using FloodFill.ThreeD.PowerUps;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 namespace FloodFill.ThreeD.Tutorial
 {
     /// <summary>Owns lessons only. All board actions still go through GameManager and its journal.</summary>
@@ -28,7 +31,7 @@ namespace FloodFill.ThreeD.Tutorial
         public bool PresentationActive=>Active&&Time.time<presentationUntil;
         private bool routed, ready, refreshing, recovery;
         private string displayed, focusStep, focusAttempt;
-        private int focusTarget=-1;
+        private int focusTarget=-1, independentPromptFrame=-1;
         private readonly List<VoxelCell> region=new List<VoxelCell>();
         private Coroutine startup;
         private void Awake(){Instance=this;}
@@ -54,7 +57,9 @@ namespace FloodFill.ThreeD.Tutorial
                 if(!ValidCheckpoint(saved))
                 {Recovery("This tutorial version needs recovery. Your files will be preserved. Restart this lesson?");yield break;}
                 if(saved.gameState==(int)GameManager.GameState.Playing && game.ContinueSavedGame())
-                {ui.EnterTutorialHUD();ready=true;Refresh();yield break;}
+                // Continue begins an asynchronous loading presentation. Update restores guidance
+                // once the board and HUD are visible, rather than caching a hidden instruction.
+                {ui.EnterTutorialHUD();ready=false;displayed=null;yield break;}
                 if(saved.gameState==(int)GameManager.GameState.Won)
                 {int next=saved.tutorial.level+1;if(next>6){Finish();yield break;}Launch(next,TutorialContext.Onboarding);yield break;}
                 if(saved.gameState==(int)GameManager.GameState.Lost){Launch(saved.tutorial.level,TutorialContext.Onboarding);yield break;}
@@ -127,7 +132,12 @@ namespace FloodFill.ThreeD.Tutorial
         public void Activity(bool refresh=false)
         {
             if(!Active)return;idle=0;if(refresh)displayed=null;
-            if(State.step=="independent"&&game.PowerUps!=null&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
+            if(State.step=="independent")
+            {
+                presenter.Hide();
+                if(!State.independentPromptDismissed){State.independentPromptDismissed=true;game.CheckpointTutorial();}
+                if(game.PowerUps!=null&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
+            }
         }
         public void ColorSelected(int color)
         {if(Active&&State.step=="choose"&&color==Config.Lesson(State.level).color)Advance("recolor");}
@@ -232,11 +242,12 @@ namespace FloodFill.ThreeD.Tutorial
             if(State.context==TutorialContext.Onboarding&&State.level==6&&game.State==GameManager.GameState.Won&&game.IsResultReady)
             {CompleteOnboarding();return;}
             bool playable=game.State==GameManager.GameState.Playing&&!game.IsLoading&&!game.BoardManager.IsStartAnimationPlaying;
-            if(!playable){if(presenter.panel.activeSelf)presenter.Hide();return;}
+            if(!playable){if(presenter.panel.activeSelf)presenter.Hide();displayed=null;return;}
             if(!ui.PowerUpGameplayVisible||game.IsGamePaused)
             {presenter.Hide();displayed=null;idle=0;return;}
             if(!ready){ready=true;game.CheckpointTutorial();}
             if(State.step=="undo-wait"&&!game.IsUndoing)Advance("independent");
+            if(State.step=="independent"&&displayed=="independent"&&Time.frameCount>independentPromptFrame&&PointerPressed())Activity();
             Refresh();
             bool externalExclusion=!Application.isFocused&&!Application.isBatchMode||Reading||game.IsUndoing||Time.time<game.BoardManager.VisualsSettledAt||ui.TutorialSolverBusy||game.EconomyAttempt?.development==true||game.GoalsPanelOpen;
             if(externalExclusion&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
@@ -250,13 +261,26 @@ namespace FloodFill.ThreeD.Tutorial
             if(idle>=configuration.independentHintSeconds&&cooldown<=0)
             {idle=0;cooldown=configuration.guidanceCooldown;game.PowerUps.ShowTutorialGuidance();}
         }
+        private static bool PointerPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if(Mouse.current!=null&&Mouse.current.leftButton.wasPressedThisFrame)return true;
+            if(Touchscreen.current!=null)foreach(var touch in Touchscreen.current.touches)if(touch.press.wasPressedThisFrame)return true;
+            return false;
+#else
+            if(Input.GetMouseButtonDown(0))return true;
+            for(int i=0;i<Input.touchCount;i++)if(Input.GetTouch(i).phase==TouchPhase.Began)return true;
+            return false;
+#endif
+        }
         private void Refresh()
         {
             if(refreshing)return;refreshing=true;
             try
             {
                 game.TutorialReading=Reading;
-                if(displayed==State.step)return;displayed=State.step;
+                if(State.step=="independent"&&State.independentPromptDismissed){displayed=State.step;return;}
+                if(displayed==State.step&&presenter.panel.activeInHierarchy)return;displayed=State.step;
                 presenter.worldTarget=null;
                 string text=Config.DefaultInstruction(State.level,State.step);RectTransform target=null;var lesson=Config.Lesson(State.level);
                 switch(State.step)
@@ -273,7 +297,7 @@ namespace FloodFill.ThreeD.Tutorial
                     case "pan":break;
                     case "zoom":break;
                     case "reset-view":break;
-                    case "intro":break;
+                    case "intro":if(State.level>=2&&State.level<=5)target=ui.TutorialPowerTarget(State.level-2);break;
                     case "power":target=game.PowerUps.SelectedKind!=(PowerUpKind)(State.level-2)?ui.TutorialPowerTarget(State.level-2):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
                     case "hint":target=ui.TutorialPowerTarget(1);break;
                     case "hint-follow":target=game.SelectedColorIndex==State.hintColor?null:ui.TutorialColorTarget(State.hintColor);if(State.hintTargets?.Length>0){if(game.PowerUps.CurrentHint==null)Highlight(State.hintTargets[0]);else presenter.worldTarget=game.BoardManager.CellAtLogical(State.hintTargets[0])?.transform;}break;
@@ -283,7 +307,9 @@ namespace FloodFill.ThreeD.Tutorial
                     case "solver-info":target=ui.TutorialSolverTarget;break;
                     default:if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps?.highlights?.Clear();break;
                 }
-                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage");
+                if(State.step=="independent")independentPromptFrame=Time.frameCount;
+                bool powerIntroduction=State.step=="intro"&&State.level>=2&&State.level<=5;
+                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||powerIntroduction,powerIntroduction);
                 game.RefreshPowerUpUI();
             }
             finally{refreshing=false;}

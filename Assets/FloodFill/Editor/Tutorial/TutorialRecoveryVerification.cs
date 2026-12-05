@@ -12,18 +12,18 @@ namespace FloodFill.EditorTools
 {
     public static class TutorialRecoveryVerification
     {
-        static int mode,checks,stage;static double deadline,since;static string expected,root,catalog;static long coins;static int[] stock;static float hintDelay,cooldown;static bool ordinary;
+        static int mode,checks,stage,readyFrame=-1;static double deadline,since;static string expected,root,catalog;static long coins;static int[] stock;static float hintDelay,cooldown;static bool ordinary;
         static void Check(bool ok,string message){checks++;if(!ok)throw new Exception(message);}
         static void Begin(int selected)
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable project required.");mode=selected;
-            root=selected==0?File.ReadAllText("/tmp/FloodTutorialColdFixture.txt"):Path.Combine(ProfilePaths.TestBase,"tutorial-migrate-"+Guid.NewGuid().ToString("N"));
+            root=selected>=2?File.ReadAllText("/tmp/FloodTutorialStep-"+(selected==2?"time":"reset-view")+".txt"):selected==0?File.ReadAllText("/tmp/FloodTutorialColdFixture.txt"):Path.Combine(ProfilePaths.TestBase,"tutorial-migrate-"+Guid.NewGuid().ToString("N"));
             ProfilePaths.SetEditorTestRoot(root);Directory.CreateDirectory(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();SessionPersistence.ClearNumberedDefinitionCache();
-            if(selected==0)
+            if(selected!=1)
             {
-                PlayerPrefs.SetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"),File.ReadAllText("/tmp/FloodTutorialColdCatalog.txt"));expected=File.ReadAllText(SessionPersistence.SavePath);
+                PlayerPrefs.SetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"),File.ReadAllText(selected==0?"/tmp/FloodTutorialColdCatalog.txt":"/tmp/FloodTutorialStepCatalog-"+(selected==2?"time":"reset-view")+".txt"));expected=File.ReadAllText(SessionPersistence.SavePath);
                 // Atomic session backup recovery should retain the last supported checkpoint.
-                File.Copy(SessionPersistence.SavePath,SessionPersistence.SavePath+".bak",true);File.WriteAllText(SessionPersistence.SavePath,"{broken");
+                if(selected==0){File.Copy(SessionPersistence.SavePath,SessionPersistence.SavePath+".bak",true);File.WriteAllText(SessionPersistence.SavePath,"{broken");}
             }
             else
             {
@@ -36,6 +36,8 @@ namespace FloodFill.EditorTools
         }
         public static void ColdBatch()=>Begin(0);
         public static void MigrationBatch()=>Begin(1);
+        public static void ColdTimeBatch()=>Begin(2);
+        public static void ColdResetViewBatch()=>Begin(3);
         static void Tick()
         {
             try
@@ -76,13 +78,21 @@ namespace FloodFill.EditorTools
                     }
                     return;
                 }
-                if(!g.CanInteract||Time.time<g.BoardManager.VisualsSettledAt)return;
+                if(!g.CanInteract||Time.time<g.BoardManager.VisualsSettledAt||!t.ui.PowerUpGameplayVisible){readyFrame=-1;return;}
+                // Startup restores the board before the routing coroutine has entered the HUD.
+                // Check presentation after two actual gameplay frames, not the initial restore callback.
+                if(readyFrame<0){readyFrame=Time.frameCount;return;}
+                if(Time.frameCount-readyFrame<2)return;
+                if(mode>=2){TickStep(t,g);return;}
                 if(stage==0)
                 {
                     var saved=JsonUtility.FromJson<SessionSaveData>(expected);
                     Check(t.Active&&t.State.level==2&&t.State.step=="independent"&&t.State.consumedMask==1,"Cold startup automatically resumes committed lesson/allowance");
                     Check(g.MoveCount==saved.moveCount&&SessionPersistence.BoardHash(g.CapturePowerUpCheckpoint().board)==SessionPersistence.BoardHash(saved.board),"Backup recovery restores exact logical board and moves");
                     Check(g.SecondaryGoals.Attempt.lastMove==saved.secondaryGoalAttempt.lastMove,"Goals restore with checkpoint");
+                    Check(t.presenter.panel.activeInHierarchy&&t.presenter.group.alpha>.5f,"Cold resume restores visible tutorial instructions after loading");
+                    Check(t.presenter.instruction.text==t.configuration.Instruction(t.State.level,t.State.step,t.configuration.DefaultInstruction(t.State.level,t.State.step)),"Cold resume shows the saved step instruction");
+                    Check(TutorialStartup.Profile?.completed==false,"An unfinished resumed tutorial remains incomplete");
                     coins=EconomyService.Coins;stock=Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
                     hintDelay=t.configuration.independentHintSeconds;cooldown=t.configuration.guidanceCooldown;t.configuration.independentHintSeconds=.1f;t.configuration.guidanceCooldown=.1f;
                     g.PauseGame();since=EditorApplication.timeSinceStartup;stage=1;return;
@@ -104,6 +114,38 @@ namespace FloodFill.EditorTools
                 }
             }
             catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodTutorialRecovery"+mode+".txt","FAIL: "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+        }
+        static void TickStep(TutorialManager t,GameManager g)
+        {
+            if(g.IsLoading||!g.CanInteract||Time.time<g.BoardManager.VisualsSettledAt)return;
+            var saved=JsonUtility.FromJson<SessionSaveData>(expected);
+            string original=mode==2?"time":"reset-view";
+            string expectedStep=stage<2?original:mode==2?"score":"independent";
+            Check(t.Active&&t.State.context==TutorialContext.Onboarding&&t.State.level==1&&t.State.step==expectedStep,"Resume retains the correct mandatory tutorial step");
+            Check(TutorialStartup.Profile?.completed==false,"Restart cannot mark unfinished onboarding complete");
+            Check(g.MoveCount==saved.moveCount&&SessionPersistence.BoardHash(g.CapturePowerUpCheckpoint().board)==SessionPersistence.BoardHash(saved.board),"Resume preserves committed board and move count");
+            Check(t.presenter.panel.activeInHierarchy&&t.presenter.group.alpha>.5f,"Resumed guidance remains visible after the loading presentation");
+            Check(t.presenter.instruction.text==t.configuration.Instruction(1,expectedStep,t.configuration.DefaultInstruction(1,expectedStep)),"Resume renders the correct saved instruction text");
+            Check(t.presenter.acknowledge.gameObject.activeSelf==t.Reading&&g.TutorialReading==t.Reading,"Reading acknowledgement and gameplay gate restore together");
+            if(mode==2)Check(t.presenter.informationHighlight.gameObject.activeSelf&&!t.presenter.hand.gameObject.activeSelf,"Resumed HUD explanation restores its white highlight");
+            if(stage==2)
+            {
+                Check(SessionPersistence.TryLoad(out var checkpoint)&&checkpoint.tutorial.step==expectedStep,"Advanced tutorial step remains durably resumable");
+                Finish("cold-step-"+original+"-repeated-resume");return;
+            }
+            if(stage==1)
+            {
+                if(mode==2)t.Acknowledge();
+                else
+                {
+                    var camera=g.PowerUpCamera;var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+                    for(int tap=0;tap<2;tap++)
+                    {camera.GetType().GetMethod("BeginMouseTapCandidate",flags).Invoke(camera,new object[]{new Vector2(200,200),true});camera.GetType().GetMethod("CompleteMouseTapCandidate",flags).Invoke(camera,new object[]{new Vector2(200,200)});}
+                    camera.GetType().GetMethod("UpdateZoomReset",flags).Invoke(camera,new object[]{1f});
+                }
+                Check(t.State.step==(mode==2?"score":"independent"),"Player action advances the resumed step normally");
+            }
+            Check(g.ContinueSavedGame(),"Repeated tutorial checkpoint reload succeeds");t.ui.EnterTutorialHUD();readyFrame=-1;stage++;
         }
         [InitializeOnLoadMethod]static void ObservePause(){EditorApplication.update+=PauseTick;}
         static void PauseTick()

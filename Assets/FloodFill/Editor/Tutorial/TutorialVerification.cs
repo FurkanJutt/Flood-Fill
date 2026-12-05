@@ -33,6 +33,18 @@ namespace FloodFill.EditorTools
             var result=MoveSolver.Solve(graph,new MoveSolverSettings(),false);Check(result.SolutionValidated&&result.BestMoveCount<=game.CurrentMoveBudget-game.MoveCount,"Live post-teaching board has a fitting validated continuation");
             int logical=graph.RepresentativeLogicalIndices[result.BestRegionSequence[0]];int old=game.MoveCount;game.ExecuteHintMove(game.BoardManager.CellAtLogical(logical),result.BestColorSequence[0]);Check(game.MoveCount==old+1,"Actual normal move accepted");
         }
+        static void ExportColdStep(string step)
+        {
+            string cold=Path.Combine(ProfilePaths.TestBase,"tutorial-step-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(cold);
+            foreach(string file in Directory.GetFiles(root,"*",SearchOption.AllDirectories))
+            {
+                string destination=Path.Combine(cold,file.Substring(root.Length+1));
+                Directory.CreateDirectory(Path.GetDirectoryName(destination));File.Copy(file,destination);
+            }
+            File.WriteAllText("/tmp/FloodTutorialStep-"+step+".txt",cold);
+            File.WriteAllText("/tmp/FloodTutorialStepCatalog-"+step+".txt",PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1")));
+        }
         static int[] Stock()=>Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
         static void Tick()
         {
@@ -122,6 +134,18 @@ namespace FloodFill.EditorTools
                                 if(t.presenter.informationHighlight==null||!t.presenter.informationHighlight.gameObject.activeInHierarchy)return;
                                 Check(!t.presenter.hand.gameObject.activeSelf,"HUD information uses no hand pointer");Check(t.presenter.informationHighlight.color.r==1&&t.presenter.informationHighlight.color.g==1&&t.presenter.informationHighlight.color.b==1&&!t.presenter.informationHighlight.fillCenter,"HUD information uses a single hollow white frame");
                             }
+                            if(t.State.step=="intro"&&lastLevel>=2&&lastLevel<=5)
+                            {
+                                var powerTarget=t.ui.TutorialPowerTarget(lastLevel-2);
+                                if(!t.presenter.panel.activeInHierarchy||!t.presenter.informationHighlight.gameObject.activeInHierarchy)return;
+                                Check(powerTarget!=null&&powerTarget.gameObject.activeInHierarchy,"Power-up introduction targets its visible button");
+                                t.presenter.GetType().GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t.presenter,null);
+                                var promptCorners=new Vector3[4];var buttonCorners=new Vector3[4];
+                                ((RectTransform)t.presenter.panel.transform).GetWorldCorners(promptCorners);powerTarget.GetWorldCorners(buttonCorners);
+                                Check(promptCorners[0].y>buttonCorners[1].y,"Power-up introduction prompt sits above its button");
+                                Check(!t.presenter.hand.gameObject.activeSelf&&t.presenter.informationHighlight.color.r==1&&t.presenter.informationHighlight.color.g==1&&t.presenter.informationHighlight.color.b==1&&t.presenter.informationHighlight.color.a>=.5f,"Introduced button uses the existing white highlight");
+                            }
+                            if(lastLevel==1&&t.State.step=="time")ExportColdStep("time");
                             string readingStep=t.State.step;int readingMoves=game.MoveCount,readingScore=game.Score;
                             double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");
                             if(readingStep=="moves"||readingStep=="time"||readingStep=="score")
@@ -134,6 +158,7 @@ namespace FloodFill.EditorTools
                         case "pan":game.PowerUpCamera.GetType().GetMethod("Pan",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{new Vector2(40,0)});return;
                         case "zoom":game.PowerUpCamera.GetType().GetMethod("Zoom",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(game.PowerUpCamera,new object[]{-1f});return;
                         case "reset-view":
+                            ExportColdStep("reset-view");
                             var camera=game.PowerUpCamera;var flags=BindingFlags.NonPublic|BindingFlags.Instance;
                             Check(SessionPersistence.TryLoad(out var resetCheckpoint)&&resetCheckpoint.tutorial.step=="reset-view","Double-tap lesson is saved after zoom");
                             Check((bool)typeof(TutorialManager).GetMethod("ValidCheckpoint",flags).Invoke(t,new object[]{resetCheckpoint}),"Reset lesson is a supported resumable semantic step");
@@ -175,6 +200,18 @@ namespace FloodFill.EditorTools
                                 Directory.CreateDirectory(Path.Combine(cold,"numbered-levels-v1"));foreach(string file in Directory.GetFiles(Path.Combine(root,"numbered-levels-v1")))File.Copy(file,Path.Combine(cold,"numbered-levels-v1",Path.GetFileName(file)));
                                 File.WriteAllText("/tmp/FloodTutorialColdFixture.txt",cold);File.WriteAllText("/tmp/FloodTutorialColdCatalog.txt",PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1")));
                                 Check(game.ContinueSavedGame(),"Committed tutorial checkpoint resumes");t.ui.EnterTutorialHUD();followCount++;return;
+                            }
+                            if(!t.State.independentPromptDismissed)
+                            {
+                                if(!t.presenter.panel.activeInHierarchy||t.presenter.instruction.text!=t.configuration.Instruction(lastLevel,"independent",t.configuration.DefaultInstruction(lastLevel,"independent")))return;
+                                if(Time.frameCount<=(int)typeof(TutorialManager).GetField("independentPromptFrame",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(t))return;
+                                int beforeMoves=game.MoveCount;
+                                if(lastLevel%2==0)game.SelectColor((game.SelectedColorIndex+1)%game.PowerUpColorCount);
+                                else t.Activity(); // Same generic activity path used by pointer/gesture input.
+                                Check(t.State.independentPromptDismissed&&!t.presenter.panel.activeSelf,"Pointer/color input dismisses final prompt in lesson "+lastLevel);
+                                typeof(TutorialManager).GetMethod("Refresh",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
+                                Check(!t.presenter.panel.activeSelf&&game.MoveCount==beforeMoves,"Refresh does not restore a dismissed prompt or consume a move");
+                                Check(SessionPersistence.TryLoad(out var dismissed)&&dismissed.tutorial.independentPromptDismissed,"Final prompt dismissal is checkpointed");
                             }
                             SolveMove();return;
                     }

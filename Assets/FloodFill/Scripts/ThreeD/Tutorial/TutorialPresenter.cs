@@ -20,7 +20,7 @@ namespace FloodFill.ThreeD.Tutorial
         [Min(.1f)] public float informationHighlightPulseSeconds=.65f;
         private RectTransform target;
         public Image informationHighlight;
-        private bool information;
+        private bool information,placeAboveTarget;
         private Tween highlightTween;
         private readonly Vector3[] targetCorners=new Vector3[4];
         private void ReleaseInformation()
@@ -38,9 +38,9 @@ namespace FloodFill.ThreeD.Tutorial
             acknowledge.onClick.AddListener(()=>TutorialManager.Instance?.Acknowledge());
             exit.onClick.AddListener(()=>TutorialManager.Instance?.ExitPractice());resting=hand.localScale;
         }
-        public void Show(string text,bool reading,RectTransform anchor,bool practice,bool informational=false)
+        public void Show(string text,bool reading,RectTransform anchor,bool practice,bool informational=false,bool aboveTarget=false)
         {
-            ReleaseInformation();information=informational;
+            ReleaseInformation();information=informational;placeAboveTarget=aboveTarget;
             if(information&&anchor!=null&&informationHighlight!=null)
             {
                 informationHighlight.color=Color.white;informationHighlight.gameObject.SetActive(true);
@@ -77,6 +77,13 @@ namespace FloodFill.ThreeD.Tutorial
                 {
                     var card=(RectTransform)panel.transform;float half=card.rect.height*.5f;
                     var bounds=frame.rect;float y=local.y+(local.y<0?half+100:-half-100);
+                    if(placeAboveTarget)
+                    {
+                        target.GetWorldCorners(targetCorners);
+                        var topScreen=RectTransformUtility.WorldToScreenPoint(uiCamera,(targetCorners[1]+targetCorners[2])*.5f);
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(frame,topScreen,uiCamera,out var top);
+                        y=top.y+half+24;
+                    }
                     card.anchoredPosition=new Vector2(Mathf.Clamp(local.x,bounds.xMin+card.rect.width*.5f,bounds.xMax-card.rect.width*.5f),Mathf.Clamp(y,bounds.yMin+half,bounds.yMax-half));
                 }}
         }

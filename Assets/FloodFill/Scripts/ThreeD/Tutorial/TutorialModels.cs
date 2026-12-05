@@ -13,7 +13,7 @@ namespace FloodFill.ThreeD.Tutorial
         public int[] practiceStock;
         public int hintColor=-1;
         public int[] hintTargets;
-        public bool hintPresented;
+        public bool hintPresented, independentPromptDismissed;
         public TutorialState Copy()=>JsonUtility.FromJson<TutorialState>(JsonUtility.ToJson(this));
     }
     [Serializable] public sealed class TutorialProfile
