@@ -15,7 +15,7 @@ namespace FloodFill.EditorTools
     /// <summary>Disposable-profile verification through actual manager, board, hint and power-up commits.</summary>
     public static class TutorialVerification
     {
-        static int checks, stage, lastLevel, followCount;static double deadline;static string root,baseline,ordinary;static long coins,diamonds;static int[] stock;
+        static int checks, stage, lastLevel, followCount, solverStock;static double deadline;static string root,baseline,ordinary;static long coins,diamonds;static int[] stock;
         static VoxelBoardSaveData beforeUndo;static TutorialManager t;static GameManager game;
         static void Check(bool value,string message){checks++;if(!value)throw new Exception(message);}
         public static void BeginBatch()
@@ -222,7 +222,7 @@ namespace FloodFill.EditorTools
                 {
                     if(game.IsLoading)return;
                     if(!Ready())return;
-                    game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);ordinary=File.ReadAllText(SessionPersistence.SavePath);baseline=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stock=Stock();t.ui.LaunchTutorialPractice(4);stage=3;return;
+                    game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);ordinary=File.ReadAllText(SessionPersistence.SavePath);baseline=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stock=Stock();solverStock=AutoSolverInventory.Count;t.ui.LaunchTutorialPractice(4);stage=3;return;
                 }
                 if(stage==3&&game.State!=GameManager.GameState.Won)
                 {
@@ -236,7 +236,9 @@ namespace FloodFill.EditorTools
                 {
                     var practicePopup=t.ui.GetComponentInChildren<VictoryPopup>(true);practicePopup.Present(game);Check(practicePopup.coinReward.text=="+0"&&practicePopup.gemReward.text=="+0","Practice popup does not advertise unawarded currency");
                     t.ExitPractice();Check(!TutorialPolicy.Active,"Practice releases overlay/input restrictions");Check(File.ReadAllText(SessionPersistence.SavePath)==ordinary,"Practice preserves ordinary Continue byte-for-byte");
-                    Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==baseline,"Practice grants no campaign progress");Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds&&Stock().SequenceEqual(stock),"Practice does not change currency or inventory");
+                    Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==baseline,"Practice grants no campaign progress");Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds&&Stock().SequenceEqual(stock)&&AutoSolverInventory.Count==solverStock,"Practice does not change currency or inventory");
+                    Check(AutoSolverInventory.TryUse()&&AutoSolverInventory.Count==0,"Starter solver is consumable");
+                    Check(TutorialStartup.CompleteWithSolverReward()&&AutoSolverInventory.Count==0,"Exhausted starter stock is not refilled by completion checks");
                     Check(game.ContinueSavedGame(),"Ordinary Continue remains loadable after practice");t.ui.EnterTutorialHUD();Check(!TutorialPolicy.Active,"Ordinary replay of lesson 1 does not enable tutorial");
                     // Force a genuine profile reload; startup evidence is captured before further initialization.
                     TutorialStartup.Capture();Check(TutorialStartup.ExistingProfile&&TutorialStartup.Profile.completed,"Completed onboarding is durable on next launch");
@@ -251,6 +253,12 @@ namespace FloodFill.EditorTools
             if(!Application.isPlaying||stage!=1||t==null||t.Active||game.IsLoading||game.NumberedLevel!=7)return;
             Check(TutorialStartup.Profile?.completed==true,"Level 6 final action persists completion");
             Check(!TutorialPolicy.Active,"No idle guidance/input restrictions after tutorial");
+            Check(AutoSolverInventory.Count==1&&TutorialStartup.Profile.solverTutorialRewardGranted,"Final tutorial completion grants exactly one starter Auto Solver");
+            Check(TutorialStartup.CompleteWithSolverReward()&&AutoSolverInventory.Count==1,"Repeated tutorial completion cannot grant another solver");
+            PowerUpInventory.ResetCacheForVerification();
+            Check(AutoSolverInventory.Count==1&&TutorialStartup.Profile.completed&&TutorialStartup.Profile.solverTutorialRewardGranted,"Starter solver and completion reload together from disk");
+            var runtimeStore=typeof(PowerUpInventory).GetField("data",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+            Check((int)runtimeStore.GetType().GetField("developmentAutoSolvers").GetValue(runtimeStore)==0,"Tutorial solver is genuine player stock, not developer stock");
             Check(game.NumberedLevel==7&&game.State==GameManager.GameState.Playing&&game.TutorialState==null,"Final Next Level action starts ordinary Level 7 without tutorial restrictions");
             t.ui.TutorialReturn(false);
             var displays=t.ui.GetComponentsInChildren<CurrencyDisplay>(true).Where(d=>d.gameObject.activeInHierarchy).ToArray();

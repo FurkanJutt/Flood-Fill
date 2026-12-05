@@ -220,8 +220,7 @@ namespace FloodFill.ThreeD.Tutorial
         }
         private bool CompleteOnboarding()
         {
-            var p=TutorialStartup.Profile??new TutorialProfile();p.completed=true;p.nextLevel=6;p.pendingTransition=null;
-            if(!TutorialStartup.Store(p))return false;
+            if(!TutorialStartup.CompleteWithSolverReward())return false;
             game.TutorialState=null;Release();return true;
         }
         private void Finish(bool startNextLevel=false)

@@ -19,7 +19,7 @@ namespace FloodFill.ThreeD.Tutorial
     [Serializable] public sealed class TutorialProfile
     {
         public int version=1, nextLevel=1;
-        public bool initialized, completed, migrated;
+        public bool initialized, completed, migrated, solverTutorialRewardGranted;
         public string pendingTransition;
     }
     /// <summary>Captured before Awake can create inventory, achievements or preference headers.</summary>
@@ -50,6 +50,24 @@ namespace FloodFill.ThreeD.Tutorial
             {PlayerPrefs.DeleteKey(ProfilePaths.Key(FreshResetKey));PlayerPrefs.Save();}
         }
         public static TutorialProfile Profile=>PowerUpInventory.EconomyStore.tutorial?.initialized==true?PowerUpInventory.EconomyStore.tutorial:null;
+        public static bool CompleteWithSolverReward()
+        {
+            // Previously completed/migrated profiles do not receive a new starter grant.
+            if(Profile?.completed==true)return true;
+            if(!PowerUpInventory.EnsureAutoSolver())return false;
+            return PowerUpInventory.TransactEconomy(store=>
+            {
+                var profile=store.tutorial??new TutorialProfile();
+                if(!profile.solverTutorialRewardGranted)
+                {
+                    store.autoSolvers=checked(store.autoSolvers+1);
+                    profile.solverTutorialRewardGranted=true;
+                    Economy.EconomyRules.Audit(store.economy,"tutorial.solver-starter","solver tutorial completion");
+                }
+                profile.initialized=true;profile.completed=true;profile.nextLevel=6;profile.pendingTransition=null;
+                store.tutorial=profile;return true;
+            },out _);
+        }
         public static bool Store(TutorialProfile profile)
         {profile.initialized=true;return PowerUpInventory.TransactEconomy(s=>{s.tutorial=profile;return true;},out _);}
     }
