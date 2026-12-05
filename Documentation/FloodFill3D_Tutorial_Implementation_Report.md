@@ -217,3 +217,7 @@ Removed the final onboarding result override to Main Menu. Its primary action re
 ### All four final tutorial result controls
 
 Onboarding is now committed as complete as soon as the final victory result is ready, before the player chooses a button. This releases the tutorial navigation gates so Home and Levels appear alongside Next Level and Replay. Subsequent actions use the standard result handlers; Replay is an ordinary Level 6 replay. Practice tutorials retain their existing behavior. Verification passed **255 checks** in the disposable project, including visibility/interactability of all four authored controls, completion before navigation and the actual Next Level transition to Level 7.
+
+### Direct tutorial text editing
+
+Tutorial Menu now opens with Tutorial Level and Step dropdowns, the current instruction text and Save Text. All teaching steps are listed automatically, including dynamic color-specific instructions and each lesson introduction. Saving stores a per-lesson text override with Unity Undo support; no IDs need to be entered. Raw configuration remains available under Advanced Configuration. Default instructions are shared by runtime and the editor so the editor displays the actual default wording. The disposable Unity project compiled and the full tutorial verification passed **255 checks**.

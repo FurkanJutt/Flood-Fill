@@ -34,6 +34,35 @@ namespace FloodFill.ThreeD.Tutorial
         {foreach(var rule in steps)if((rule.lesson==0||rule.lesson==lesson)&&rule.id==id&&!string.IsNullOrWhiteSpace(rule.instruction))return rule.instruction;return fallback;}
         public string Next(int lesson,string id,string fallback)
         {foreach(var rule in steps)if((rule.lesson==0||rule.lesson==lesson)&&rule.id==id&&!string.IsNullOrWhiteSpace(rule.nextStep))return rule.nextStep;return fallback;}
+        public static string[] StepIds(int level)=>level==1?new[]{"objective","choose","recolor","merge","moves","time","score","coverage","orbit","pan","zoom","reset-view","independent"}:level==3?new[]{"intro","hint","hint-follow","independent"}:level==5?new[]{"intro","undo-move","undo","undo-wait","independent"}:level==6?new[]{"intro","solver-info","independent"}:new[]{"intro","power","independent"};
+        public string DefaultInstruction(int level,string id)
+        {
+            var lesson=Lesson(level);
+            switch(id)
+            {
+                case "objective":return "Make the entire connected board one color before moves run out. You can recolor any connected region.";
+                case "choose":return "Choose the highlighted color.";
+                case "recolor":return "Tap the highlighted region. Connected cubes of its original color change together.";
+                case "merge":return "Choose "+TutorialLesson.ColorName(lesson.mergeColor)+", then tap this region. Matching face-neighbors merge into a larger group.";
+                case "moves":return "Each normal recolor uses one move. Finish before this move limit.";
+                case "time":return "Time Elapsed shows how long you have been playing this level. Finishing faster can help with time-based goals and achievements.";
+                case "score":return "Merge separate regions to earn points. Merging more regions in one move earns extra points. Winning adds a bonus, with higher scores for harder levels and fewer moves.";
+                case "coverage":return "The bar shows total coverage. To win, the whole board must also be connected in one color.";
+                case "orbit":return "Drag with one finger to rotate the board. On desktop, use the left mouse button.";
+                case "pan":return "Drag with two fingers to pan. On desktop, drag with the right or middle mouse button.";
+                case "zoom":return "Pinch to zoom. On desktop, scroll the mouse wheel.";
+                case "reset-view":return "Double-tap anywhere to reset the board’s position and zoom. On desktop, double-click.";
+                case "intro":return lesson.introduction;
+                case "power":return "FREE tutorial use: select "+(level==2?"Color Swap":"Color Blast")+", choose "+TutorialLesson.ColorName(lesson.color)+" and tap the highlighted cube.";
+                case "hint":return "Press Smart Hint for one FREE tutorial recommendation. Follow it yourself.";
+                case "hint-follow":return "Choose the recommended color and tap the highlighted region. This hint does not play the move for you.";
+                case "undo-move":return "Choose "+TutorialLesson.ColorName(lesson.color)+(definitionVersion>=2?", a color absent from this board, and tap this region. Then undo it.":" and tap this region. Then undo it.");
+                case "undo":return "Press Undo (FREE). It returns the last action and move. It does not rewind time or refund spent power-ups. Only one action is kept.";
+                case "undo-wait":return "Returning to the last view and restoring the board…";
+                case "solver-info":return "Auto Solver is optional. Eligible hidden rewards can award stock. It cannot be bought with coins or diamonds. Two completed rewarded ads are planned, but ads are not available yet.";
+                default:return "Your turn! Merge regions and finish the board. Help appears if you pause for a while.";
+            }
+        }
         public TutorialLesson Lesson(int level)=>lessons[Mathf.Clamp(level-1,0,lessons.Length-1)];
         public NumberedLevelDefinition Definition(int level,Color[] palette)
         {

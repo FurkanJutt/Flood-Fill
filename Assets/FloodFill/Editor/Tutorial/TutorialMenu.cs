@@ -10,9 +10,35 @@ namespace FloodFill.EditorTools
 {
     public sealed class TutorialMenu:EditorWindow
     {
-        int lesson=1;Vector2 scroll;
+        int lesson=1, textLesson=1, textStep;Vector2 scroll;bool advanced;string editingKey,draft;
         [MenuItem("Tools/Flood Fill/Tutorial/Tutorial Menu")]
         public static void Open()=>GetWindow<TutorialMenu>("Tutorial Menu");
+        void DrawStepText(TutorialConfiguration config)
+        {
+            EditorGUILayout.LabelField("Tutorial step text",EditorStyles.boldLabel);
+            textLesson=EditorGUILayout.Popup("Tutorial level",textLesson-1,new[]{"1 · Basics","2 · Color Swap","3 · Smart Hint","4 · Color Blast","5 · Undo","6 · Auto Solver"})+1;
+            var ids=TutorialConfiguration.StepIds(textLesson);
+            textStep=Mathf.Clamp(textStep,0,ids.Length-1);
+            var labels=Array.ConvertAll(ids,id=>ObjectNames.NicifyVariableName(id.Replace('-', ' ')));
+            textStep=EditorGUILayout.Popup("Step",textStep,labels);
+            string id=ids[textStep],key=textLesson+":"+id;
+            string fallback=config.DefaultInstruction(textLesson,id);
+            string current=config.Instruction(textLesson,id,fallback);
+            if(editingKey!=key){editingKey=key;draft=current;}
+            draft=EditorGUILayout.TextArea(draft,EditorStyles.textArea,GUILayout.MinHeight(100));
+            using(new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(draft)||draft==current))
+                if(GUILayout.Button("Save Text"))
+                {
+                    Undo.RecordObject(config,"Edit tutorial step text");
+                    var rules=new System.Collections.Generic.List<TutorialStepRule>(config.steps??Array.Empty<TutorialStepRule>());
+                    var rule=rules.Find(r=>r.lesson==textLesson&&r.id==id);
+                    if(rule==null){rule=new TutorialStepRule{lesson=textLesson,id=id};rules.Insert(0,rule);}
+                    else {rules.Remove(rule);rules.Insert(0,rule);}
+                    rule.instruction=draft;config.steps=rules.ToArray();EditorUtility.SetDirty(config);AssetDatabase.SaveAssetIfDirty(config);
+                }
+            EditorGUILayout.HelpBox("Select a level and step, edit its text, then Save Text. Preview it with Tools → Flood Fill → Tutorial → Play Tutorial. Step order and gameplay stay unchanged.",MessageType.Info);
+            EditorGUILayout.Space();
+        }
         void OnGUI()
         {
             scroll=EditorGUILayout.BeginScrollView(scroll);
@@ -20,6 +46,10 @@ namespace FloodFill.EditorTools
             EditorGUILayout.HelpBox("Configuration uses the real numbered Full Grid/Easy identities. Development launch and reset commands below only operate on an explicitly isolated profile.",MessageType.Info);
             if(config!=null)
             {
+                DrawStepText(config);
+                advanced=EditorGUILayout.Foldout(advanced,"Advanced configuration",true);
+                if(advanced)
+                {
                 var serialized=new SerializedObject(config);serialized.Update();EditorGUILayout.PropertyField(serialized.FindProperty("definitionVersion"));
                 foreach(string key in new[]{"reminderSeconds","independentHintSeconds","guidanceCooldown","solverSuggestionSeconds","handDuration","transitionDuration","lessons","steps"})EditorGUILayout.PropertyField(serialized.FindProperty(key),true);
                 serialized.ApplyModifiedProperties();
@@ -27,6 +57,7 @@ namespace FloodFill.EditorTools
                 {
                     try{for(int i=1;i<=6;i++)config.Definition(i,new Color[]{Color.green,Color.magenta,Color.yellow,new Color(1,.5f,0),Color.blue,Color.cyan});Debug.Log("Six teaching definitions, witnesses and goals validated.");}
                     catch(Exception e){Debug.LogException(e);}
+                }
                 }
             }
             EditorGUILayout.LabelField("Introduction levels", "Swap 2 · Hint 3 · Blast 4 · Undo 5 · Solver 6");

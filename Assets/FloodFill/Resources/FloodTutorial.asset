@@ -230,4 +230,84 @@ MonoBehaviour:
       count: 0
       seconds: 0
       estimatedTiming: 0
-  steps: []
+  steps:
+  - lesson: 6
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 6
+    id: solver-info
+    nextStep: 
+    instruction: Auto Solver is optional. Use it when you are stuck on any level.
+  - lesson: 5
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 5
+    id: intro
+    nextStep: 
+    instruction: Undo reverses your last eligible board action and returns its move.
+      We will make a safe move and undo it.
+  - lesson: 5
+    id: undo
+    nextStep: 
+    instruction: Press Undo. It returns the last action and move. It does not rewind
+      time or refund spent power-ups. Only one action is kept.
+  - lesson: 4
+    id: power
+    nextStep: 
+    instruction: Select Color Blast, choose purple and tap the highlighted cube.
+  - lesson: 4
+    id: intro
+    nextStep: 
+    instruction: Color Blast changes a cube and its occupied face-neighbors to your
+      color. The hollow shell can have fewer than seven targets.
+  - lesson: 4
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 3
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 3
+    id: hint-follow
+    nextStep: 
+    instruction: Choose the recommended color and tap the highlighted region.
+  - lesson: 3
+    id: hint
+    nextStep: 
+    instruction: Press Smart Hint for most optimal move recommendation.
+  - lesson: 3
+    id: intro
+    nextStep: 
+    instruction: Smart Hint recommends a useful next move.
+  - lesson: 2
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 2
+    id: power
+    nextStep: 
+    instruction: select Color Swap, choose blue and tap the highlighted cube.
+  - lesson: 2
+    id: intro
+    nextStep: 
+    instruction: Color Swap changes a single cube. Use it to connect the two blue
+      groups.
+  - lesson: 1
+    id: reset-view
+    nextStep: 
+    instruction: "Double-tap anywhere to reset the board\u2019s position and zoom."
+  - lesson: 1
+    id: zoom
+    nextStep: 
+    instruction: Pinch to zoom.
+  - lesson: 1
+    id: pan
+    nextStep: 
+    instruction: Drag with two fingers to pan.
+  - lesson: 1
+    id: orbit
+    nextStep: 
+    instruction: Drag with one finger to rotate the board.
