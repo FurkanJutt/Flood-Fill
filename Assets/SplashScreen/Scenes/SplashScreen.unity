@@ -206,6 +206,7 @@ GameObject:
   - component: {fileID: 422754469}
   - component: {fileID: 422754468}
   - component: {fileID: 422754470}
+  - component: {fileID: 422754471}
   m_Layer: 0
   m_Name: Splash Canvas
   m_TagString: Untagged
@@ -298,6 +299,18 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!225 &422754471
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 422754466}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &462745278
 GameObject:
   m_ObjectHideFlags: 0
@@ -397,6 +410,7 @@ GameObject:
   - component: {fileID: 914327599}
   - component: {fileID: 914327598}
   - component: {fileID: 914327597}
+  - component: {fileID: 914327601}
   m_Layer: 0
   m_Name: UPL Gamz Splash Controller
   m_TagString: Untagged
@@ -425,8 +439,10 @@ MonoBehaviour:
   background: {fileID: 183387461}
   backgroundCamera: {fileID: 1397128513}
   renderTextureTemplate: {fileID: 8400000, guid: 785432f1e7bfe442eb2a5001d4d56283, type: 2}
+  revealTransition: {fileID: 914327601}
   nextScene: FloodFill3DDemo
   prepareTimeoutSeconds: 10
+  firstFrameTimeoutSeconds: 2
   playbackGraceSeconds: 5
   maximumPlaybackSeconds: 60
 --- !u!82 &914327598
@@ -577,6 +593,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &914327601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 914327596}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9b698026bfd04c9a97aad4aa9ce4e25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UPLGamz.SplashScreen.SplashRevealTransition
+  overlay: {fileID: 422754471}
+  duration: 0.65
 --- !u!1 &1397128512
 GameObject:
   m_ObjectHideFlags: 0

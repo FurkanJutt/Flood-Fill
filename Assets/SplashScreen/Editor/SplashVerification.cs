@@ -20,10 +20,11 @@ namespace UPLGamz.SplashScreen.Editor
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         private static int scenario, checks, gameFrame = -1;
         private static double deadline;
-        private static bool injected, sawFrame, sawPlaying, checkedSettings, checkedPrepared, preloadReady;
+        private static bool injected, sawFrame, sawPlaying, checkedSettings, checkedPrepared, preloadReady, sawFade, sawDecodedPixels, checkedVisibleVideo;
+        private static long maximumVideoFrame=-1,lastReadbackFrame=-1000;
         private static double videoEndRequestedAt, gameActivatedAt;
         private static readonly List<string> transitions = new List<string>();
-        private static readonly string[] Reasons = { "video finished", "already played this launch", "missing video", "video error", "preparation timed out", "playback timed out" };
+        private static readonly string[] Reasons = { "video finished", "already played this launch", "missing video", "video error", "preparation timed out", "playback timed out", "first video frame timed out" };
         private static void Check(bool ok, string message)
         { checks++; if (!ok) throw new Exception(message + " [splash case " + scenario + "]"); }
         public static void BeginBatch()
@@ -84,6 +85,18 @@ namespace UPLGamz.SplashScreen.Editor
                     if (scenario == 0)
                     {
                         sawFrame |= image.enabled && player.frame >= 0;
+                        maximumVideoFrame=Math.Max(maximumVideoFrame,player.frame);
+                        var reveal=controller.GetComponent<SplashRevealTransition>();
+                        var overlay=(CanvasGroup)typeof(SplashRevealTransition).GetField("overlay",Private).GetValue(reveal);
+                        if(overlay.alpha>0&&overlay.alpha<1)sawFade=true;
+                        if(player.isPlaying&&image.enabled&&!checkedVisibleVideo)
+                        {
+                            Check(overlay.alpha==1&&image.gameObject.activeInHierarchy&&image.GetComponentInParent<Canvas>().enabled,"Video stays fully visible throughout playback; transition cannot hide it");
+                            checkedVisibleVideo=true;
+                        }
+                        long interval=Math.Max(1,(long)player.frameCount/6);
+                        if(!sawDecodedPixels&&image.enabled&&player.frame>(long)player.frameCount/3&&player.frame-lastReadbackFrame>=interval)
+                        {lastReadbackFrame=player.frame;sawDecodedPixels=CaptureDecodedFrame((RenderTexture)image.texture);}
                         sawPlaying |= player.isPlaying;
                         var preload=(AsyncOperation)typeof(SplashScreenController).GetField("gameSceneLoad",Private).GetValue(controller);
                         var integrated=(Scene)typeof(SplashScreenController).GetField("loadedGameScene",Private).GetValue(controller);
@@ -113,7 +126,9 @@ namespace UPLGamz.SplashScreen.Editor
                         {
                             player.Stop();
                             typeof(SplashScreenController).GetField("prepared", Private).SetValue(controller, scenario == 5);
-                            typeof(SplashScreenController).GetField("playbackStarted", Private).SetValue(controller, scenario == 5);
+                            typeof(SplashScreenController).GetField("playbackStarted", Private).SetValue(controller, scenario >= 5);
+                            typeof(SplashScreenController).GetField("firstFramePresented", Private).SetValue(controller, scenario == 5);
+                            if(scenario==6)typeof(SplashScreenController).GetField("firstFrameDeadline", Private).SetValue(controller,Time.realtimeSinceStartupAsDouble-1);
                             typeof(SplashScreenController).GetField("deadline", Private).SetValue(controller, Time.realtimeSinceStartupAsDouble - 1);
                             Time.timeScale = 0; // Timeouts must work even when gameplay time is stopped.
                             typeof(SplashScreenController).GetMethod("Update", Private).Invoke(controller, null);
@@ -138,7 +153,9 @@ namespace UPLGamz.SplashScreen.Editor
                 {
                     Check(sawFrame && sawPlaying, "Actual imported MP4 prepared, played, displayed frames and reached its natural end");
                     Check(preloadReady,"Game scene finished preloading before the logo ended");
-                    Check(gameActivatedAt-videoEndRequestedAt<.25,"Splash reveals the prepared game immediately without a fade or hold");
+                    Check(sawDecodedPixels&&maximumVideoFrame>30,"Actual MP4 renders visible logo pixels and advances through multiple frames before transition");
+                    Check(sawFade,"Game reveal renders intermediate alpha values after video completion");
+                    Check(gameActivatedAt-videoEndRequestedAt>=.2&&gameActivatedAt-videoEndRequestedAt<.6,"Only the configured short fade follows the natural video end");
                     Debug.Log("Splash video-end to splash removal: "+(gameActivatedAt-videoEndRequestedAt).ToString("F3")+" seconds.");
                 }
                 scenario++; injected = false; gameFrame = -1;
@@ -152,6 +169,20 @@ namespace UPLGamz.SplashScreen.Editor
                 Debug.LogException(error); File.WriteAllText("/tmp/FloodSplashVerification.txt", "FAIL: " + error);
                 Unbind(); EditorApplication.Exit(1);
             }
+        }
+        private static bool CaptureDecodedFrame(RenderTexture target)
+        {
+            var previous=RenderTexture.active;
+            var snapshot=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
+            try
+            {
+                RenderTexture.active=target;snapshot.ReadPixels(new Rect(0,0,target.width,target.height),0,0);snapshot.Apply();
+                var pixels=snapshot.GetRawTextureData<byte>();bool visible=false;
+                for(int i=0;i<pixels.Length;i+=97)if(pixels[i]>20){visible=true;break;}
+                if(visible)File.WriteAllBytes("/tmp/UPLGamzSplashDecodedFrame.png",snapshot.EncodeToPNG());
+                return visible;
+            }
+            finally{RenderTexture.active=previous;UnityEngine.Object.DestroyImmediate(snapshot);}
         }
         private static void VerifyAspectFit()
         {

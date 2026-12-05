@@ -42,7 +42,7 @@ namespace UPLGamz.SplashScreen.Editor
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.black;
             camera.cullingMask = 0; camera.orthographic = true; camera.nearClipPlane = .1f; camera.farClipPlane = 10;
             cameraObject.transform.position = new Vector3(0, 0, -1);
-            var canvasObject = new GameObject("Splash Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvasObject = new GameObject("Splash Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
             var canvas = canvasObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 32767;
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -54,7 +54,7 @@ namespace UPLGamz.SplashScreen.Editor
             var fitter = videoImage.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = clip.height > 0 ? clip.width / (float)clip.height : 16f / 9;
-            var controllerObject = new GameObject("UPL Gamz Splash Controller", typeof(VideoPlayer), typeof(AudioSource), typeof(SplashScreenController));
+            var controllerObject = new GameObject("UPL Gamz Splash Controller", typeof(VideoPlayer), typeof(AudioSource), typeof(SplashScreenController), typeof(SplashRevealTransition));
             var player = controllerObject.GetComponent<VideoPlayer>();
             var audio = controllerObject.GetComponent<AudioSource>();
             audio.playOnAwake = false; audio.loop = false; audio.spatialBlend = 0;
@@ -65,6 +65,9 @@ namespace UPLGamz.SplashScreen.Editor
             player.controlledAudioTrackCount = (ushort)(clip.audioTrackCount > 0 ? 1 : 0);
             if (player.controlledAudioTrackCount > 0) { player.EnableAudioTrack(0, true); player.SetTargetAudioSource(0, audio); }
             var serialized = new SerializedObject(controllerObject.GetComponent<SplashScreenController>());
+            var reveal=controllerObject.GetComponent<SplashRevealTransition>();
+            var revealSettings=new SerializedObject(reveal);Bind(revealSettings,"overlay",canvasObject.GetComponent<CanvasGroup>());revealSettings.ApplyModifiedPropertiesWithoutUndo();
+            Bind(serialized,"revealTransition",reveal);
             Bind(serialized, "logoVideo", clip); Bind(serialized, "videoPlayer", player); Bind(serialized, "videoAudio", audio);
             Bind(serialized, "videoImage", videoImage); Bind(serialized, "aspectRatio", fitter);
             Bind(serialized, "background", background); Bind(serialized, "backgroundCamera", camera); Bind(serialized, "renderTextureTemplate", texture);
@@ -109,6 +112,10 @@ namespace UPLGamz.SplashScreen.Editor
             var canvas=UnityEngine.Object.FindAnyObjectByType<Canvas>();canvas.sortingOrder=32767;
             if(canvas.GetComponent<GraphicRaycaster>()==null)canvas.gameObject.AddComponent<GraphicRaycaster>();
             var controller=UnityEngine.Object.FindAnyObjectByType<SplashScreenController>();
+            var group=canvas.GetComponent<CanvasGroup>();if(group==null)group=canvas.gameObject.AddComponent<CanvasGroup>();group.alpha=1;
+            var reveal=controller.GetComponent<SplashRevealTransition>();if(reveal==null)reveal=controller.gameObject.AddComponent<SplashRevealTransition>();
+            var revealSettings=new SerializedObject(reveal);Bind(revealSettings,"overlay",group);revealSettings.ApplyModifiedPropertiesWithoutUndo();
+            var binding=new SerializedObject(controller);Bind(binding,"revealTransition",reveal);binding.ApplyModifiedPropertiesWithoutUndo();
             var background=(Image)new SerializedObject(controller).FindProperty("background").objectReferenceValue;
             background.raycastTarget=true;
             var clip=(VideoClip)new SerializedObject(controller).FindProperty("logoVideo").objectReferenceValue;
@@ -123,7 +130,7 @@ namespace UPLGamz.SplashScreen.Editor
             var controller = UnityEngine.Object.FindAnyObjectByType<SplashScreenController>();
             if (controller == null) throw new InvalidOperationException("Authored splash controller is missing.");
             var serialized = new SerializedObject(controller);
-            foreach (string field in new[] { "logoVideo", "videoPlayer", "videoAudio", "videoImage", "aspectRatio", "background", "backgroundCamera", "renderTextureTemplate" })
+            foreach (string field in new[] { "logoVideo", "videoPlayer", "videoAudio", "videoImage", "aspectRatio", "background", "backgroundCamera", "renderTextureTemplate", "revealTransition" })
                 if (serialized.FindProperty(field).objectReferenceValue == null) throw new InvalidOperationException("Missing splash reference: " + field);
             if (PlayerSettings.SplashScreen.show || PlayerSettings.SplashScreen.showUnityLogo) throw new InvalidOperationException("Built-in splash was not disabled.");
             Debug.Log("PASS: Authored splash scene, video/audio/UI/texture references, build order and built-in splash settings.");

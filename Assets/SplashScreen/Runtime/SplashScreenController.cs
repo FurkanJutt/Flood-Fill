@@ -22,9 +22,12 @@ namespace UPLGamz.SplashScreen
         [SerializeField] private Image background;
         [SerializeField] private Camera backgroundCamera;
         [SerializeField] private RenderTexture renderTextureTemplate;
+        [Header("Game reveal (after video finishes)")]
+        [SerializeField] private SplashRevealTransition revealTransition;
         [Header("Transition and reliability")]
         [SerializeField] private string nextScene = "FloodFill3DDemo";
         [SerializeField, Min(1)] private float prepareTimeoutSeconds = 10;
+        [SerializeField, Min(.5f)] private float firstFrameTimeoutSeconds = 2;
         [SerializeField, Min(1)] private float playbackGraceSeconds = 5;
         [SerializeField, Min(1)] private float maximumPlaybackSeconds = 60;
 
@@ -37,7 +40,8 @@ namespace UPLGamz.SplashScreen
         private bool sceneSubscribed, environmentHeld, playbackStarted;
         private float previousTimeScale;
         private bool subscribed, prepared, transitioning;
-        private double deadline;
+        private double deadline, firstFrameDeadline;
+        private bool firstFramePresented;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetLaunchState() => launchVideoAttempted = false;
@@ -124,6 +128,7 @@ namespace UPLGamz.SplashScreen
                 maximumPlaybackSeconds : length + Math.Max(1, playbackGraceSeconds);
             deadline = Time.realtimeSinceStartupAsDouble + Math.Max(1, Math.Min(maximumPlaybackSeconds, allowance));
             playbackStarted = true;
+            firstFrameDeadline = Time.realtimeSinceStartupAsDouble + Math.Max(.5, firstFrameTimeoutSeconds);
             videoPlayer.Play();
         }
 
@@ -157,6 +162,7 @@ namespace UPLGamz.SplashScreen
         private void OnFirstFrame(VideoPlayer player, long frame)
         {
             if (transitioning || frame < 0) return;
+            firstFramePresented = true;
             videoImage.enabled = true;
             player.sendFrameReadyEvents = false; // No per-frame managed callback after the first decoded frame.
         }
@@ -164,7 +170,9 @@ namespace UPLGamz.SplashScreen
         private void OnError(VideoPlayer player, string message) => ContinueToGame("video error: " + message);
         private void Update()
         {
-            if (!transitioning && deadline > 0 && Time.realtimeSinceStartupAsDouble >= deadline)
+            if (!transitioning && playbackStarted && !firstFramePresented && Time.realtimeSinceStartupAsDouble >= firstFrameDeadline)
+                ContinueToGame("first video frame timed out");
+            else if (!transitioning && deadline > 0 && Time.realtimeSinceStartupAsDouble >= deadline)
                 ContinueToGame(playbackStarted ? "playback timed out" : "preparation timed out");
         }
         private void ContinueToGame(string reason)
@@ -184,9 +192,17 @@ namespace UPLGamz.SplashScreen
         {
             if (sceneSubscribed) { SceneManager.sceneLoaded -= OnGameSceneLoaded; sceneSubscribed = false; }
             SceneManager.SetActiveScene(loadedGameScene);
+            if (backgroundCamera != null) backgroundCamera.gameObject.SetActive(false);
+            foreach (var listener in heldListeners) if (listener != null) listener.enabled = true;
+            heldListeners.Clear();
+            // Video has already finished and been released. Fade only the plain background overlay.
+            if (revealTransition != null) revealTransition.Reveal(FinishReveal);
+            else FinishReveal();
+        }
+        private void FinishReveal()
+        {
             var canvas = videoImage != null ? videoImage.GetComponentInParent<Canvas>() : null;
             if (canvas != null) canvas.enabled = false;
-            if (backgroundCamera != null) backgroundCamera.gameObject.SetActive(false);
             RestoreEnvironment();
             SceneManager.UnloadSceneAsync(gameObject.scene);
         }
