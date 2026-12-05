@@ -48,15 +48,15 @@ namespace FloodFill.ThreeD.Goals
             bool available=tracker!=null&&tracker.Goals.Length>0;trigger.gameObject.SetActive(game!=null&&game.NumberedLevel>0);
             trigger.interactable=available;
             if(!available){triggerLabel.text="GOALS —";return;}
-            int permanent=0;
-            for(int i=0;i<tracker.Goals.Length;i++)if(Earned(i))permanent++;
-            triggerLabel.text=$"GOALS {permanent}/{tracker.Goals.Length}";
+            int completed=0;
+            for(int i=0;i<tracker.Goals.Length;i++)if(IsReached(tracker.State(i,Earned(i),game.ElapsedSeconds)))completed++;
+            triggerLabel.text=$"GOALS {completed}/{tracker.Goals.Length}";
             header.text="OPTIONAL GOALS · Stars saved on a win";
             for(int i=0;i<rows.Length;i++)
             {
                 rows[i].gameObject.SetActive(i<tracker.Goals.Length);if(i>=tracker.Goals.Length)continue;
                 var g=tracker.Goals[i];var p=tracker.Attempt.progress[i];var state=tracker.State(i,Earned(i),game.ElapsedSeconds);
-                bool reached=state==SecondaryGoalState.PreviouslyEarned||state==SecondaryGoalState.CompletedThisAttempt;
+                bool reached=IsReached(state);
                 if(rowDiamonds!=null&&i<rowDiamonds.Length&&rowDiamonds[i]!=null)
                 {
                     rowDiamonds[i].sprite=reached?filledDiamond:unfilledDiamond;
@@ -72,6 +72,7 @@ namespace FloodFill.ThreeD.Goals
                 rows[i].color=reached?completedGoalTextColor:state==SecondaryGoalState.FailedThisAttempt?new Color(.85f,.47f,.5f):new Color(.85f,.91f,1);
             }
         }
+        private static bool IsReached(SecondaryGoalState state)=>state==SecondaryGoalState.PreviouslyEarned||state==SecondaryGoalState.CompletedThisAttempt;
         private bool Earned(int i)=>LevelProgression.GoalEarned(game.NumberedMode,(int)game.SelectedDifficulty,game.NumberedLevel,tracker.Goals[i].id);
         private void Update()
         {

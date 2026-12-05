@@ -45,6 +45,22 @@ namespace FloodFill.EditorTools
             File.WriteAllText("/tmp/FloodTutorialStep-"+step+".txt",cold);
             File.WriteAllText("/tmp/FloodTutorialStepCatalog-"+step+".txt",PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1")));
         }
+        static void VerifyLiveGoalCounter()
+        {
+            var view=t.ui.GetComponentInChildren<FloodFill.ThreeD.Goals.SecondaryGoalsUI>(true);
+            var tracker=game.SecondaryGoals;var original=tracker.Attempt.progress;
+            try
+            {
+                tracker.Attempt.progress=Array.ConvertAll(original,p=>new FloodFill.ThreeD.Goals.SecondaryGoalProgress());
+                view.Refresh();Check(view.triggerLabel.text=="GOALS 0/3","Unreached goals start at zero");
+                tracker.Attempt.progress[0].met=true;tracker.Attempt.progress[1].met=true;view.Refresh();
+                Check(view.triggerLabel.text=="GOALS 2/3"&&view.rowDiamonds[0].sprite==view.filledDiamond&&view.rowDiamonds[1].sprite==view.filledDiamond,"Live goal count matches the two completed diamonds before winning");
+                tracker.Attempt.progress[2].failed=true;view.Refresh();Check(view.triggerLabel.text=="GOALS 2/3","Failed goals do not increase the live counter");
+                tracker.Attempt.progress[2].failed=false;tracker.Attempt.progress[2].met=true;view.Refresh();Check(view.triggerLabel.text=="GOALS 3/3","All reached goals update the live counter");
+                Check(LevelProgression.SecondaryStars(0,0,1)==0,"Displaying live completion does not permanently award goals before a win");
+            }
+            finally{tracker.Attempt.progress=original;view.Refresh();}
+        }
         static int[] Stock()=>Enumerable.Range(0,4).Select(i=>PowerUpInventory.Quantity((PowerUpKind)i)).ToArray();
         static void Tick()
         {
@@ -107,6 +123,7 @@ namespace FloodFill.EditorTools
                     if(lastLevel!=t.State.level)
                     {
                         lastLevel=t.State.level;diamonds=EconomyService.Diamonds;
+                        if(lastLevel==1)VerifyLiveGoalCounter();
                         var bar=t.ui.GetComponentInChildren<PowerUpBar>(true);
                         Check(!bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial owns layout without expanding hidden slots");
                         foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps its normal slot width");
