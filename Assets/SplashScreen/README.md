@@ -1,28 +1,35 @@
 # UPL Gamz launch splash
 
-The configured scene is `Assets/SplashScreen/Scenes/SplashScreen.unity`. It is enabled at build index 0; `FloodFill3DDemo` follows at index 1. The Android Build Profile uses this shared scene list. Unity's built-in splash and Unity logo are disabled.
+`Scenes/SplashScreen.unity` is build index 0, followed by FloodFill3DDemo at index 1. Unity's built-in splash is disabled. The Android profile uses the shared scene list.
 
-## Replace the video
+## Playback and loading sequence
 
-Open the SplashScreen scene and select **UPL Gamz Splash Controller**. In **Splash Screen Controller → Company logo → Logo Video**, assign a VideoClip imported from your MP4. `Video/UPLGamz-Studio-Intro.mp4` is already assigned. Keep replacement splash assets in this folder.
+1. Prepare and play the assigned logo video independently of the game. Saved Master × Music gain and Music mute are read through `AudioManager.ReadMusicPreferences`, which does not instantiate an AudioManager or load a scene.
+2. Preload game assets additively at low loading priority with `allowSceneActivation = false`. No destination GameObject Awake/OnEnable/Start runs over the video. The splash does not change global time scale during video playback.
+3. When the video finishes, fade the authored Transition Curtain to black. Present a fully opaque frame, then allow game activation. Release video resources only after the curtain covers the last frame.
+4. Let the game initialize under black. Its normal startup and initial UI layout run; gameplay time/input/background audio are held for the reveal. Fade the curtain away, restore temporary time/audio/loading settings, then unload only the splash scene.
 
-The same component exposes **Background Color** (black), **Prepare Timeout Seconds** (10), **First Frame Timeout Seconds** (2), **Playback Grace Seconds** (5), **Maximum Playback Seconds** (60), and the destination scene name. Increase the maximum if deliberately using an intro longer than 60 seconds. Leave the authored UI, player/audio and render texture references assigned. The controller's Logo Video field is authoritative; replacing it does not require editing the VideoPlayer separately. Changes must be saved to the scene.
+Scene activation can still take time. That work is hidden behind stationary black rather than freezing the logo or a partly completed fade. Fade duration controls the animations, not Unity's scene initialization time. Existing gameplay/tutorial/save/progression code remains unchanged; the only addition to AudioManager is a read-only preference accessor.
 
-## Authored scene
+## Editing
 
-- Splash Camera: solid background, no world rendering, AudioListener.
-- Splash Canvas: topmost full-screen input-blocking background Image, GraphicRaycaster, reveal CanvasGroup, and Company Logo Video RawImage with Fit In Parent aspect sizing.
-- UPL Gamz Splash Controller: controller, VideoPlayer, non-spatial AudioSource and independent SplashRevealTransition. Change **Splash Reveal Transition → Duration** to adjust the 0.25-second fade (0 disables it).
-- Rendering/LogoVideo.renderTexture: authored render target template. Runtime uses a private clone, bounded to a 1920-pixel maximum dimension, and releases it after playback.
+Open **Tools → Flood Fill → Splash Screen → Open Splash Screen**. Select **UPL Gamz Splash Controller**:
 
-The supplied MP4 uses H.264 video with an audio track. Playback prepares first and reveals the RawImage only after receiving a decoded frame. It plays once at speed 1, with video audio, without cropping or stretching. Before playback, it prepares the video and fully loads FloodFill3DDemo additively behind the splash. Gameplay time and background audio are held, and the full-screen splash blocks input. At the video end it stops and releases the video resources, then the separate SplashRevealTransition fades only the background overlay into the already integrated game. It never pauses, fades or otherwise controls the video. Time/audio/input are restored after this short fade, then the splash unloads. There is no separate post-video hold or scene-initialization wait; necessary preparation happens before playback. Game audio sources are temporarily muted without pausing the decoder audio clock, and their original mute states are restored afterward. Missing clips, decoder/preparation errors and unscaled-time preparation/playback deadlines take the same guarded transition. A per-application flag prevents replay if the splash scene is loaded again. No gameplay, save, economy, progression or tutorial code is referenced by the runtime splash controller.
+- **Splash Screen Controller → Logo Video:** replace the VideoClip. The project MP4 is already assigned.
+- **Background Color:** initial letterbox background, black by default. The transition curtain is always black.
+- **Splash Reveal Transition → Fade Out Duration / Fade In Duration:** control the two animations. Existing saved fade-in values are preserved. Defaults for newly configured scenes are 0.15 / 0.25 seconds; 0 skips the respective animation.
+- Video preparation, first-frame and playback timeout settings remain configurable on the controller.
 
-Use **Tools → Flood Fill → Splash Screen → Open Splash Screen** to edit the scene. **Configure Splash Screen** regenerates the authored scene and updates global/overridden Build Profile scene lists; it is not required after replacing Logo Video.
+Keep the authored player/audio/RawImage/AspectRatioFitter/texture/transition references assigned. Replacing Logo Video does not require changing VideoPlayer separately. **Configure Splash Screen** regenerates the scene and build-list setup; it is not needed for ordinary Inspector edits.
+
+## Reliability and resources
+
+The video prepares before playback, preserves aspect ratio without cropping, plays once at speed 1 with audio, and is revealed only after a decoded frame. A per-launch flag prevents replay when revisiting this scene. Missing video, prepare/decode errors, missing first frames and playback timeouts all enter the same guarded transition. Video timeouts and fades use unscaled time. A rendered black frame precedes scene activation even when the fade-out duration is zero.
+
+The authored render texture is cloned at runtime, bounded to a 1920-pixel maximum dimension and released once covered. Event subscriptions and coroutines are cleaned up. Temporary gameplay time, game-audio mute/listener states and loading priority are restored. The splash never changes stored audio preferences or player progression.
 
 ## Verification
 
-Unity Editor authored and validated the scene and all video/audio/UI/texture references. Integration checks exercised actual MP4 playback to its natural end, audio routing, once-per-launch behavior, missing clip, repeated decoder-error callbacks, preparation/playback timeouts at timeScale 0, texture cleanup, aspect fit at portrait/landscape/tablet dimensions, and the existing fresh/unfinished onboarding flow after scene transitions. Tests used disposable player profiles. Native Android/iOS playback still needs device testing; desktop playback and player-script compilation do not replace that check.
+Separate normal and muted launches passed 83 integration checks each in a disposable project/profile and preference namespace. Checks included visible decoded logo pixels and advancing frames while the destination remained unactivated, saved audio without a game AudioManager, aspect fit, natural completion, an opaque rendered frame before activation, a simulated main-thread activation stall under black, fade-in after startup, seven completion/fallback paths, resource cleanup and visible resumed onboarding. The actual decoded logo frame was inspected at `/tmp/UPLGamzSplashDecodedFrame.png`.
 
-Android and iOS production player-script compilation passed (65 assemblies per target), with no compilation errors. These were script-compilation checks, not signed builds or physical-device runs.
-
-The independent reveal fade starts only after the normal video-completion callback. The tested default 0.25-second fade took 0.253 seconds in the Editor. Fifty-eight integration checks passed, including actual decoded logo pixels, advancing video frames, full visibility during playback, natural completion before the fade, seven completion/fallback paths, unscaled fade timing and resource cleanup. The decoded frame was inspected at `/tmp/UPLGamzSplashDecodedFrame.png`. Android/iOS production scripts compiled successfully. Physical-device playback remains a device test.
+Android and iOS production scripts compiled successfully (65 assemblies each). This is desktop integration and player-script compilation evidence; physical-device playback/performance still needs device testing.

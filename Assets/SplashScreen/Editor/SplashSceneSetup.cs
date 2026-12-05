@@ -66,7 +66,7 @@ namespace UPLGamz.SplashScreen.Editor
             if (player.controlledAudioTrackCount > 0) { player.EnableAudioTrack(0, true); player.SetTargetAudioSource(0, audio); }
             var serialized = new SerializedObject(controllerObject.GetComponent<SplashScreenController>());
             var reveal=controllerObject.GetComponent<SplashRevealTransition>();
-            var revealSettings=new SerializedObject(reveal);Bind(revealSettings,"overlay",canvasObject.GetComponent<CanvasGroup>());revealSettings.ApplyModifiedPropertiesWithoutUndo();
+            var revealSettings=new SerializedObject(reveal);Bind(revealSettings,"overlay",EnsureCurtain(canvas));revealSettings.ApplyModifiedPropertiesWithoutUndo();
             Bind(serialized,"revealTransition",reveal);
             Bind(serialized, "logoVideo", clip); Bind(serialized, "videoPlayer", player); Bind(serialized, "videoAudio", audio);
             Bind(serialized, "videoImage", videoImage); Bind(serialized, "aspectRatio", fitter);
@@ -92,6 +92,14 @@ namespace UPLGamz.SplashScreen.Editor
                 if (scene.path != ScenePath && scene.path != GameScenePath) scenes.Add(scene);
             return scenes.ToArray();
         }
+        private static CanvasGroup EnsureCurtain(Canvas canvas)
+        {
+            var existing=canvas.transform.Find("Transition Curtain");
+            var curtain=existing!=null?existing.GetComponent<Image>():Child<Image>("Transition Curtain",canvas.transform);
+            Stretch(curtain.rectTransform);curtain.color=Color.black;curtain.raycastTarget=true;curtain.transform.SetAsLastSibling();
+            var group=curtain.GetComponent<CanvasGroup>();if(group==null)group=curtain.gameObject.AddComponent<CanvasGroup>();
+            group.alpha=0;group.blocksRaycasts=false;return group;
+        }
         private static T Child<T>(string name, Transform parent) where T : Component
         {
             var child = new GameObject(name, typeof(RectTransform), typeof(T)); child.transform.SetParent(parent, false);
@@ -112,7 +120,8 @@ namespace UPLGamz.SplashScreen.Editor
             var canvas=UnityEngine.Object.FindAnyObjectByType<Canvas>();canvas.sortingOrder=32767;
             if(canvas.GetComponent<GraphicRaycaster>()==null)canvas.gameObject.AddComponent<GraphicRaycaster>();
             var controller=UnityEngine.Object.FindAnyObjectByType<SplashScreenController>();
-            var group=canvas.GetComponent<CanvasGroup>();if(group==null)group=canvas.gameObject.AddComponent<CanvasGroup>();group.alpha=1;
+            var rootGroup=canvas.GetComponent<CanvasGroup>();if(rootGroup!=null)rootGroup.alpha=1;
+            var group=EnsureCurtain(canvas);
             var reveal=controller.GetComponent<SplashRevealTransition>();if(reveal==null)reveal=controller.gameObject.AddComponent<SplashRevealTransition>();
             var revealSettings=new SerializedObject(reveal);Bind(revealSettings,"overlay",group);revealSettings.ApplyModifiedPropertiesWithoutUndo();
             var binding=new SerializedObject(controller);Bind(binding,"revealTransition",reveal);binding.ApplyModifiedPropertiesWithoutUndo();

@@ -189,6 +189,19 @@ namespace FloodFill.ThreeD.Audio
             if(resultPending&&Time.time>=resultAt){resultPending=false;PlaySound(resultWon?Sound.LevelCompleted:Sound.LevelFailed);}
         }
         public void BindControl(Selectable control,string label=null,bool silent=false)=>ui?.Bind(control,label,silent);
+        /// <summary>Read logo/music preferences without creating an AudioManager or loading a scene.</summary>
+        public static void ReadMusicPreferences(out float master, out float music, out bool enabled)
+        {
+            if (Instance != null)
+            { master=Instance.masterVolume;music=Instance.musicVolume;enabled=Instance.enableMusic; }
+            else
+            {
+                master=PlayerPrefs.GetFloat(Pref+"Master",1f);
+                music=PlayerPrefs.GetFloat(Pref+"Music",.65f);
+                enabled=PlayerPrefs.GetInt(Pref+"MusicEnabled",1)!=0;
+            }
+            master=Mathf.Clamp01(master);music=Mathf.Clamp01(music);
+        }
         private void LoadSettings()
         {
             masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(Pref+"Master",masterVolume));

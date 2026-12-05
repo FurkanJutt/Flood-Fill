@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
+using GameAudioSettings = FloodFill.ThreeD.Audio.AudioManager;
 
 namespace UPLGamz.SplashScreen
 {
-    /// <summary>Standalone launch video. No gameplay or player-profile dependencies.</summary>
+    /// <summary>Launch video with existing audio preferences; no gameplay or player-profile changes.</summary>
     [DisallowMultipleComponent]
     public sealed class SplashScreenController : MonoBehaviour
     {
@@ -37,8 +39,14 @@ namespace UPLGamz.SplashScreen
         private Scene loadedGameScene;
         private readonly List<AudioListener> heldListeners = new List<AudioListener>();
         private readonly List<AudioSource> mutedSources = new List<AudioSource>();
-        private bool sceneSubscribed, environmentHeld, playbackStarted;
+        private bool sceneSubscribed, environmentHeld, playbackStarted, activationRequested, quitting;
+        private bool loadingPriorityHeld;
+        private UnityEngine.ThreadPriority previousLoadingPriority;
+        private Coroutine revealRoutine;
+        public enum SplashPhase { Preparing, Playing, FadingToBlack, ActivatingGame, RevealingGame, Finished }
+        public SplashPhase Phase { get; private set; }
         private float previousTimeScale;
+        private GameAudioSettings audioSettings;
         private bool subscribed, prepared, transitioning;
         private double deadline, firstFrameDeadline;
         private bool firstFramePresented;
@@ -51,6 +59,7 @@ namespace UPLGamz.SplashScreen
             if (background != null) background.color = backgroundColor;
             if (backgroundCamera != null) backgroundCamera.backgroundColor = backgroundColor;
             if (videoImage != null) videoImage.enabled = false;
+            PreloadGameScene();
             if (launchVideoAttempted) { ContinueToGame("already played this launch"); return; }
             launchVideoAttempted = true;
             if (logoVideo == null || videoPlayer == null || videoImage == null ||
@@ -91,45 +100,70 @@ namespace UPLGamz.SplashScreen
                 videoPlayer.sendFrameReadyEvents = true;
                 deadline = Time.realtimeSinceStartupAsDouble + Math.Max(1, prepareTimeoutSeconds);
                 videoPlayer.Prepare();
-                PreloadGameScene();
             }
             catch (Exception error) { ContinueToGame("video setup error: " + error.Message); }
         }
 
         private void PreloadGameScene()
         {
-            if (gameSceneLoad != null || transitioning) return;
-            previousTimeScale = Time.timeScale;
-            environmentHeld = true;
-            Time.timeScale = 0;
-            if (videoAudio != null) videoAudio.ignoreListenerPause = true;
+            if (gameSceneLoad != null) return;
+            previousLoadingPriority = Application.backgroundLoadingPriority;
+            loadingPriorityHeld = true;
+            Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.Low;
             SceneManager.sceneLoaded += OnGameSceneLoaded; sceneSubscribed = true;
-            // Integrate the destination before playback, hidden behind the authored splash canvas.
-            // Holding gameplay time preserves saved timers and entrance animations.
+            // Load assets only. No destination Awake/OnEnable/Start may run over the video.
             gameSceneLoad = SceneManager.LoadSceneAsync(nextScene, LoadSceneMode.Additive);
+            if (gameSceneLoad != null) gameSceneLoad.allowSceneActivation = false;
         }
         private void OnGameSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != nextScene && scene.path != nextScene) return;
             loadedGameScene = scene;
+            SceneManager.SetActiveScene(scene);
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var listener in root.GetComponentsInChildren<AudioListener>(true))
                     if (listener.enabled) { heldListeners.Add(listener); listener.enabled = false; }
             // Mute game sources without pausing Unity's audio clock, which the video decoder may use.
             foreach (var source in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
                 if (source != videoAudio && !source.mute) { mutedSources.Add(source); source.mute = true; }
-            if (transitioning) RevealGame(); else TryBeginPlayback();
+            revealRoutine = StartCoroutine(RevealAfterStartup());
         }
         private void TryBeginPlayback()
         {
-            if (transitioning || playbackStarted || !prepared || !loadedGameScene.IsValid() || !loadedGameScene.isLoaded) return;
+            if (transitioning || playbackStarted || !prepared) return;
+            BindSavedAudioSettings();
             double length = videoPlayer.length;
             double allowance = double.IsNaN(length) || double.IsInfinity(length) || length <= 0 ?
                 maximumPlaybackSeconds : length + Math.Max(1, playbackGraceSeconds);
             deadline = Time.realtimeSinceStartupAsDouble + Math.Max(1, Math.Min(maximumPlaybackSeconds, allowance));
-            playbackStarted = true;
+            playbackStarted = true; Phase = SplashPhase.Playing;
             firstFrameDeadline = Time.realtimeSinceStartupAsDouble + Math.Max(.5, firstFrameTimeoutSeconds);
             videoPlayer.Play();
+        }
+
+        private void BindSavedAudioSettings()
+        {
+            var current = GameAudioSettings.Instance;
+            if (audioSettings != current)
+            {
+                UnbindAudioSettings(); audioSettings = current;
+                if (audioSettings != null) audioSettings.SettingsChanged += ApplySavedAudioSettings;
+            }
+            ApplySavedAudioSettings();
+        }
+        private void ApplySavedAudioSettings()
+        {
+            if (videoAudio == null) return;
+            // Shared preference reader does not instantiate the game or duplicate persistence keys.
+            GameAudioSettings.ReadMusicPreferences(out float master, out float music, out bool enabled);
+            videoAudio.outputAudioMixerGroup = null;
+            videoAudio.volume = enabled ? master * music : 0;
+            videoAudio.mute = !enabled;
+        }
+        private void UnbindAudioSettings()
+        {
+            if (audioSettings != null) audioSettings.SettingsChanged -= ApplySavedAudioSettings;
+            audioSettings = null;
         }
 
         private void OnPrepared(VideoPlayer player)
@@ -178,33 +212,53 @@ namespace UPLGamz.SplashScreen
         private void ContinueToGame(string reason)
         {
             if (transitioning) return;
-            transitioning = true;
-            Cleanup();
+            transitioning = true; Phase = SplashPhase.FadingToBlack;
+            UnsubscribeVideo(); UnbindAudioSettings();
+            if (videoPlayer != null) videoPlayer.sendFrameReadyEvents = false;
+            if (videoAudio != null) videoAudio.Stop();
             Debug.Log("UPL Gamz splash: " + reason + ". Continuing to " + nextScene + ".", this);
-            if (loadedGameScene.IsValid() && loadedGameScene.isLoaded) { RevealGame(); return; }
-            // A failed/missing video never holds up an in-flight scene load.
-            if (gameSceneLoad != null) return;
-            RestoreEnvironment();
-            try { SceneManager.LoadSceneAsync(nextScene, LoadSceneMode.Single); }
-            catch (Exception error) { Debug.LogError("Cannot open configured game scene '" + nextScene + "': " + error.Message, this); }
+            // Leave the last decoded frame intact until the curtain has covered it.
+            if (revealTransition != null) revealTransition.Cover(ActivatePreparedGame, firstFramePresented);
+            else ActivatePreparedGame();
         }
-        private void RevealGame()
+        private void ActivatePreparedGame()
         {
-            if (sceneSubscribed) { SceneManager.sceneLoaded -= OnGameSceneLoaded; sceneSubscribed = false; }
+            if (activationRequested) return;
+            activationRequested = true; Phase = SplashPhase.ActivatingGame;
+            Cleanup(); RestoreLoadingPriority();
+            previousTimeScale = Time.timeScale; environmentHeld = true;
+            Time.timeScale = 0;
+            if (gameSceneLoad != null) gameSceneLoad.allowSceneActivation = true;
+        }
+        private IEnumerator RevealAfterStartup()
+        {
+            // Start/initial UI layout gets its first frame while the curtain is still opaque.
+            yield return null;
             SceneManager.SetActiveScene(loadedGameScene);
+            if (background != null) background.enabled = false;
+            if (videoImage != null) videoImage.enabled = false;
             if (backgroundCamera != null) backgroundCamera.gameObject.SetActive(false);
             foreach (var listener in heldListeners) if (listener != null) listener.enabled = true;
             heldListeners.Clear();
-            // Video has already finished and been released. Fade only the plain background overlay.
+            Phase = SplashPhase.RevealingGame;
+            revealRoutine = null;
             if (revealTransition != null) revealTransition.Reveal(FinishReveal);
             else FinishReveal();
         }
         private void FinishReveal()
         {
+            Phase = SplashPhase.Finished;
+            if (sceneSubscribed) { SceneManager.sceneLoaded -= OnGameSceneLoaded; sceneSubscribed = false; }
             var canvas = videoImage != null ? videoImage.GetComponentInParent<Canvas>() : null;
             if (canvas != null) canvas.enabled = false;
-            RestoreEnvironment();
+            RestoreEnvironment(); RestoreLoadingPriority();
             SceneManager.UnloadSceneAsync(gameObject.scene);
+        }
+        private void RestoreLoadingPriority()
+        {
+            if (!loadingPriorityHeld) return;
+            loadingPriorityHeld = false;
+            Application.backgroundLoadingPriority = previousLoadingPriority;
         }
         private void UnsubscribeVideo()
         {
@@ -227,6 +281,7 @@ namespace UPLGamz.SplashScreen
         }
         private void Cleanup()
         {
+            UnbindAudioSettings();
             if (videoPlayer != null)
             {
                 UnsubscribeVideo();
@@ -240,14 +295,21 @@ namespace UPLGamz.SplashScreen
                 playbackTexture.Release(); Destroy(playbackTexture); playbackTexture = null;
             }
         }
+        private void OnApplicationQuit() { quitting = true; }
         private void OnDisable()
         {
-            if (Application.isPlaying) { Cleanup(); RestoreEnvironment(); }
+            if (revealRoutine != null) { StopCoroutine(revealRoutine); revealRoutine = null; }
+            if (Application.isPlaying) { Cleanup(); RestoreEnvironment(); RestoreLoadingPriority(); }
         }
         private void OnDestroy()
         {
             if (sceneSubscribed) { SceneManager.sceneLoaded -= OnGameSceneLoaded; sceneSubscribed = false; }
-            if (Application.isPlaying) { Cleanup(); RestoreEnvironment(); }
+            if (Application.isPlaying)
+            {
+                // Unity cannot cancel a queued scene load; do not leave its activation gate blocked.
+                if (!quitting && gameSceneLoad != null && !gameSceneLoad.isDone) gameSceneLoad.allowSceneActivation = true;
+                Cleanup(); RestoreEnvironment(); RestoreLoadingPriority();
+            }
         }
     }
 }
