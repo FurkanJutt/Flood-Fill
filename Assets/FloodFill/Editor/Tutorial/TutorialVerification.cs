@@ -157,7 +157,13 @@ namespace FloodFill.EditorTools
                         Check(Stock().SequenceEqual(stock),"Free demonstrations preserve permanent stock at level "+game.NumberedLevel);
                         Check(LevelProgression.Get(0,0,game.NumberedLevel).completed,"Real numbered completion recorded");
                         var engine=FloodFill.ThreeD.Achievements.AchievementService.Instance.Engine;
-                        Check(engine.Level(game.CurrentAchievementAttempt.key).completed,"Eligible tutorial clear reaches achievement progression");
+                        Check(game.CurrentAchievementAttempt==null&&engine.Data.levels.Count==0&&engine.Data.receipts.Count==0,"Tutorial wins create no achievement attempts, level records or action receipts");
+                        Check(engine.Data.tiers.All(p=>!p.completed&&p.value==0),"Every achievement remains at zero throughout onboarding, including its final result");
+                        var recovered=JsonUtility.FromJson<SessionSaveData>(JsonUtility.ToJson(game.CapturePowerUpCheckpoint()));
+                        recovered.tutorial=new TutorialState{context=TutorialContext.Onboarding,level=game.NumberedLevel};
+                        recovered.achievementAttempt=new FloodFill.ThreeD.Achievements.AchievementAttempt{id="legacy-tutorial-"+game.NumberedLevel,key="legacy-tutorial",eligible=true,level=game.NumberedLevel,mode=0,difficulty=0};
+                        FloodFill.ThreeD.Achievements.AchievementService.RecoverCheckpoint(recovered);
+                        Check(engine.Data.receipts.Count==0,"Legacy eligible tutorial checkpoints cannot bypass tracking lock");
                         Check(engine.Statistics().powerUses.All(n=>n==0)&&engine.Statistics().hintsFollowed==0,"Free demonstrations and advice cannot farm paid power or hint-following statistics");
                         long paidCoins=EconomyService.Coins,paidDiamonds=EconomyService.Diamonds;SessionPersistence.Save(game.CapturePowerUpCheckpoint());Check(EconomyService.Coins==paidCoins&&EconomyService.Diamonds==paidDiamonds,"Repeated outcome recovery pays no duplicate rewards");
                         Check(EconomyService.Coins>coins,"Eligible tutorial completion grants configured rewards");
@@ -187,8 +193,7 @@ namespace FloodFill.EditorTools
                         Check(bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial keeps responsive layout enabled");
                         foreach(var button in bar.buttons)if(button.gameObject.activeSelf)Check(((RectTransform)button.transform).rect.width>100&&((RectTransform)button.transform).rect.width<=((RectTransform)bar.transform).rect.width/3+2,"Power-up keeps a usable normal slot width");
                         if(lastLevel==2)VerifyResponsivePowerUpLayout(bar);
-                        // Batch mode normally excludes achievement fixtures. Explicitly enable this disposable attempt to exercise real reducer policy.
-                        game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
+                        Check(game.CurrentAchievementAttempt==null,"Tutorial does not create an achievement attempt");
                         Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
                         for(int kind=0;kind<4;kind++)Check(TutorialPolicy.Visible((PowerUpKind)kind)==(lastLevel>=kind+2),"Progressive control visibility "+lastLevel+"/"+kind);
                         // Exercise both stock boundaries without developer Add methods or real player data.
@@ -295,6 +300,23 @@ namespace FloodFill.EditorTools
                     return;
                 }
                 // Stage 2 begins after the final onboarding action starts ordinary Level 7.
+                if(stage==7)
+                {
+                    if(game.IsLoading)return;
+                    var service=FloodFill.ThreeD.Achievements.AchievementService.Instance;
+                    var first=service.Engine.Catalog.achievements.Single(d=>d.id=="ff3d.001");
+                    if(game.State==GameManager.GameState.Won)
+                    {
+                        if(!game.IsResultReady)return;
+                        Check(service.Engine.Progress(first,first.tiers[0]).completed,"First Steps unlocks on manual Level 7 completion");
+                        Check(service.Engine.Data.levels.Count(r=>r.completed)==1&&service.Engine.Data.levels.Single(r=>r.completed).level==7,"Only post-tutorial Level 7 counts as an achievement completion");
+                        t.ui.TutorialReturn(false);t.ui.StartSelectedLevel(0,0,1);stage=2;return;
+                    }
+                    if(!Ready())return;
+                    Check(!service.Engine.Progress(first,first.tiers[0]).completed,"First Steps stays locked before the first ordinary win");
+                    game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
+                    SolveMove();return;
+                }
                 if(stage==2)
                 {
                     if(game.IsLoading)return;
@@ -343,7 +365,12 @@ namespace FloodFill.EditorTools
             Check(game.NumberedLevel==7&&game.State==GameManager.GameState.Playing&&game.TutorialState==null,"Final Next Level action starts ordinary Level 7 without tutorial restrictions");
             t.ui.TutorialReturn(false);
             var displays=t.ui.GetComponentsInChildren<CurrencyDisplay>(true).Where(d=>d.gameObject.activeInHierarchy).ToArray();
-            Check(displays.Length>0&&displays.All(d=>d.coins.text==EconomyService.Coins.ToString("N0")&&d.diamonds.text==EconomyService.Diamonds.ToString("N0")),"Main Menu currency texts refresh to the earned tutorial balance");t.ui.StartSelectedLevel(0,0,1);stage=2;
+            Check(displays.Length>0&&displays.All(d=>d.coins.text==EconomyService.Coins.ToString("N0")&&d.diamonds.text==EconomyService.Diamonds.ToString("N0")),"Main Menu currency texts refresh to the earned tutorial balance");
+            var service=FloodFill.ThreeD.Achievements.AchievementService.Instance;
+            var historical=(System.Collections.Generic.IEnumerable<FloodFill.ThreeD.Achievements.AchievementLevelRecord>)typeof(FloodFill.ThreeD.Achievements.AchievementService).GetMethod("ReadHistoricalRecords",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(service,null);
+            Check(!historical.Any(r=>r.completed),"Historical import excludes all teaching clears after onboarding completes");
+            service.ReconcileDevelopmentCompletions();Check(service.Engine.Data.tiers.All(p=>!p.completed&&p.value==0),"Reconciliation cannot backfill tutorial achievements");
+            t.ui.StartSelectedLevel(0,0,7);stage=7;
         }
     }
 }

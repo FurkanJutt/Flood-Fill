@@ -81,7 +81,7 @@ namespace FloodFill.ThreeD
         }
         private void BeginAchievementAttempt(bool checkpoint=true)
         {
-            if(IsPractice||achievementAttempt!=null)return;
+            if(!AchievementService.AllowsTracking(TutorialState)||achievementAttempt!=null)return;
             var service=AchievementService.Instance;if(service==null||!service.Ready)return;
             if(!string.IsNullOrEmpty(pendingAchievementAbandonId))service.Engine.AbandonById(pendingAchievementAbandonId,pendingAchievementRestart);
             pendingAchievementAbandonId=pendingAchievementAbandonKey=null;pendingAchievementRestart=false;
@@ -112,6 +112,12 @@ namespace FloodFill.ThreeD
         }
         private void RestoreAchievementAttempt(SessionSaveData saved)
         {
+            if(!AchievementService.AllowsTracking(saved.tutorial))
+            {
+                achievementAttempt=null;achievementConnections=null;achievementLogicalToDense=null;
+                pendingAchievementAbandonId=pendingAchievementAbandonKey=null;pendingAchievementRestart=false;
+                return;
+            }
             if(!string.IsNullOrEmpty(pendingAchievementAbandonId))
             {
                 string restoredKey=saved.achievementAttempt?.key;

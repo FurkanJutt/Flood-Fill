@@ -104,7 +104,7 @@ Lifecycle callbacks remain best-effort. Atomic replacement, a launch intent and 
 
 No economy values, star formulas, difficulty thresholds or unrelated unlock rules changed. Initial onboarding uses configured eligible rewards and normal reward deduplication. Goals remain optional. Cyan indicators remain goal UI, not a new currency. Victory reward labels now display committed payouts, as described below.
 
-Free direct effects carry `AchievementAction.tutorialDemonstration` through the checkpoint/reducer. The receipt and unique-capture dedupe remain monotonic, but demonstration effects do not grant paid power-use or skill-action statistics. Free Hint records no paid hint/following receipt. Assistance is retained for score/achievement restrictions. Ordinary compatible moves and onboarding wins can progress achievements; the entire attempt is not marked as development/ineligible.
+Achievement tracking is locked throughout onboarding and practice. Teaching moves, power-up demonstrations, play time, goals and wins create no achievement attempts or receipts. Recovery rejects tutorial checkpoints even when an older save contains an eligible attempt. Historical import excludes the six onboarding clears so they cannot unlock achievements later. Tracking starts with ordinary play after onboarding; a manual Level 7 win can unlock First Steps. Tutorial campaign progress, level rewards and the starter solver grant are unchanged.
 
 Player Auto Solver retains its separate one-star/restricted policy. Development solver policies remain distinct. No ad SDK, fake callback, shop, currency or permanent solver grant was added.
 
@@ -157,7 +157,7 @@ All Unity work used `/tmp/FloodLevelVerify` and disposable profiles under its `U
 | Existing Game Balance editor regression | Passed authoritative configuration, editor Undo, comparison calculations and unchanged disposable player-file checks. |
 | Android/iOS production script compilation | **Passed for Android and iOS** (65 compiled assemblies per target in the final run). This is script compilation, not signed builds or device execution. |
 
-Logs/results are under `/tmp/FloodTutorial*.log`, `/tmp/FloodTutorialVerification.txt`, `/tmp/FloodTutorialRecovery0.txt`, `/tmp/FloodTutorialRecovery1.txt`, `/tmp/FloodResultTimingVerification.txt`, `/tmp/FloodBalanceEditorVerification.txt` and `/tmp/FloodBalancePlayerCompilation.txt`. Verification sources remain in the project for repeatable runs. The lesson harness explicitly enables eligible disposable achievement attempts because the existing batch-mode guard otherwise excludes automated attempts.
+Logs/results are under `/tmp/FloodTutorial*.log`, `/tmp/FloodTutorialVerification.txt`, `/tmp/FloodTutorialRecovery0.txt`, `/tmp/FloodTutorialRecovery1.txt`, `/tmp/FloodResultTimingVerification.txt`, `/tmp/FloodBalanceEditorVerification.txt` and `/tmp/FloodBalancePlayerCompilation.txt`. Verification sources remain in the project for repeatable runs. The lesson harness keeps tutorial achievement tracking locked and explicitly enables only its disposable post-onboarding ordinary attempt because the existing batch-mode guard otherwise excludes automated attempts.
 
 ## Remaining verification limits
 
@@ -256,3 +256,10 @@ Disposable Unity regressions passed for invoking the command after a normal spla
 The previous forced rebuild could run before the mobile HUD had a usable width. Disabling the layout group afterward froze collapsed button dimensions. PowerUpBar now leaves layout responsive, hiding unintroduced slots with CanvasGroup alpha and interaction controls instead of removing their GameObjects from layout. Authored prefab dimensions, placement, text colors and font sizes were not changed.
 
 The full tutorial verification passed **334 checks**, including enabling the bar at zero row width, resolving and resizing the row to multiple widths, usable button and label bounds, hidden-slot input blocking and restored normal controls. A **1080×2400 Editor render** confirmed normal button proportions and horizontal labels. Android and iOS production scripts both compiled successfully (65 assemblies each). This verifies script compilation and Editor rendering; a rebuilt app still needs physical-device review.
+
+
+### Achievement tracking begins after onboarding (6 December 2026)
+
+Onboarding and practice now create no achievement attempts. The shared tracking policy also rejects recovered tutorial attempts, including older saves that marked them eligible. Historical initialization and development reconciliation exclude the six teaching clears; completing onboarding cannot backfill their achievement progress. Ordinary play starts tracking immediately afterward, retaining existing developer-testing and player-solver eligibility rules. Existing earned achievements are preserved. Tutorial level rewards, campaign progression and the single starter solver are unchanged.
+
+The disposable Unity live regression passed **396 checks** with no script compilation errors. It played all six lessons with zero achievement values, checked a committed tutorial resume and legacy eligible-checkpoint recovery, rejected historical tutorial backfill after completion, and completed ordinary Level 7 through normal moves to unlock First Steps. Practice isolation, ordinary Continue, tutorial payouts and starter stock also passed.

@@ -25,6 +25,13 @@ namespace FloodFill.ThreeD.Achievements
         public AchievementEngine Engine {get;private set;}
         public AchievementPersistence Persistence {get;private set;}
         public IAchievementRewardService RewardService {get;set;}
+        // Tutorial outcomes/actions must never enter the reducer, including recovered saves.
+        // A completed/migrated profile can track ordinary play and development testing normally.
+        public static bool AllowsTracking(Tutorial.TutorialState state=null)
+        {
+            if(state?.context==Tutorial.TutorialContext.Onboarding||state?.context==Tutorial.TutorialContext.Practice)return false;
+            return Tutorial.TutorialStartup.Profile?.completed!=false;
+        }
         public bool Ready=>Engine!=null&&Persistence!=null&&Persistence.Writable&&settings!=null&&settings.enableAchievementSystem;
         private bool dirty,important,applicationPaused,applicationQuitting;
         private readonly Dictionary<string,int> durableSequences=new Dictionary<string,int>();
@@ -52,7 +59,7 @@ namespace FloodFill.ThreeD.Achievements
                 Engine=new AchievementEngine(settings.database.Load(),stored);
                 foreach(var r in Engine.Data.receipts)durableSequences[r.attemptId]=r.sequence;
                 Engine.Dirty+=OnDirty;Engine.Unlocked+=u=>{if(settings.debugLogging)Debug.Log("Achievement unlocked: "+u.definition.id+" / "+u.tier.id);Economy.EconomyService.TierCompleted(this,u.definition,u.tier);Unlocked?.Invoke(u);};Engine.Changed+=id=>Changed?.Invoke(id);
-                if(settings.enableRetroactiveInitialization&&Persistence.Writable)Engine.Import(ReadHistoricalRecords());
+                if(AllowsTracking()&&settings.enableRetroactiveInitialization&&Persistence.Writable)Engine.Import(ReadHistoricalRecords());
                 Engine.RefreshDerived();
                 RestoreTestingLevelResults();
                 Economy.EconomyService.ReconcileAchievements(this);
@@ -65,13 +72,16 @@ namespace FloodFill.ThreeD.Achievements
         [Serializable]private sealed class HistoricalDefinition
         {
             public int version,generatorVersion,goalGeneratorVersion,mode,difficulty,level,moveBudget;
-            public string id;public HistoricalSnapshot snapshot;public Goals.SecondaryGoalDefinition[] goals;
+            public string id,generationParameters;public HistoricalSnapshot snapshot;public Goals.SecondaryGoalDefinition[] goals;
         }
         private IEnumerable<AchievementLevelRecord> ReadHistoricalRecords()
         {
             int[] sizes={6,8,10,12,15,18,20};
             for(int m=0;m<3;m++)for(int d=0;d<4;d++)for(int l=1;l<=LevelProgression.LevelsPerCategory;l++)
             {
+                // The six teaching clears are campaign progress, not achievement progress.
+                // Also exclude them after onboarding, so retroactive import cannot award them later.
+                if(m==0&&d==0&&l<=6&&Tutorial.TutorialStartup.Profile is {migrated:false})continue;
                 var old=LevelProgression.Get(m,d,l);if(old.autoSolverOnly)continue;string path=SessionPersistence.LevelPath(m,d,l);if(!old.completed&&!File.Exists(path))continue;
                 bool validTime=old.hasCompletionTime&&!double.IsNaN(old.bestCompletionSeconds)&&!double.IsInfinity(old.bestCompletionSeconds)&&old.bestCompletionSeconds>=0;
                 var record=new AchievementLevelRecord{key=AchievementEngine.NumberedKey(m,d,l),mode=m,difficulty=d,level=l,hadOneStar=old.stars==1,size=sizes[Math.Min(6,(l-1)/15)],completed=old.completed,stars=old.stars>=1&&old.stars<=3?old.stars:0,bestMoves=old.bestMoves>=0?old.bestMoves:int.MaxValue,hasTime=validTime,bestSeconds=validTime?old.bestCompletionSeconds:0,legacy=true};
@@ -79,6 +89,7 @@ namespace FloodFill.ThreeD.Achievements
                 if(File.Exists(path))try
                 {
                     var meta=JsonUtility.FromJson<HistoricalDefinition>(File.ReadAllText(path));
+                    if(meta?.generationParameters=="Authored tutorial v1")continue;
                     if(meta!=null&&meta.version==1&&meta.generatorVersion==1&&meta.goalGeneratorVersion==1&&meta.id==m+"_"+d+"_"+l&&meta.mode==m&&meta.difficulty==d&&meta.level==l&&meta.moveBudget>0&&meta.moveBudget<=1000000&&meta.snapshot!=null&&Array.IndexOf(LevelRules.SupportedSizes,meta.snapshot.width)>=0&&meta.snapshot.height==meta.snapshot.width&&meta.snapshot.depth==meta.snapshot.width&&meta.goals!=null&&meta.goals.Length<=3)
                     {
                         var payload=Convert.FromBase64String(meta.snapshot.voxels);if(payload.Length>0&&payload.Length%4==0&&payload.Length/4<=meta.snapshot.width*meta.snapshot.width*meta.snapshot.width)
@@ -105,7 +116,7 @@ namespace FloodFill.ThreeD.Achievements
         }
         public void ReconcileDevelopmentCompletions()
         {
-            if(!Ready||!Persistence.Writable||Engine.Data.importVersion>=3||!settings.enableRetroactiveInitialization)return;
+            if(!AllowsTracking()||!Ready||!Persistence.Writable||Engine.Data.importVersion>=3||!settings.enableRetroactiveInitialization)return;
             Engine.Import(ReadHistoricalRecords());Economy.EconomyService.ReconcileAchievements(this);Flush();Changed?.Invoke(null);
         }
         private void OnDirty(bool critical){if(!dirty)saveAt=Time.unscaledTime+(settings!=null?settings.saveDebounceDuration:.75f);dirty=true;important|=critical;}
@@ -136,7 +147,7 @@ namespace FloodFill.ThreeD.Achievements
         }
         private static void RecoverCheckpointCore(SessionSaveData data)
         {
-            if(data?.tutorial?.context==Tutorial.TutorialContext.Practice)return;
+            if(!AllowsTracking(data?.tutorial))return;
             if(!Application.isPlaying||data==null||data.achievementAttempt==null&&string.IsNullOrEmpty(data.abandonedAchievementAttemptId))return;
             var service=Instance;if(service==null||!service.Ready)return;
             if(!string.IsNullOrEmpty(data.abandonedAchievementAttemptId)){service.Engine.AbandonById(data.abandonedAchievementAttemptId,data.abandonedAchievementWasRestart);service.changedAttempts.Add(data.abandonedAchievementAttemptId);}
