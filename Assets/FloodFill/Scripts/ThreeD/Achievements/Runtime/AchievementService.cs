@@ -89,7 +89,7 @@ namespace FloodFill.ThreeD.Achievements
                 if(File.Exists(path))try
                 {
                     var meta=JsonUtility.FromJson<HistoricalDefinition>(File.ReadAllText(path));
-                    if(meta?.generationParameters=="Authored tutorial v1")continue;
+                    if(meta?.generationParameters?.StartsWith("Authored tutorial v")==true)continue;
                     if(meta!=null&&meta.version==1&&meta.generatorVersion==1&&meta.goalGeneratorVersion==1&&meta.id==m+"_"+d+"_"+l&&meta.mode==m&&meta.difficulty==d&&meta.level==l&&meta.moveBudget>0&&meta.moveBudget<=1000000&&meta.snapshot!=null&&Array.IndexOf(LevelRules.SupportedSizes,meta.snapshot.width)>=0&&meta.snapshot.height==meta.snapshot.width&&meta.snapshot.depth==meta.snapshot.width&&meta.goals!=null&&meta.goals.Length<=3)
                     {
                         var payload=Convert.FromBase64String(meta.snapshot.voxels);if(payload.Length>0&&payload.Length%4==0&&payload.Length/4<=meta.snapshot.width*meta.snapshot.width*meta.snapshot.width)

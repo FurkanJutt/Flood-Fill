@@ -1,0 +1,42 @@
+Color Merge verification results — 8 December 2026
+
+Core gameplay / economy / migration
+PASS: 153 checks. Whole-color Merge, input/confirmation/cancel, inventory, once-per-attempt, Undo, Continue, restart, purchases, achievements, migration, victory and representative small/large mode/difficulty boards. No device build was run.
+Evidence: /tmp/FloodPowerUpVerification.txt
+
+Complete six-lesson onboarding and practice
+PASS: 389 checks. Six actual teaching routes, real committed actions/Undo/hint, zero/max stock, rewards, invalid/cancelled actions, committed resume, practice isolation, ordinary Continue, explicit context and completion persistence.
+Evidence: /tmp/FloodTutorialVerification.txt
+
+Fresh-process used-Merge / post-Undo Continue
+PASS: 4 checks; a new Unity process resumed the saved post-Undo Merge limit and inventory.
+Evidence: /tmp/FloodMergeColdVerification.txt
+
+Old Color Swap lesson migration
+PASS: 4 checks; legacy-swap-to-blast.
+Evidence: /tmp/FloodTutorialRecovery4.txt
+
+Compatible old Undo lesson and Merge catch-up
+PASS: 5 checks; compatible-undo-then-merge-catchup.
+Evidence: /tmp/FloodTutorialRecovery5.txt
+
+Fresh-process interrupted Merge selection
+PASS: 5 checks; cold-merge-selection.
+Evidence: /tmp/FloodTutorialRecovery6.txt
+
+Old Hint lesson / missing Blast catch-up
+PASS: 6 checks; compatible-hint-blast-catchup-merge.
+Evidence: /tmp/FloodTutorialRecovery7.txt
+
+Existing player / paid Smart Hint / inactivity policy
+PASS: 9 checks; migration-paid-hint-ordinary-idle-practice-exit.
+Evidence: /tmp/FloodTutorialRecovery1.txt
+
+Tutorial backup recovery
+PASS: 12 checks; cold-resume-idle.
+Evidence: /tmp/FloodTutorialRecovery0.txt
+
+Android production script compilation
+PASS: Android production scripts compiled: 56 assemblies. Script compilation only; no APK/device validation.
+Evidence: /tmp/FloodPowerUpPlayerCompilation.txt
+

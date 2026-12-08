@@ -27,7 +27,7 @@ namespace FloodFill.EditorTools
                     foreach(var goal in lesson.goals)if(goal.color>=0)goal.color=map[goal.color];
                     lesson.color=map[lesson.color];lesson.mergeColor=map[2];
                 }
-                config.lessons[1].introduction="Color Swap changes a single cube. Use one FREE tutorial demonstration to connect the two blue groups.";
+                config.lessons[1].introduction="Color Merge affects every source-colored block across the entire board.";
                 config.lessons[4].color=5; // Cyan is intentionally absent from this lesson's initial board.
                 config.definitionVersion=2;EditorUtility.SetDirty(config);AssetDatabase.SaveAssets();
             }

@@ -13,7 +13,7 @@ namespace FloodFill.ThreeD
         MusicEnabled, SfxEnabled, ShowCurrentBlock, Levels,
         Home, ConfirmHome, CancelHome, SettingsBack,
         PromptSavedLevelRestart, ConfirmSavedLevelRestart, CancelSavedLevelRestart, Achievements,
-        PromptAutoSolver, ConfirmAutoSolver, CancelAutoSolver
+        PromptAutoSolver, ConfirmAutoSolver, CancelAutoSolver, ConfirmColorMerge, CancelColorMerge
     }
 
     /// <summary>Persistent prefab event target. References survive renaming and reparenting.</summary>

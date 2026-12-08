@@ -16,7 +16,7 @@ MonoBehaviour:
     id: ff3d.107
     name: Small Move, Big Impact
     description: Connect at least 50 previously separate cubes using a single Color
-      Swap.
+      Merge.
     category: Hidden Achievements
     iconKey: achievement.107
     disabledReason: 
@@ -64,7 +64,7 @@ MonoBehaviour:
     tiers:
     - id: ff3d.107.tier1
       description: Connect at least 50 previously separate cubes using a single Color
-        Swap.
+        Merge.
       target: 1
       overrideFilters: 0
       filters:
@@ -102,4 +102,4 @@ MonoBehaviour:
         noZeroMoves: 0
         normalFinish: 0
       rewards: []
-  icon: {fileID: -1141296171, guid: 0445461f8f4c34527bf4fc89c3a07aeb, type: 3}
+  icon: {fileID: 21300000, guid: b70b2b26253814f3bb3badb1e425341e, type: 3}

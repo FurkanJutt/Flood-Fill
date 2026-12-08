@@ -27,7 +27,7 @@ namespace FloodFill.EditorTools
                 profile=Path.Combine(ProfilePaths.TestBase,"reset-all-"+Guid.NewGuid().ToString("N"));ProfilePaths.SetEditorTestRoot(profile);Directory.CreateDirectory(profile);
                 sentinel=Path.Combine("UserSettings","reset-external-sentinel.txt");File.WriteAllText(sentinel,"keep");
                 PowerUpInventory.ResetCacheForVerification();LevelProgression.Reload();LevelProgression.RecordTestingCompletion(0,0,1,2,3,new[]{"goal"},10);
-                Check(EconomyService.Ensure(),"Seed economy");PowerUpInventory.Add(PowerUpKind.ColorSwap,20);AutoSolverInventory.Add(7);
+                Check(EconomyService.Ensure(),"Seed economy");PowerUpInventory.Add(PowerUpKind.ColorMerge,20);AutoSolverInventory.Add(7);
                 PlayerPrefs.SetInt("FloodFill3D.ShowCurrentBlock",1);PlayerPrefs.SetFloat("FloodFill.Audio.Master",.1f);PlayerPrefs.SetString("reset-sentinel","old preference");PlayerPrefs.Save();
                 var settings=Resources.Load<AchievementSettings>("FloodAchievements");var engine=new AchievementEngine(settings.database.Load(),new AchievementSaveData());
                 var first=engine.Catalog.achievements.First(d=>d.enabled);engine.Progress(first,first.tiers[0]).completed=true;

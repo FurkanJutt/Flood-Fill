@@ -60,6 +60,7 @@ namespace FloodFill.ThreeD
             // A consumed power-up or paid hint stays consumed when its board move is undone.
             if(after.powerUpAttempt==null)after.powerUpAttempt=new PowerUpAttempt();
             after.powerUpAttempt.used=(int[])powerUpAttempt.used.Clone();
+            after.powerUpAttempt.mergeUsed=powerUpAttempt.mergeUsed;
             if(PowerUps.settings.trackPowerUpUsage&&!tutorialFree)after.powerUpAttempt.used[(int)PowerUpKind.Undo]++;
             var restored=CopyUndo(snapshot.achievements);
             if(restored!=null&&achievementAttempt!=null)

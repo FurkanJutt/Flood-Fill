@@ -22,10 +22,10 @@ namespace FloodFill.EditorTools
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable /tmp project required.");
             root=Path.Combine(ProfilePaths.TestBase,"tutorial-live-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);ProfilePaths.SetEditorTestRoot(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();SessionPersistence.ClearNumberedDefinitionCache();
-            EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+            EditorApplication.isPaused=false;EditorSceneManager.playModeStartScene=null;EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
             EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");deadline=EditorApplication.timeSinceStartup+240;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
         }
-        static bool Ready()=>game!=null&&game.CanInteract&&Time.time>=game.BoardManager.VisualsSettledAt&&!game.IsUndoing;
+        static bool Ready()=>game!=null&&(game.CanInteract||game.PowerUps.State==PowerUpState.MergeConfirmation&&game.PowerUps.ui.ColorMergeConfirmationHoldingPause)&&Time.time>=game.BoardManager.VisualsSettledAt&&!game.IsUndoing;
         static void Settle(){DG.Tweening.DOTween.CompleteAll();Physics.SyncTransforms();}
         static void SolveMove()
         {
@@ -78,11 +78,11 @@ namespace FloodFill.EditorTools
                     Check(bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Layout stays enabled after zero-width initialization and resize");
                     foreach(var button in bar.buttons)
                     {var size=((RectTransform)button.transform).rect.size;Check(size.x>100&&size.y>50&&size.x<=width/3+2,"Every reserved power-up slot recovers usable geometry");}
-                    Check(bar.buttons[0].GetComponent<CanvasGroup>().alpha>0,"Introduced Color Swap remains visible");
-                    for(int i=1;i<bar.buttons.Length;i++)
+                    Check(bar.buttons[2].GetComponent<CanvasGroup>().alpha>0,"Introduced Color Blast remains visible");
+                    foreach(int i in new[]{0,1})
                     {var group=bar.buttons[i].GetComponent<CanvasGroup>();Check(group.alpha==0&&!group.blocksRaycasts&&!group.interactable&&!bar.buttons[i].interactable,"Unintroduced slots remain invisible and cannot intercept taps");}
-                    Check(bar.names[0].rectTransform.rect.width>100,"Color Swap label does not collapse into vertical letters");
-                    Check(bar.quantities[0].text=="FREE"&&bar.quantities[0].textWrappingMode==TMPro.TextWrappingModes.NoWrap&&bar.quantities[0].rectTransform.rect.width>=92,"FREE quantity retains a horizontal label");
+                    Check(bar.names[2].rectTransform.rect.width>100,"Color Blast label does not collapse into vertical letters");
+                    Check(bar.quantities[2].text=="FREE"&&bar.quantities[2].textWrappingMode==TMPro.TextWrappingModes.NoWrap&&bar.quantities[2].rectTransform.rect.width>=92,"FREE quantity retains a horizontal label");
                 }
                 rect.sizeDelta=originalSize;UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rect);bar.Refresh();
                 typeof(TutorialManager).GetMethod("Refresh",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
@@ -132,7 +132,7 @@ namespace FloodFill.EditorTools
                     if(!t.Active||!Ready())return;
                     Check(!TutorialStartup.ExistingProfile&&t.State.context==TutorialContext.Onboarding&&game.NumberedLevel==1,"Fresh profile routes directly to onboarding level 1");
                     Check(EconomyService.Coins==EconomyService.Config.startingCoins,"Normal initial currency exactly once");
-                    Check(!TutorialPolicy.Visible(PowerUpKind.ColorSwap)&&!TutorialPolicy.SolverVisible,"All powers hidden in level 1");
+                    Check(!TutorialPolicy.Visible(PowerUpKind.ColorMerge)&&!TutorialPolicy.SolverVisible,"All powers hidden in level 1");
                     stock=Stock();coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stage=1;
                 }
                 if(stage==1)
@@ -188,6 +188,8 @@ namespace FloodFill.EditorTools
                     if(lastLevel!=t.State.level)
                     {
                         lastLevel=t.State.level;diamonds=EconomyService.Diamonds;
+                        if(lastLevel==2)ExportColdStep("legacy-color-swap");
+                        if(lastLevel==5)ExportColdStep("legacy-undo");
                         if(lastLevel==1)VerifyLiveGoalCounter();
                         var bar=t.ui.GetComponentInChildren<PowerUpBar>(true);
                         Check(bar.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().enabled,"Tutorial keeps responsive layout enabled");
@@ -195,7 +197,7 @@ namespace FloodFill.EditorTools
                         if(lastLevel==2)VerifyResponsivePowerUpLayout(bar);
                         Check(game.CurrentAchievementAttempt==null,"Tutorial does not create an achievement attempt");
                         Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
-                        for(int kind=0;kind<4;kind++)Check(TutorialPolicy.Visible((PowerUpKind)kind)==(lastLevel>=kind+2),"Progressive control visibility "+lastLevel+"/"+kind);
+                        for(int kind=0;kind<4;kind++)Check(TutorialPolicy.Visible((PowerUpKind)kind)==(lastLevel>=TutorialPolicy.LessonFor((PowerUpKind)kind)),"Progressive control visibility "+lastLevel+"/"+kind);
                         // Exercise both stock boundaries without developer Add methods or real player data.
                         if(lastLevel==2||lastLevel==4)
                         {
@@ -218,7 +220,7 @@ namespace FloodFill.EditorTools
                             }
                             if(t.State.step=="intro"&&lastLevel>=2&&lastLevel<=5)
                             {
-                                var powerTarget=t.ui.TutorialPowerTarget(lastLevel-2);
+                                var powerTarget=t.ui.TutorialPowerTarget((int)TutorialPolicy.PowerForLesson(lastLevel));
                                 if(!t.presenter.panel.activeInHierarchy||!t.presenter.informationHighlight.gameObject.activeInHierarchy)return;
                                 Check(powerTarget!=null&&powerTarget.gameObject.activeInHierarchy,"Power-up introduction targets its visible button");
                                 t.presenter.GetType().GetMethod("LateUpdate",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t.presenter,null);
@@ -257,11 +259,16 @@ namespace FloodFill.EditorTools
                             Check(t.State.step=="independent"&&Vector3.Distance(reset.targetPosition,center)<.001f&&Mathf.Abs(reset.distance-reset.defaultDistance)<.001f,"Double-tap restores position and zoom before releasing independent play");
                             Check(game.MoveCount==movesBeforeReset,"View reset consumes no board move");return;
                         case "power":
-                            var kind=(PowerUpKind)(lastLevel-2);var target=game.BoardManager.CellAtLogical(t.configuration.Lesson(lastLevel).target);int oldMask=t.State.consumedMask;
+                            var kind=TutorialPolicy.PowerForLesson(lastLevel);var target=game.BoardManager.CellAtLogical(t.configuration.Lesson(lastLevel).target);int oldMask=t.State.consumedMask;
                             Check(!game.CommitPowerUpRecolor(kind,target,target.ColorIndex,game.PowerUps.settings)&&t.State.consumedMask==oldMask,"Invalid free edit consumes no allowance");
                             game.PowerUps.Select(kind);game.PowerUps.CancelActivePowerUp();Check(t.State.consumedMask==oldMask,"Cancelled targeting preserves allowance");
                             game.PowerUps.Select(kind);game.SelectColor(t.CurrentLesson.color);game.ExecuteHintMove(target,t.CurrentLesson.color); // HandleCube commits real targeting path.
                             Check(t.State.step=="independent"&&(t.State.consumedMask&(1<<(int)kind))!=0,"Successful free edit advances atomically");return;
+                        case "merge-source":
+                            game.PowerUps.Select(PowerUpKind.ColorMerge);game.SelectColor(t.CurrentLesson.color);Check(t.State.step=="merge-destination","Tutorial selects Merge source");ExportColdStep("merge-destination");return;
+                        case "merge-destination":game.SelectColor(t.CurrentLesson.mergeColor);Check(t.State.step=="merge-confirm","Tutorial selects Merge destination");return;
+                        case "merge-confirm":
+                            int normalMoves=game.MoveCount;Check(game.PowerUps.ConfirmMerge(),"Free tutorial Merge commits");Check(game.ColorMergeUsed&&game.MoveCount==normalMoves&&t.State.step=="independent","Free Merge counts toward per-attempt limit and advances without a move");return;
                         case "hint":if(game.PowerUps.State==PowerUpState.Idle)game.PowerUps.Select(PowerUpKind.SmartHint);return;
                         case "hint-follow":
                             if(game.PowerUps.State==PowerUpState.FocusingHint)return;
@@ -276,7 +283,7 @@ namespace FloodFill.EditorTools
                             if(lastLevel==6)Check(AutoSolverInventory.Count==0&&TutorialPolicy.SolverVisible,"Solver introduced at zero stock without a grant");
                             if(lastLevel==2&&followCount==0)
                             {
-                                Check(SessionPersistence.TryLoad(out var saved)&&saved.tutorial.consumedMask==1&&saved.tutorial.step=="independent","Board, allowance and semantic step persisted together");
+                                Check(SessionPersistence.TryLoad(out var saved)&&saved.tutorial.consumedMask==4&&saved.tutorial.step=="independent","Board, allowance and semantic step persisted together");
                                 string cold=Path.Combine(ProfilePaths.TestBase,"tutorial-cold-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(cold);
                                 foreach(string file in Directory.GetFiles(root))File.Copy(file,Path.Combine(cold,Path.GetFileName(file)));
                                 Directory.CreateDirectory(Path.Combine(cold,"numbered-levels-v1"));foreach(string file in Directory.GetFiles(Path.Combine(root,"numbered-levels-v1")))File.Copy(file,Path.Combine(cold,"numbered-levels-v1",Path.GetFileName(file)));
@@ -328,7 +335,9 @@ namespace FloodFill.EditorTools
                     if(!Ready())return;
                     Check(t.Active&&TutorialPolicy.Practice,"How to Play launches explicit isolated practice context");
                     if(t.State.step=="intro"){t.Acknowledge();return;}
-                    if(t.State.step=="power"){game.PowerUps.Select(PowerUpKind.ColorBlast);game.SelectColor(t.CurrentLesson.color);game.ExecuteHintMove(game.BoardManager.CellAtLogical(61),t.CurrentLesson.color);return;}
+                    if(t.State.step=="merge-source"){game.PowerUps.Select(PowerUpKind.ColorMerge);game.SelectColor(t.CurrentLesson.color);return;}
+                    if(t.State.step=="merge-destination"){game.SelectColor(t.CurrentLesson.mergeColor);return;}
+                    if(t.State.step=="merge-confirm"){Check(game.PowerUps.ConfirmMerge(),"Practice demonstrates Color Merge for free");return;}
                     if(game.State!=GameManager.GameState.Won){SolveMove();return;}
                 }
                 if(stage==3&&game.State==GameManager.GameState.Won)

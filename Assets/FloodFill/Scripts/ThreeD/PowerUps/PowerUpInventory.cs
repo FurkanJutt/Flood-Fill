@@ -11,6 +11,7 @@ namespace FloodFill.ThreeD.PowerUps
         [Serializable] internal sealed class Store
         {
             public int version=1;
+            public int colorMergeMigrationVersion;
             public Tutorial.TutorialProfile tutorial;
             public EconomyData economy=new EconomyData();
             public bool autoSolverInitialized;
@@ -63,10 +64,19 @@ namespace FloodFill.ThreeD.PowerUps
             }
             if(data==null)
             {
-                data=new Store();
+                data=new Store{colorMergeMigrationVersion=1};
                 for(int i=0;i<PowerUpSettings.KindCount;i++)data.quantities[i]=existed?0:EconomyConfig.Values.startingStock[i];
                 if(existed){writable=false;LastError="Damaged inventory could not be recovered. Original files are preserved; inventory and economy are read-only.";}
                 else Write();
+            }
+            if(data.colorMergeMigrationVersion<1)
+            {
+                // Slot 0 is deliberately unchanged: inventory and already-resolved reward arrays migrate 1:1.
+                // Only presentation metadata needs rewriting; no random reward is reselected.
+                if(data.economy?.rewards!=null)foreach(var reward in data.economy.rewards)
+                {reward.name=reward.name?.Replace("Color Swap","Color Merge");reward.description=reward.description?.Replace("Color Swap","Color Merge");}
+                data.colorMergeMigrationVersion=1;
+                if(!Write())data.colorMergeMigrationVersion=0;
             }
         }
         private static bool Write()

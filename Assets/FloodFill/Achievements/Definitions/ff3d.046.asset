@@ -15,22 +15,18 @@ MonoBehaviour:
   definition:
     id: ff3d.046
     name: Color Artist
-    description: 'Tier 1: Use Color Swap 15 times.
+    description: 'Tier 1: Use Color Merge 15 times.
 
-      Tier 2: Use Color Swap
+      Tier 2: Use Color Merge
       25 times.
 
-      Tier 3: Use Color Swap 50 times.'
+      Tier 3: Use Color Merge 50 times.'
     category: Power-Ups
     iconKey: achievement.046
-    disabledReason: 'Supply unavailable under current production defaults: only three
-      of each power-up are granted once, and no player-facing replenishment or reward
-      distributor exists. The first milestone exceeds that lifetime supply. Tracking
-      and original thresholds are implemented; enable after legitimate stock replenishment
-      is connected. Debug stock grants and unlimited mode are ineligible.'
+    disabledReason: ""
     order: 46
     version: 1
-    enabled: 0
+    enabled: 1
     hidden: 0
     metric: 11
     aggregation: 0
@@ -71,7 +67,7 @@ MonoBehaviour:
       normalFinish: 0
     tiers:
     - id: ff3d.046.tier1
-      description: Use Color Swap 15 times.
+      description: Use Color Merge 15 times.
       target: 15
       overrideFilters: 0
       filters:
@@ -110,7 +106,7 @@ MonoBehaviour:
         normalFinish: 0
       rewards: []
     - id: ff3d.046.tier2
-      description: Use Color Swap 25 times.
+      description: Use Color Merge 25 times.
       target: 25
       overrideFilters: 0
       filters:
@@ -149,7 +145,7 @@ MonoBehaviour:
         normalFinish: 0
       rewards: []
     - id: ff3d.046.tier3
-      description: Use Color Swap 50 times.
+      description: Use Color Merge 50 times.
       target: 50
       overrideFilters: 0
       filters:
@@ -187,4 +183,4 @@ MonoBehaviour:
         noZeroMoves: 0
         normalFinish: 0
       rewards: []
-  icon: {fileID: -826482608, guid: 0445461f8f4c34527bf4fc89c3a07aeb, type: 3}
+  icon: {fileID: 21300000, guid: b70b2b26253814f3bb3badb1e425341e, type: 3}

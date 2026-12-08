@@ -77,7 +77,7 @@ namespace FloodFill.EditorTools
                     File.WriteAllText(PowerUpInventory.StorePath,"{\"version\":1,\"quantities\":[2,1,0],\"revision\":17}");
                     PowerUpInventory.ResetCacheForVerification();
                     var config=Resources.Load<PowerUpSettings>("FloodPowerUps");PowerUpInventory.Configure(config);
-                    Check(PowerUpInventory.Quantity(PowerUpKind.ColorSwap)==2&&PowerUpInventory.Quantity(PowerUpKind.SmartHint)==1&&PowerUpInventory.Quantity(PowerUpKind.ColorBlast)==0,"Existing inventory preserved");
+                    Check(PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==2&&PowerUpInventory.Quantity(PowerUpKind.SmartHint)==1&&PowerUpInventory.Quantity(PowerUpKind.ColorBlast)==0,"Existing inventory preserved");
                     Check(PowerUpInventory.Quantity(PowerUpKind.Undo)==3&&PowerUpInventory.Revision==17,"Undo starter stock appended once");
                     PowerUpInventory.ResetCacheForVerification();PowerUpInventory.Configure(config);
                     Check(PowerUpInventory.Quantity(PowerUpKind.Undo)==3,"Migration reload stable");

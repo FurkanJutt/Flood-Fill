@@ -5,9 +5,9 @@ using TMPro;
 namespace FloodFill.ThreeD.PowerUps
 {
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD.PowerUps", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodPowerUpKind")]
-    public enum PowerUpKind { ColorSwap, SmartHint, ColorBlast, Undo }
+    public enum PowerUpKind { ColorMerge=0, SmartHint=1, ColorBlast=2, Undo=3 }
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD.PowerUps", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodPowerUpState")]
-    public enum PowerUpState { Idle, SwapTargeting, BlastTargeting, Calculating, FocusingHint, HintDisplayed, Executing }
+    public enum PowerUpState { Idle, MergeSource, BlastTargeting, Calculating, FocusingHint, HintDisplayed, Executing, MergeDestination, MergeConfirmation }
     [Serializable] [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD.PowerUps", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodPowerUpDefinition3D")]
 public sealed class PowerUpDefinition
     {
@@ -30,7 +30,7 @@ public sealed class PowerUpDefinition
         public const int KindCount=4;
         [Header("General")]
         public bool enablePowerUpSystem=true;
-        public PowerUpDefinition colorSwap=new PowerUpDefinition();
+        [UnityEngine.Serialization.FormerlySerializedAs("colorSwap")] public PowerUpDefinition colorMerge=new PowerUpDefinition();
         public PowerUpDefinition smartHint=new PowerUpDefinition();
         public PowerUpDefinition colorBlast=new PowerUpDefinition {animationDuration=.32f};
         public PowerUpDefinition undo=new PowerUpDefinition {animationDuration=.35f};
@@ -67,6 +67,7 @@ public sealed class PowerUpDefinition
         public bool awardScoreForPowerUpCaptures;
         [Tooltip("Opt-in for Big Capture / Combo Capture, whose ordinary wording requires moves.")] public bool allowCompatibleGoalProgressFromPowerUps;
         [Header("UI")]
+        public Sprite colorMergeIcon;
         public bool showQuantityIndicators=true,showPowerUpNames=true;
         public Color quantityTextColor=Color.white;
         public TMP_FontAsset quantityFont;
@@ -78,7 +79,7 @@ public sealed class PowerUpDefinition
         [Header("Optional Sound Effects")]
         public AudioClip selectionSound,cancellationSound,hintActivationSound,invalidActionSound,unavailableSound;
         public Material outlineMaterial;
-        public PowerUpDefinition Definition(PowerUpKind kind)=>kind==PowerUpKind.ColorSwap?colorSwap:kind==PowerUpKind.SmartHint?smartHint:kind==PowerUpKind.ColorBlast?colorBlast:kind==PowerUpKind.Undo?(undo??(undo=new PowerUpDefinition())):throw new ArgumentOutOfRangeException(nameof(kind));
+        public PowerUpDefinition Definition(PowerUpKind kind)=>kind==PowerUpKind.ColorMerge?colorMerge:kind==PowerUpKind.SmartHint?smartHint:kind==PowerUpKind.ColorBlast?colorBlast:kind==PowerUpKind.Undo?(undo??(undo=new PowerUpDefinition())):throw new ArgumentOutOfRangeException(nameof(kind));
         public bool Unlimited
         {
             get {
@@ -94,7 +95,7 @@ public sealed class PowerUpDefinition
 public sealed class PowerUpAttempt
     {
         public int[] used=new int[PowerUpSettings.KindCount];
-        public bool scoreGuardActive;
+        public bool scoreGuardActive, mergeUsed;
         public int[] rewardedCubeIndices=Array.Empty<int>();
     }
 }

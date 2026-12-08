@@ -13,6 +13,7 @@ namespace FloodFill.ThreeD
         public void RefreshPowerUpUI()=>RefreshUI();
         private PowerUpAttempt powerUpAttempt=new PowerUpAttempt();
         private readonly HashSet<int> powerRewardLedger=new HashSet<int>();
+        public bool ColorMergeUsed=>powerUpAttempt.mergeUsed;
         public int PowerUpsUsed(PowerUpKind kind)=>(int)kind<powerUpAttempt.used.Length?powerUpAttempt.used[(int)kind]:0;
         private void ResetPowerUpAttempt(){PowerUps?.CancelActivePowerUp();powerUpAttempt=new PowerUpAttempt();powerRewardLedger.Clear();}
         private PowerUpAttempt CapturePowerUpAttempt()
@@ -39,11 +40,22 @@ namespace FloodFill.ThreeD
         }
         public bool CommitPowerUpRecolor(PowerUpKind kind,VoxelCell target,int color,PowerUpSettings settings)
         {
-            if(!Tutorial.TutorialPolicy.AllowPower(kind)||!Tutorial.TutorialPolicy.AllowColor(color)||!Tutorial.TutorialPolicy.AllowTarget(target))return false;
+            return kind==PowerUpKind.ColorBlast&&CommitDirectPower(kind,target,color,settings);
+        }
+        public bool CommitColorMerge(int source,int destination,PowerUpSettings settings)
+        {
+            if(ColorMergeUsed||source==destination||!boardManager.HasColor(source)||!boardManager.HasColor(destination))return false;
+            VoxelCell origin=null;foreach(var cell in boardManager.ActiveCells)if(cell.ColorIndex==source){origin=cell;break;}
+            return CommitDirectPower(PowerUpKind.ColorMerge,origin,destination,settings,source);
+        }
+        private bool CommitDirectPower(PowerUpKind kind,VoxelCell target,int color,PowerUpSettings settings,int mergeSource=-1)
+        {
+            bool merge=kind==PowerUpKind.ColorMerge;
+            if(!Tutorial.TutorialPolicy.AllowPower(kind)||!Tutorial.TutorialPolicy.AllowColor(color)||!merge&&!Tutorial.TutorialPolicy.AllowTarget(target))return false;
             bool tutorialFree=Tutorial.TutorialPolicy.Free(kind);
-            if(settings==null||!settings.enablePowerUpSystem||(kind!=PowerUpKind.ColorSwap&&kind!=PowerUpKind.ColorBlast)||!settings.Definition(kind).enabled)return false;
+            if(settings==null||!settings.enablePowerUpSystem||(kind!=PowerUpKind.ColorMerge&&kind!=PowerUpKind.ColorBlast)||!settings.Definition(kind).enabled)return false;
             if(!CanInteract||State!=GameState.Playing||Time.time<boardManager.VisualsSettledAt||!Tutorial.TutorialPolicy.Stock(kind))return false;
-            var definition=settings.Definition(kind);int cost=Mathf.Max(0,definition.moveCost);
+            var definition=settings.Definition(kind);int cost=merge?0:Mathf.Max(0,definition.moveCost);
             if(cost>currentMoveBudget-MoveCount)return false;
             #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(settings.Unlimited&&!tutorialFree)MarkDevelopmentEconomy();
@@ -51,14 +63,15 @@ namespace FloodFill.ThreeD
             var before=CapturePowerUpCheckpoint();if(before==null)return false;
             // Clone only at a paid transaction boundary, not on every frame or every cube.
             var rollback=JsonUtility.FromJson<SessionSaveData>(JsonUtility.ToJson(before));var randomState=UnityEngine.Random.state;var previousSolver=LastSolverResult;
-            int regionsBefore=ScoreRegionsBeforeAction();
+            int regionsBefore=ScoreRegionsBeforeAction();int mergeRegionsBefore=merge?boardManager.ScoreRegionCount:0;
             var previousUndo=undoMove;var moveUndo=CaptureMoveUndo(target);
-            var achievementProbe=BeforeDirectAchievementAction(target,color,kind==PowerUpKind.ColorBlast);
-            if(!boardManager.TryPowerRecolor(target,color,kind==PowerUpKind.ColorBlast,settings))return false;
+            var achievementProbe=merge?BeforeMergeAchievementAction(target,color):BeforeDirectAchievementAction(target,color,true);
+            if(!(merge?boardManager.TryMergeColors(mergeSource,color,settings):boardManager.TryPowerRecolor(target,color,true,settings)))return false;
+            if(merge){powerUpAttempt.mergeUsed=true;if(achievementProbe!=null)achievementProbe.rawMerged=Math.Max(0,mergeRegionsBefore-boardManager.ScoreRegionCount);}
             MoveCount+=cost;CommitMoveUndo(moveUndo);powerUpAttempt.scoreGuardActive=true;
             int fresh=PowerUpScoreCount(boardManager.LastNewlyCapturedCount);
             if(ScoreFormulaVersion>=2)ScoreDirectPowerAction(regionsBefore);
-            else if(settings.awardScoreForPowerUpCaptures)AwardLegacyScore(fresh);
+            else if(!merge&&settings.awardScoreForPowerUpCaptures)AwardLegacyScore(fresh);
             if(settings.trackPowerUpUsage&&!tutorialFree)powerUpAttempt.used[(int)kind]++;
             SecondaryGoals?.PowerUpChange(MoveCount,boardManager.LastNewlyCapturedCount,boardManager.CapturedVoxelCount,settings.allowCompatibleGoalProgressFromPowerUps);
             RecordAchievementAction(achievementProbe,(int)kind,tutorialFree);

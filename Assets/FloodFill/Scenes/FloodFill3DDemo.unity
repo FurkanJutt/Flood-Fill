@@ -909,10 +909,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 2713826521255298353, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_Enabled
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2897846904213061161, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_Name
       value: FloodFillCanvas
@@ -1033,18 +1029,6 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6045340630714700898, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.9428091
-      objectReference: {fileID: 0}
-    - target: {fileID: 6045340630714700898, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.9428091
-      objectReference: {fileID: 0}
-    - target: {fileID: 6045340630714700898, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.9428091
-      objectReference: {fileID: 0}
     - target: {fileID: 6236016318834492154, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1092,14 +1076,6 @@ PrefabInstance:
     - target: {fileID: 6394549890047732858, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6972622611867763818, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_SizeDelta.y
-      value: 2068.2703
-      objectReference: {fileID: 0}
-    - target: {fileID: 6972622611867763818, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 8.013877
       objectReference: {fileID: 0}
     - target: {fileID: 7266443821144038092, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: manager

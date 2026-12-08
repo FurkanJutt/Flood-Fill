@@ -1,0 +1,224 @@
+Flood Fill — Color Merge implementation report
+8 December 2026
+
+1. Implemented gameplay
+Color Merge now replaces Color Swap in numeric slot 0. Select the source color,
+select a different color already on the board, then Confirm or Cancel in an
+authored popup. The selected colors are shown in their palette colors. Every
+playable source-colored cube changes, including disconnected regions and hidden
+faces. The operation commits all logical colors together, rebuilds the captured
+component once, invalidates existing board/solver/hint caches and animates all
+changed cubes simultaneously. Color-presence queries are cached by board revision;
+there is no per-frame scan of the full object.
+
+Merge spends one inventory unit, zero normal moves and zero direct gameplay score.
+It uses the existing scoring low-watermark, goals, journal, result and reward paths.
+Camera rotation, pan and zoom remain available while picking colors. The final
+confirmation uses existing modal pause ownership; Cancel restores normal controls.
+Conflicting board actions are blocked during the committed transition.
+
+2. Modified scripts and assets
+The complete path manifest is at the end of this report. Unity Editor APIs authored
+the actual serialized prefab changes, button hierarchy, confirmation popup, tutorial
+assets and icon assignments. FloodFill3DDemo inherits these changes through its
+existing Canvas/HUD/power-up prefabs; there is no separate replacement game scene.
+
+3. Removed functionality
+The old single-cube Color Swap selection/commit path, visible name, instructions,
+descriptions, enum member and developer Add/Preview controls are replaced.
+Legacy bool-form board helper callers now perform whole-color Merge when false;
+they cannot execute the old one-cube edit. Color Blast's true branch is preserved.
+Only migration/storage compatibility references retain the old term (section 12).
+
+4. Actual button order
+Left to right: Color Blast, Smart Hint, Color Merge. The semantic arrays still use
+stable inventory IDs: Merge 0, Hint 1, Blast 2, Undo 3. Button siblings were reordered,
+not merely their icons. Counters, listeners, UIState sprites, selection highlights,
+tutorial visibility and replenishment origins use the correct semantic button.
+The right-hand Merge replenishment artwork is mirrored; Hint stays centered.
+Undo and the independent Auto Solver keep their existing positions.
+
+5. Tutorial sequence and resume
+Curriculum version 3: Level 1 Basics, Level 2 Color Blast, Level 3 Smart Hint,
+Level 4 Color Merge, Level 5 Undo, Level 6 independent/optional Auto Solver.
+Serialized lesson data for levels 1, 3, 5 and 6 is unchanged. The former Blast
+lesson moves to level 2. Merge's level-4 board demonstrates disconnected source
+regions, destination selection, confirmation, zero moves and the one-use limit.
+Its mandatory free use does not deduct inventory, but does set the attempt limit.
+The existing tutorial-only inactivity hints, rewards, practice isolation and
+achievement lock throughout onboarding are preserved.
+
+Compatible version-1/version-2 checkpoints use retained configurations. Only
+incompatible old power-up lessons restart, with the original checkpoint copied to
+.pre-color-merge.bak. Old Hint/Undo lessons retain compatible boards and receive
+missing Blast/Merge teaching before later lessons; catch-up routing is durable,
+including quitting on a completed lesson. Already-completed onboarding is never
+forced to repeat. A half-selected Merge pair is cancelled safely on cold resume,
+with the board unchanged and its free teaching step restored to source selection.
+
+6. Economy
+Merge defaults: 3 initial units for new players; 200 coins or 10 diamonds buys 1;
+maximum 1 successful use per attempt; future rewarded-ad quantity 1; future daily
+ad limit 3. These use the existing settings/economy/editor infrastructure.
+All other power-up prices, quantities and limits, and initial wallet balances
+(200 coins / 5 diamonds), are unchanged. Buying Merge never activates it.
+The existing Watch Ad control remains a disabled placeholder.
+
+7. Achievements and rewards
+Existing IDs and tier thresholds/conditions are preserved. Color Artist (ff3d.046),
+Chain Reaction (ff3d.052), Final Touch (ff3d.053) and Small Move, Big Impact
+(ff3d.107) now use Merge wording/graphics where applicable. The three supply-gated
+Merge achievements were re-enabled because purchases now provide continuing
+supply; only their obsolete supply-disabled reason was removed. No new achievement
+was added. Usage is recorded once only for a successful eligible Merge.
+
+The existing regular random reward slot now means Merge; Auto Solver remains out
+of that pool. Earned tiers, historical statistics, reward identities, claimed flags
+and already-resolved pending reward quantities are retained. Random rewards are
+never rerolled during migration.
+
+8. Development and Editor tools
+Existing Add Color Merge, Preview Color Merge, refill, clear, stock inspection,
+Economy Menu, Achievement Menu and Tutorial Menu references were updated.
+The controller Inspector exposes whether Merge was used in the current attempt.
+The economy editor shows the fixed one-use limit. Update Color Merge Assets is an
+idempotent authoring helper; it reuses the existing UI and respects the configured
+Merge icon. No duplicate editor window or new runtime economy was created.
+
+9. Persistence and migration
+Regular slot 0 is deliberately unchanged. Old stock is reused 1:1 (including zero
+or quantities above the new-player default), with no extra three-unit grant.
+A versioned inventory migration marker prevents repeated metadata migration.
+Currency, other stocks, independent Auto Solver stock and player IDs are preserved.
+The new mergeUsed flag is saved with the existing atomic inventory/session journal,
+reset only for a new attempt and explicitly retained when Undo restores its board.
+
+Undo restores the complete Merge as one action and refunds no Merge inventory.
+Existing compatible Undo snapshots remain valid; no old Color Swap operation is
+executed to support them. Incompatible tutorial checkpoint handling is described
+in section 5. Original player save files are never deleted by this migration.
+
+10. Actual verification
+See ColorMergeVerificationResults.txt for individual evidence paths and counts.
+153 core gameplay/economy/migration checks and 389 full tutorial checks passed.
+Fresh Unity processes verified used-Merge Continue, interrupted selection, old
+Swap/Hint/Undo lesson migration, existing-player Hint behavior and tutorial backup
+recovery. Representative small (4) and large (20) boards were checked for all three
+supported object modes and all four difficulty seeds. The tests exercise authored
+Confirm/Cancel button events, rotate/pan/zoom, global color changes, graph rebuilds,
+invalid/absent/equal colors, cancellation, one-unit stock consumption, one-use
+restriction, Undo, Continue, restart, zero-stock UI, coin/diamond purchases,
+insufficient funds, deterministic reward preservation and real victory once.
+
+Editor scripts compile. Android production game scripts compile: 56 assemblies.
+These are isolated Editor/desktop checks and Android script compilation, not an
+APK/Gradle build or physical Android/iOS performance/touch/visual validation.
+
+11. Remaining validation / limitations
+No known functional failure remains in the completed checks. Physical mobile
+rendering, touch behavior, APK packaging and device performance still require a
+rebuilt device run. Incompatible old power-up tutorial lessons restart only that
+lesson after archiving its checkpoint; the whole player profile is not reset.
+
+12. Necessary legacy references
+- colorSwap: FormerlySerializedAs alias for older settings assets.
+- swapMerge3Uses and swapFinish: retained JSON storage fields with Merge-facing
+  properties. Actual tests showed JsonUtility does not migrate these stored keys
+  via aliases, so retaining them is necessary to preserve achievement history.
+- colorswap: accepted old reward identifier translated to slot-zero colormerge.
+- Color Swap strings: inventory reward-name/description migration only, plus the
+  legacy fixture data that verifies it. Legacy lesson fixture names identify old
+  saves. None exposes the old gameplay behavior.
+Unrelated generic sprite-swap/shuffle variable names remain unchanged.
+
+13. Advertisement boundary
+No advertisement integration, SDK initialization, ad request, playback, consent,
+counter/reset logic or Gradle change was introduced. Other ad configuration is
+unchanged. The specified /5012045606 unit ID was not present in this project's
+existing power-up configuration; no new integration was added solely to store it.
+
+14. Auto Solver boundary
+Auto Solver stays independent. It was not added to PowerUpKind, moved, merged into
+regular inventory or added to the random regular reward pool. Its runtime system,
+algorithm, acquisition, button position, tutorial and reward policy were not changed.
+One development verification file only changes its renamed regular-power enum
+reference so that the existing solver test continues compiling.
+
+15. Preserved systems and supplied art
+Color Blast and Smart Hint algorithms are unchanged; Undo changes only retain the
+new sticky Merge flag. Procedural generator, solver algorithms, ordinary scoring
+formula, move allowance, star thresholds, ordinary rewards/progression, victory
+and defeat designs and splash system are unchanged. Level 1 teaching data is
+identical. Supplied merge icon and achievement badge PNGs are reused unchanged;
+no graphic, texture, particle effect or per-cube material was generated.
+
+Configured art references:
+- Assets/Images/Spritesheets/icon_merge_white_2048.png
+- Assets/Images/Spritesheets/achievement_merge_1024.png
+- FloodPowerUps settings: Color Merge Icon
+- Existing UIState on the Merge icon: normal/selected/disabled sprites and sizes
+
+Modified existing script and asset paths (excludes the user's pre-existing Editor
+layout edits and unmodified supplied PNGs):
+Assets/Development/AutoSolver/Editor/DevelopmentAchievementVerification.cs
+Assets/FloodFill/Achievements/Definitions/ff3d.046.asset
+Assets/FloodFill/Achievements/Definitions/ff3d.052.asset
+Assets/FloodFill/Achievements/Definitions/ff3d.053.asset
+Assets/FloodFill/Achievements/Definitions/ff3d.107.asset
+Assets/FloodFill/Editor/Achievements/AchievementMenu.cs
+Assets/FloodFill/Editor/Achievements/AchievementVerification.cs
+Assets/FloodFill/Editor/Balance/GameBalanceVerification.cs
+Assets/FloodFill/Editor/Campaign/CampaignVerification.cs
+Assets/FloodFill/Editor/DataResetVerification.cs
+Assets/FloodFill/Editor/Economy/AchievementScreenLifecycleVerification.cs
+Assets/FloodFill/Editor/Economy/EconomyMenu.cs
+Assets/FloodFill/Editor/Economy/EconomySetup.cs
+Assets/FloodFill/Editor/Economy/EconomyVerification.cs
+Assets/FloodFill/Editor/PowerUpSetup.cs
+Assets/FloodFill/Editor/PowerUpVerification.cs
+Assets/FloodFill/Editor/Tutorial/TutorialMenu.cs
+Assets/FloodFill/Editor/Tutorial/TutorialPresentationSetup.cs
+Assets/FloodFill/Editor/Tutorial/TutorialRecoveryVerification.cs
+Assets/FloodFill/Editor/Tutorial/TutorialSetup.cs
+Assets/FloodFill/Editor/Tutorial/TutorialVerification.cs
+Assets/FloodFill/Editor/UndoVerification.cs
+Assets/FloodFill/Prefabs/UI/Economy/PowerUpReplenishment.prefab
+Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+Assets/FloodFill/Prefabs/UI/HowToPlay.prefab
+Assets/FloodFill/Prefabs/UI/PowerUpBar.prefab
+Assets/FloodFill/Resources/FloodEconomy.asset
+Assets/FloodFill/Resources/FloodEconomyVisuals.asset
+Assets/FloodFill/Resources/FloodPowerUps.asset
+Assets/FloodFill/Resources/FloodTutorial.asset
+Assets/FloodFill/Resources/FloodTutorialLegacy.asset
+Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementEngine.cs
+Assets/FloodFill/Scripts/ThreeD/Achievements/Core/AchievementModels.cs
+Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/AchievementService.cs
+Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/GameManager.Achievements.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/Core/EconomyModels.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/Runtime/EconomyService.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/UI/EconomyRewardCard.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/UI/EconomyUI.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/UI/ReplenishmentPanel.cs
+Assets/FloodFill/Scripts/ThreeD/Gameplay/GameManager.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/GameManager.PowerUps.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/GameManager.Undo.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/MobileUI.PowerUps.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpBar.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpController.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpInventory.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpSettings.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/VoxelBoardManager.PowerUps.cs
+Assets/FloodFill/Scripts/ThreeD/Tutorial/TutorialConfiguration.cs
+Assets/FloodFill/Scripts/ThreeD/Tutorial/TutorialManager.cs
+Assets/FloodFill/Scripts/ThreeD/Tutorial/TutorialModels.cs
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.Development.cs
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.cs
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUIBindings.cs
+Assets/FloodFill/Scripts/ThreeD/UI/UIActionBinding.cs
+
+New implementation assets/scripts (with their Unity .meta files):
+Assets/FloodFill/Editor/ColorMergeSetup.cs
+Assets/FloodFill/Prefabs/UI/ColorMergeConfirmation.prefab
+Assets/FloodFill/Resources/FloodTutorialV2.asset
+Assets/FloodFill/Scripts/ThreeD/PowerUps/MobileUI.ColorMerge.cs

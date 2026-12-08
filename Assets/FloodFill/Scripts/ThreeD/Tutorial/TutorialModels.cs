@@ -8,6 +8,7 @@ namespace FloodFill.ThreeD.Tutorial
     [Serializable] public sealed class TutorialState
     {
         public int version=1, definitionVersion=1, level=1, introducedMask, consumedMask;
+        public int curriculumVersion;
         public TutorialContext context;
         public string attemptId, step="objective", completedSteps="", pendingTransition;
         public int[] practiceStock;
@@ -19,6 +20,8 @@ namespace FloodFill.ThreeD.Tutorial
     [Serializable] public sealed class TutorialProfile
     {
         public int version=1, nextLevel=1;
+        public int curriculumVersion, returnAfterMerge, returnAfterBlast;
+        public bool pendingMergeLesson, pendingBlastLesson;
         public bool initialized, completed, migrated, solverTutorialRewardGranted;
         public string pendingTransition;
     }
@@ -69,7 +72,7 @@ namespace FloodFill.ThreeD.Tutorial
             },out _);
         }
         public static bool Store(TutorialProfile profile)
-        {profile.initialized=true;return PowerUpInventory.TransactEconomy(s=>{s.tutorial=profile;return true;},out _);}
+        {if(!profile.initialized)profile.curriculumVersion=3;profile.initialized=true;return PowerUpInventory.TransactEconomy(s=>{s.tutorial=profile;return true;},out _);}
     }
     public static class TutorialRecovery
     {
@@ -93,7 +96,11 @@ namespace FloodFill.ThreeD.Tutorial
         public static bool Active=>Owner!=null&&Owner.Active;
         public static bool Practice=>Active&&Owner.State.context==TutorialContext.Practice;
         public static bool Mandatory=>Active&&Owner.State.step!="independent";
-        public static bool Visible(PowerUpKind kind)=>!Active||Owner.State.level>=(int)kind+2;
+        public static int IntroducedMask(int level)
+        {int mask=0;for(int i=0;i<4;i++)if(LessonFor((PowerUpKind)i)<=level)mask|=1<<i;return mask;}
+        public static int LessonFor(PowerUpKind kind)=>kind==PowerUpKind.ColorBlast?2:kind==PowerUpKind.ColorMerge?4:(int)kind+2;
+        public static PowerUpKind PowerForLesson(int level)=>level==2?PowerUpKind.ColorBlast:level==4?PowerUpKind.ColorMerge:(PowerUpKind)(level-2);
+        public static bool Visible(PowerUpKind kind)=>!Active||Owner.State.level>=LessonFor(kind)&&(kind!=PowerUpKind.ColorMerge||TutorialStartup.Profile?.pendingMergeLesson!=true||Owner.State.level==4)&&(kind!=PowerUpKind.ColorBlast||TutorialStartup.Profile?.pendingBlastLesson!=true||Owner.State.level==2);
         public static bool Free(PowerUpKind kind)=>Active&&(Practice||Owner.Demonstration(kind));
         public static bool Stock(PowerUpKind kind)=>Practice?(Owner.Demonstration(kind)||Quantity(kind)>0):Free(kind)||PowerUpInventory.Available(kind);
         public static int Quantity(PowerUpKind kind)=>Practice&&Owner.State.practiceStock?.Length==4?Owner.State.practiceStock[(int)kind]:PowerUpInventory.Quantity(kind);

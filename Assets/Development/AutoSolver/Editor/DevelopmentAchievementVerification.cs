@@ -96,7 +96,7 @@ namespace FloodFill.Development.AutoSolver
                         AchievementService.RecoverCheckpoint(saved);AchievementService.RecoverCheckpoint(saved);
                         Check(service.Engine.Statistics().wins==actualWins&&service.Engine.Statistics().normalMoves==actualMoves,"Checkpoint recovery does not count a test completion twice");
                         var expectedRecoveryRecord=service.Engine.Level(AchievementEngine.NumberedKey(0,0,2));var beforeRecovery=LevelProgression.Get(0,0,2);beforeRecovery.stars=1;beforeRecovery.bestMoves=0;beforeRecovery.earnedGoalIds=Array.Empty<string>();beforeRecovery.hasCompletionTime=false;
-                        Check(PowerUpInventory.Commit(PowerUpKind.ColorSwap,saved,true),"Persist terminal testing checkpoint through inventory recovery");
+                        Check(PowerUpInventory.Commit(PowerUpKind.ColorMerge,saved,true),"Persist terminal testing checkpoint through inventory recovery");
                         var afterRecovery=LevelProgression.Get(0,0,2);
                         Check(afterRecovery.stars==expectedRecoveryRecord.stars&&afterRecovery.bestMoves==saved.moveCount&&afterRecovery.earnedGoalIds.OrderBy(x=>x).SequenceEqual(expectedRecoveryRecord.earnedGoals.OrderBy(x=>x))&&afterRecovery.hasCompletionTime,"Journal recovery restores full testing stars, moves, goals and time");
                         Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds,"Editor solver remains isolated from automatic level currency");

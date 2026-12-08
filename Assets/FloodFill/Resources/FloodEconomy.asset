@@ -21,8 +21,8 @@ MonoBehaviour:
     maximumDiamonds: 9000000000000000
     startingStock: 0300000003000000030000000300000000000000
     maximumStock: 63000000630000006300000063000000ffffff7f
-    coinPrices: 3c0000005000000078000000ffffffffffffffff
-    diamondPrices: 02000000040000000700000002000000ffffffff
+    coinPrices: c80000005000000078000000ffffffffffffffff
+    diamondPrices: 0a000000040000000700000002000000ffffffff
     firstCompletionCoins: 140000001e000000280000003c000000
     coinsPerStar: 5
     diamondsPerGoal: 1
@@ -55,14 +55,14 @@ MonoBehaviour:
       randomRegular: 1
     randomWeights: 19000000190000001900000019000000
     futureAds:
-      swapReward: 1
+      mergeReward: 1
       hintReward: 1
       blastReward: 1
       undoFirst: 3
       undoSecond: 2
       undoSubsequent: 1
       adsPerAutoSolver: 2
-      individualDailyLimits: 0500000005000000030000000500000004000000
+      individualDailyLimits: 0300000005000000030000000500000004000000
       sharedDailyLimit: 15
       resetUtcHour: 0
       autoSolverCarryAcrossDays: 1

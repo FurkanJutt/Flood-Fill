@@ -17,7 +17,7 @@ namespace FloodFill.EditorTools
         private TestProfile test;
         private long testCoins,testDiamonds;
         private int testKind,testAmount=1;
-        private static readonly string[] Names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
+        private static readonly string[] Names={"Color Merge","Smart Hint","Color Blast","Undo","Auto Solver"};
         [Serializable]private sealed class TestProfile {public EconomyData economy=new EconomyData();public int[] stock=new int[5];}
         [Serializable]private sealed class InventoryImport {public EconomyData economy;public int[] quantities;public int autoSolvers;}
         [MenuItem("Tools/Flood Fill/Economy Menu")]
@@ -33,6 +33,7 @@ namespace FloodFill.EditorTools
             for(int i=0;i<Math.Min(5,Math.Min(coins.arraySize,diamonds.arraySize));i++)
             {
                 EditorGUILayout.LabelField(Names[i],EditorStyles.boldLabel);
+                if(i==0)EditorGUILayout.LabelField("Maximum uses per attempt","1 (persists through Undo and Continue)");
                 if(i<3)EditorGUILayout.PropertyField(coins.GetArrayElementAtIndex(i),new GUIContent("Coins"));else EditorGUILayout.LabelField("Coins","Unavailable");
                 if(i<4)EditorGUILayout.PropertyField(diamonds.GetArrayElementAtIndex(i),new GUIContent("Diamonds"));else EditorGUILayout.LabelField("Diamonds","Unavailable");
             }

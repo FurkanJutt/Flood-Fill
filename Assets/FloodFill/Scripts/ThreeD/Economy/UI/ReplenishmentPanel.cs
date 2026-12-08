@@ -14,7 +14,7 @@ namespace FloodFill.ThreeD.Economy
         {
             var image=GetComponent<Image>();
             image.sprite=kind==3&&undoSprite!=null?undoSprite:kind==1&&centerSprite!=null?centerSprite:leftSprite;
-            IsMirrored=kind==2||(kind==3&&undoSprite==null);image.SetVerticesDirty();
+            IsMirrored=kind==0||(kind==3&&undoSprite==null);image.SetVerticesDirty();
         }
         public void UndoPose(RectTransform origin,Vector3 authoredPosition,Vector3 authoredScale,out Vector3 position,out Vector3 scale)
         {

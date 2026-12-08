@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FloodPowerUps
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PowerUps.PowerUpSettings
   enablePowerUpSystem: 1
-  colorSwap:
+  colorMerge:
     enabled: 1
     startingQuantity: 3
     maximumQuantity: 99
@@ -93,6 +93,7 @@ MonoBehaviour:
   hintRevealedSound: {fileID: 8300000, guid: 82921726e3cf84d42a8f226a9135324d, type: 3}
   awardScoreForPowerUpCaptures: 0
   allowCompatibleGoalProgressFromPowerUps: 0
+  colorMergeIcon: {fileID: 21300000, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
   showQuantityIndicators: 1
   showPowerUpNames: 1
   quantityTextColor: {r: 1, g: 1, b: 1, a: 1}

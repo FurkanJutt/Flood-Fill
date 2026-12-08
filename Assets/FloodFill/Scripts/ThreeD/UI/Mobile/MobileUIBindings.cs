@@ -37,6 +37,8 @@ namespace FloodFill.ThreeD
             {Tutorial.TutorialPolicy.Owner.presenter.Show("Auto Solver needs stock from eligible rewards. Rewarded ads are planned and are not yet available. You can finish this lesson yourself.",false,null,Tutorial.TutorialPolicy.Practice);return;}
             switch (action)
             {
+                case UIAction.ConfirmColorMerge: manager.PowerUps.ConfirmMerge(); break;
+                case UIAction.CancelColorMerge: manager.PowerUps.CancelActivePowerUp(); break;
                 case UIAction.Achievements: OpenAchievements(); break;
                 case UIAction.Levels: OpenLevelSelection(); break;
                 case UIAction.PromptAutoSolver: OpenAutoSolverConfirmation(); break;

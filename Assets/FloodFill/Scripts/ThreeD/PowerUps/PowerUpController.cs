@@ -20,8 +20,13 @@ namespace FloodFill.ThreeD.PowerUps
         public MobileUI ui;
         public PowerUpHighlight highlights;
         public PowerUpState State {get;private set;}
+        [ShowNativeProperty] public bool ColorMergeUsedThisAttempt=>game!=null&&game.ColorMergeUsed;
         public bool IsExecuting=>State==PowerUpState.Executing;
-        public bool IsTargeting=>State==PowerUpState.SwapTargeting||State==PowerUpState.BlastTargeting;
+        public bool IsMerging=>State==PowerUpState.MergeSource||State==PowerUpState.MergeDestination||State==PowerUpState.MergeConfirmation;
+        public bool IsTargeting=>IsMerging||State==PowerUpState.BlastTargeting;
+        public int SourceColor {get;private set;}=-1;
+        public static string ColorName(int color)=>ColorNames[Mathf.Clamp(color,0,ColorNames.Length-1)];
+        public bool PaletteAllowed(int color)=>!IsMerging||State!=PowerUpState.MergeConfirmation&&board!=null&&board.HasColor(color)&&Tutorial.TutorialPolicy.AllowColor(color)&&(State!=PowerUpState.MergeDestination||color!=SourceColor);
         public int TargetColor {get;private set;}=-1;
         public VoxelCell Target {get;private set;}
         public PowerUpKind? SelectedKind {get;private set;}
@@ -29,7 +34,7 @@ namespace FloodFill.ThreeD.PowerUps
         public event Action Changed;
         public bool TutorialAdvisory {get;private set;}
         public bool Ready=>settings!=null&&settings.enablePowerUpSystem&&game!=null&&game.CanInteract&&Time.time>=game.BoardManager.VisualsSettledAt&&(settings.allowPowerUpsInCustomGames||game.NumberedLevel>0)&&ui!=null&&ui.PowerUpGameplayVisible;
-        public bool CanSelect=>settings!=null&&settings.enablePowerUpSystem&&game!=null&&game.CanChooseColor&&(IsExecuting||Time.time>=game.BoardManager.VisualsSettledAt)&&(settings.allowPowerUpsInCustomGames||game.NumberedLevel>0)&&ui!=null&&ui.PowerUpGameplayVisible;
+        public bool CanSelect=>!(IsExecuting&&SelectedKind==PowerUpKind.ColorMerge)&&settings!=null&&settings.enablePowerUpSystem&&game!=null&&game.CanChooseColor&&(IsExecuting||Time.time>=game.BoardManager.VisualsSettledAt)&&(settings.allowPowerUpsInCustomGames||game.NumberedLevel>0)&&ui!=null&&ui.PowerUpGameplayVisible;
         private VoxelBoardManager board;
         private OrbitCameraController cameraRig;
         private CancellationTokenSource hintCancellation;
@@ -87,7 +92,7 @@ namespace FloodFill.ThreeD.PowerUps
             if(cameraRig!=null)cameraRig.HintFocusInterrupted-=OnManualFocusInterrupt;PowerUpInventory.Changed-=Refresh;
         }
         private void OnDisable(){UnbindEvents();CancelActivePowerUp();}
-        public bool Available(PowerUpKind kind)=>settings!=null&&settings.Definition(kind).enabled&&Tutorial.TutorialPolicy.AllowPower(kind)&&Tutorial.TutorialPolicy.Stock(kind)&&(kind==PowerUpKind.Undo?game!=null&&game.CanUndoLastMove:kind==PowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
+        public bool Available(PowerUpKind kind)=>(kind!=PowerUpKind.ColorMerge||game!=null&&!game.ColorMergeUsed)&&settings!=null&&settings.Definition(kind).enabled&&Tutorial.TutorialPolicy.AllowPower(kind)&&Tutorial.TutorialPolicy.Stock(kind)&&(kind==PowerUpKind.Undo?game!=null&&game.CanUndoLastMove:kind==PowerUpKind.ColorMerge||kind==PowerUpKind.SmartHint||game!=null&&settings.Definition(kind).moveCost<=game.CurrentMoveBudget-game.MoveCount);
         private void Trace(string text){if(settings!=null&&settings.debugLogging)Debug.Log("[Power-Ups] "+text,this);}
         private void Sound(AudioClip clip)=>AudioManager.Instance?.PlayPowerUpClip(clip);
         private void Refresh(){Changed?.Invoke();}
@@ -104,25 +109,43 @@ namespace FloodFill.ThreeD.PowerUps
         {
             Tutorial.TutorialPolicy.Activity();if(!Tutorial.TutorialPolicy.AllowPower(kind))return;
             if(kind==PowerUpKind.Undo){TryUndo();return;}
+            if(kind==PowerUpKind.ColorMerge&&game!=null&&game.ColorMergeUsed){Message("Color Merge has already been used this attempt.");Sound(settings.unavailableSound);return;}
             if(CanSelect&&!Tutorial.TutorialPolicy.Free(kind)&&!settings.Unlimited&&PowerUpInventory.Quantity(kind)==0){ui?.OpenEconomyReplenishment((int)kind);return;}
             if(SelectedKind==kind){CancelActivePowerUp();return;}
             if(!CanSelect||!Available(kind)){Sound(settings.unavailableSound);return;}
-            CancelActivePowerUp();SelectedKind=kind;TargetColor=-1;Trace("Selected "+kind);
+            CancelActivePowerUp();SelectedKind=kind;TargetColor=-1;SourceColor=-1;Trace("Selected "+kind);
             if(kind==PowerUpKind.SmartHint){BeginHint(false);return;}
-            State=kind==PowerUpKind.ColorSwap?PowerUpState.SwapTargeting:PowerUpState.BlastTargeting;
-            game.RefreshPowerUpUI();Sound(settings.selectionSound);Message(kind==PowerUpKind.ColorSwap?"Select a block and a color.":"Select a block and a blast color.");Refresh();
+            State=kind==PowerUpKind.ColorMerge?PowerUpState.MergeSource:PowerUpState.BlastTargeting;
+            game.RefreshPowerUpUI();Sound(settings.selectionSound);Message(kind==PowerUpKind.ColorMerge?"Select the color you want to replace.":"Select a block and a blast color.");Refresh();
         }
         public bool HandlePalette(int color)
         {
             if(!IsTargeting)return false;
             if(Goals.SecondaryGoalsUI.ConsumedPointerThisFrame)return true;
             if(!Ready||color<0||color>=game.PowerUpColorCount)return true;
+            if(IsMerging)
+            {
+                if(!PaletteAllowed(color)){Sound(settings.invalidActionSound);return true;}
+                if(State==PowerUpState.MergeSource)
+                {
+                    SourceColor=color;State=PowerUpState.MergeDestination;Message("Select the color you want to merge into.");
+                    Tutorial.TutorialPolicy.Owner?.MergeSelection(false);
+                }
+                else if(State==PowerUpState.MergeDestination)
+                {
+                    TargetColor=color;game.SelectPowerUpColor(color);State=PowerUpState.MergeConfirmation;
+                    Tutorial.TutorialPolicy.Owner?.MergeSelection(true);
+                    ui?.OpenColorMergeConfirmation(SourceColor,TargetColor);
+                }
+                ui?.SetMergePaletteSelection(SourceColor,TargetColor);game.RefreshPowerUpUI();Refresh();return true;
+            }
             TargetColor=color;game.SelectPowerUpColor(color);Refresh();
             if(Target!=null)ExecuteTarget();return true;
         }
         public bool HandleCube(VoxelCell cell)
         {
             if(!IsTargeting)return false;
+            if(IsMerging)return true;
             if(Goals.SecondaryGoalsUI.ConsumedPointerThisFrame)return true;
             if(!Ready||!board.IsValidPowerTarget(cell)){Sound(settings.invalidActionSound);return true;}
             Target=cell;primary.Clear();secondary.Clear();primary.Add(cell);
@@ -131,6 +154,18 @@ namespace FloodFill.ThreeD.PowerUps
             var def=settings.Definition(SelectedKind.Value);var tint=def.highlightColor;tint.a*=def.highlightIntensity;
             highlights.Show(board,primary,tint,secondary,settings.neighborHighlightColor,settings.highlightPulseSpeed);
             if(TargetColor>=0)ExecuteTarget();return true;
+        }
+        public bool ConfirmMerge()
+        {
+            if(committing||State!=PowerUpState.MergeConfirmation)return false;
+            ui?.CloseColorMergeConfirmation();
+            if(!Ready||!Available(PowerUpKind.ColorMerge)){CancelActivePowerUp();return false;}
+            bool success;committing=true;cache=null;
+            try{success=game.CommitColorMerge(SourceColor,TargetColor,settings);}finally{committing=false;}
+            if(!success){CancelActivePowerUp();Message("The merge could not be completed. No Color Merge was used.");return false;}
+            ui?.CloseColorMergeConfirmation();ui?.SetMergePaletteSelection(-1,-1);SourceColor=TargetColor=-1;
+            State=PowerUpState.Executing;finishAt=Time.time+board.LastRecolorAnimationDuration;
+            Sound(settings.colorMerge.activationSound);Message("Color Merge");game.RefreshPowerUpUI();Refresh();return true;
         }
         private void ExecuteTarget()
         {
@@ -142,7 +177,7 @@ namespace FloodFill.ThreeD.PowerUps
             if(!success){Sound(settings.invalidActionSound);Message(string.IsNullOrEmpty(PowerUpInventory.LastError)?"Choose a different color or a valid target.":PowerUpInventory.LastError);Refresh();return;}
             Trace("Committed "+kind+" at board revision "+board.PowerUpRevision);Sound(settings.Definition(kind).activationSound);ui?.SetPowerUpPaletteHint(-1);
             Target=null;TargetColor=-1;State=PowerUpState.Executing;finishAt=Time.time+board.LastRecolorAnimationDuration;
-            Message(kind==PowerUpKind.ColorSwap?"Color Swap":"Color Blast");game.RefreshPowerUpUI();Refresh();
+            Message("Color Blast");game.RefreshPowerUpUI();Refresh();
         }
         private void OnBoardChanged()
         {
@@ -151,7 +186,7 @@ namespace FloodFill.ThreeD.PowerUps
         }
         private void OnGameChanged()
         {
-            if(!committing&&!IsExecuting&&!game.CanInteract)CancelActivePowerUp();
+            if(!committing&&!IsExecuting&&!game.CanInteract&&!(State==PowerUpState.MergeConfirmation&&ui!=null&&ui.ColorMergeConfirmationHoldingPause))CancelActivePowerUp();
             Refresh();
         }
         private void OnManualFocusInterrupt(){focusInterrupted=true;executeAfter=-1;}
@@ -252,22 +287,24 @@ namespace FloodFill.ThreeD.PowerUps
         [Button("Cancel Active Power-Up")]
         public void CancelActivePowerUp()
         {
-            bool active=State!=PowerUpState.Idle;bool executing=IsExecuting;request++;
+            bool active=State!=PowerUpState.Idle;bool executing=IsExecuting;bool merging=IsMerging;request++;
             hintCancellation?.Cancel();hintCancellation?.Dispose();hintCancellation=null;
             // Observe faults of an obsolete worker without keeping it attached to the UI.
             if(hintTask!=null){var obsolete=hintTask;_ = obsolete.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);hintTask=null;}
+            if(IsExecuting&&SelectedKind==PowerUpKind.ColorMerge&&board!=null)board.ResetPowerVisuals();
             if(IsExecuting&&board!=null)foreach(var cell in directTargets)if(board.IsValidPowerTarget(cell))cell.SetColor(cell.ColorIndex,board.PaletteColor(cell.ColorIndex));
-            State=PowerUpState.Idle;SelectedKind=null;Target=null;TargetColor=-1;CurrentHint=null;representative=null;hintResult=null;executeAfter=-1;hintPaid=false;freeHint=false;TutorialAdvisory=false;
+            State=PowerUpState.Idle;SelectedKind=null;Target=null;TargetColor=-1;SourceColor=-1;ui?.CloseColorMergeConfirmation();CurrentHint=null;representative=null;hintResult=null;executeAfter=-1;hintPaid=false;freeHint=false;TutorialAdvisory=false;
             if(cameraRig!=null)cameraRig.CancelHintFocus();highlights?.Clear();ui?.SetPowerUpPaletteHint(-1);ui?.RestorePowerUpInstruction();
             if(executing&&board!=null)board.FinishPowerVisuals();
             if(active&&game!=null&&ui!=null&&ui.PowerUpGameplayVisible)game.RefreshPowerUpUI();
+            if(merging&&!committing)Tutorial.TutorialPolicy.Owner?.MergeCancelled();
             if(active&&settings!=null)Sound(settings.cancellationSound);Refresh();
         }
-        [Button("Add Color Swap")] public void AddColorSwap(){
+        [Button("Add Color Merge")] public void AddColorMerge(){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Achievements.AchievementService.MarkDevelopment("Development inventory operation");
 #endif
-if(Application.isPlaying)PowerUpInventory.Add(PowerUpKind.ColorSwap,1);}
+if(Application.isPlaying)PowerUpInventory.Add(PowerUpKind.ColorMerge,1);}
         [Button("Add Smart Hint")] public void AddSmartHint(){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Achievements.AchievementService.MarkDevelopment("Development inventory operation");
@@ -295,7 +332,7 @@ if(!Application.isPlaying)return;for(int i=0;i<PowerUpSettings.KindCount;i++){va
 if(!Application.isPlaying)return;for(int i=0;i<PowerUpSettings.KindCount;i++){var k=(PowerUpKind)i;PowerUpInventory.Add(k,-PowerUpInventory.Quantity(k));}}
         [Button("Calculate Smart Hint")] public void CalculateHintPreview(){if(Application.isPlaying&&Ready){CancelActivePowerUp();BeginHint(true);}}
         [Button("Preview Smart Hint Camera")] public void PreviewHintCamera(){if(Application.isPlaying&&CurrentHint!=null&&cameraRig.TryFindHintView(board,primary,settings,out var view))cameraRig.FocusHint(view,settings);}
-        [Button("Preview Color Swap")] public void PreviewSwap(){Preview(false);}
+        [Button("Preview Color Merge")] public void PreviewMerge(){Preview(false);}
         [Button("Preview Color Blast")] public void PreviewBlast(){Preview(true);}
         private void Preview(bool blast){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

@@ -36,8 +36,8 @@ namespace FloodFill.ThreeD.Economy
         private long offerRevision;
         private string offerToken,rewardId;
         private bool initialized,submitting,pauseHeld,stopping;
-        private static readonly string[] Names={"Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
-        private static readonly string[] Descriptions={"Change one block's color.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve current level automatically."};
+        private static readonly string[] Names={"Color Merge","Smart Hint","Color Blast","Undo","Auto Solver"};
+        private static readonly string[] Descriptions={"Merge every block of one color into another color across the entire puzzle.","Reveal a recommended move.","Recolor a block and its neighbors.","Reverse the last move and return its move allowance.","Solve current level automatically."};
         public bool IsOpen=>IsRewardsSummaryOpen||(replenishment!=null&&replenishment.activeSelf)||(rewardPopup!=null&&rewardPopup.activeSelf);
         public void Initialize(MobileUI ui)
         {

@@ -18,8 +18,9 @@ public sealed class RewardContents
     [Serializable] [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD.Economy", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodFutureAds3D")]
 public sealed class FutureAds
     {
-        public int swapReward=1,hintReward=1,blastReward=1,undoFirst=3,undoSecond=2,undoSubsequent=1,adsPerAutoSolver=2;
-        public int[] individualDailyLimits={5,5,3,5,4};
+        [UnityEngine.Serialization.FormerlySerializedAs("swapReward")] public int mergeReward=1;
+        public int hintReward=1,blastReward=1,undoFirst=3,undoSecond=2,undoSubsequent=1,adsPerAutoSolver=2;
+        public int[] individualDailyLimits={3,5,3,5,4};
         public int sharedDailyLimit=15,resetUtcHour;
         public bool autoSolverCarryAcrossDays=true,autoSolverCarryAcrossRestarts=true;
         // Configuration only. There are deliberately no ad callbacks, counters or reset jobs.
@@ -31,7 +32,7 @@ public sealed class EconomyValues
         public bool autoSolverCompletionAchievements=true;
         public long startingCoins=200,startingDiamonds=5,maximumCoins=9000000000000000,maximumDiamonds=9000000000000000;
         public int[] startingStock={3,3,3,3,0},maximumStock={99,99,99,99,int.MaxValue};
-        public int[] coinPrices={60,80,120,-1,-1},diamondPrices={2,4,7,2,-1};
+        public int[] coinPrices={200,80,120,-1,-1},diamondPrices={10,4,7,2,-1};
         public int[] firstCompletionCoins={20,30,40,60};
         public int coinsPerStar=5,diamondsPerGoal=1;
         public RewardContents[] threeTier={new RewardContents(15,0),new RewardContents(30,2),new RewardContents(0,2,1)};
@@ -50,7 +51,7 @@ public sealed class EconomyValues
             if(firstCompletionCoins==null||firstCompletionCoins.Length!=4||Array.Exists(firstCompletionCoins,n=>n<0)||coinsPerStar<0||diamondsPerGoal<0)errors.Add("Invalid numbered reward configuration.");
             CheckTemplate(threeTier,3,errors);CheckTemplate(twoTier,2,errors);CheckTemplate(singleTier,1,errors);
             if(randomWeights==null||randomWeights.Length!=4||Array.Exists(randomWeights,n=>n<0)||Array.TrueForAll(randomWeights,n=>n==0))errors.Add("The regular random pool needs four nonnegative weights and a positive total. Auto Solver is excluded.");
-            if(futureAds==null||futureAds.individualDailyLimits==null||futureAds.individualDailyLimits.Length!=5||Array.Exists(futureAds.individualDailyLimits,n=>n<0)||futureAds.sharedDailyLimit<0||futureAds.adsPerAutoSolver<1||futureAds.resetUtcHour<0||futureAds.resetUtcHour>23||futureAds.swapReward<1||futureAds.hintReward<1||futureAds.blastReward<1||futureAds.undoFirst<1||futureAds.undoSecond<1||futureAds.undoSubsequent<1)errors.Add("Invalid future advertisement configuration.");
+            if(futureAds==null||futureAds.individualDailyLimits==null||futureAds.individualDailyLimits.Length!=5||Array.Exists(futureAds.individualDailyLimits,n=>n<0)||futureAds.sharedDailyLimit<0||futureAds.adsPerAutoSolver<1||futureAds.resetUtcHour<0||futureAds.resetUtcHour>23||futureAds.mergeReward<1||futureAds.hintReward<1||futureAds.blastReward<1||futureAds.undoFirst<1||futureAds.undoSecond<1||futureAds.undoSubsequent<1)errors.Add("Invalid future advertisement configuration.");
             return errors;
         }
         private static void CheckTemplate(RewardContents[] t,int count,List<string> errors)

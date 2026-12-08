@@ -9,7 +9,7 @@ namespace FloodFill.ThreeD.Economy
         public Image icon;
         public TMP_Text quantity;
         public int Kind {get;private set;}=-1;
-        private static readonly string[] Names={"COINS","DIAMONDS","COLOR SWAP","SMART HINT","COLOR BLAST","UNDO","AUTO SOLVER"};
+        private static readonly string[] Names={"COINS","DIAMONDS","COLOR MERGE","SMART HINT","COLOR BLAST","UNDO","AUTO SOLVER"};
         public TMP_Text RewardLabel
         {
             get{foreach(var text in GetComponentsInChildren<TMP_Text>(true))if(text!=quantity&&text.name=="RewardName")return text;return null;}

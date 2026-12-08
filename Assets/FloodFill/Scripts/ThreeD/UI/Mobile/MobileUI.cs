@@ -780,6 +780,7 @@ namespace FloodFill.ThreeD
         private void Show(GameObject target)
         {
             achievementNotifications?.DeferForNavigation();
+            if(target!=hud)CloseColorMergeConfirmation(false);
             if(Tutorial.TutorialPolicy.Practice&&(target==menu||target==setup||target==howTo||levelSelection!=null&&target==levelSelection.gameObject||achievementScreen!=null&&target==achievementScreen.gameObject))Tutorial.TutorialPolicy.Owner.ExitPractice();
             if(target==menu||levelSelection!=null&&target==levelSelection.gameObject)SuspendEconomicSolver();
             solverResumeBlocked=target!=hud;
@@ -904,7 +905,7 @@ namespace FloodFill.ThreeD
             if(paused)SuspendEconomicSolver();
             else if(built&&PowerUpGameplayVisible){solverResumeBlocked=false;TryResumeEconomicSolver();}
         }
-        private void OnDestroy() { DisposeAutoSolverBudgetCheck(); LevelProgression.Changed-=RefreshProgressionUI;SuspendEconomicSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
+        private void OnDestroy() { CloseColorMergeConfirmation(false);DisposeAutoSolverBudgetCheck(); LevelProgression.Changed-=RefreshProgressionUI;SuspendEconomicSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
     }
 
 }

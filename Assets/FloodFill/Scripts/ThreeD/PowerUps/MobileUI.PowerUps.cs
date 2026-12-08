@@ -34,6 +34,15 @@ namespace FloodFill.ThreeD
             EnsurePowerUpUI();powerPaletteHint=color;if(powerPaletteOutlines==null)return;
             for(int i=0;i<powerPaletteOutlines.Length;i++)if(powerPaletteOutlines[i]!=null)powerPaletteOutlines[i].enabled=i==color;
         }
+        public void SetMergePaletteSelection(int source,int destination)
+        {
+            EnsurePowerUpUI();powerPaletteHint=-1;
+            for(int i=0;i<powerPaletteOutlines.Length;i++)
+            {
+                powerPaletteOutlines[i].enabled=i==source||i==destination;
+                powerPaletteOutlines[i].effectColor=i==source?Color.white:Color.cyan;
+            }
+        }
         public void PulsePowerUpPalette(float speed)
         {
             if(powerPaletteHint<0||powerPaletteOutlines==null||powerPaletteHint>=powerPaletteOutlines.Length||powerPaletteOutlines[powerPaletteHint]==null)return;
@@ -42,7 +51,7 @@ namespace FloodFill.ThreeD
         private void RefreshPowerUpPaletteAvailability()
         {
             if(manager==null||manager.PowerUps==null||!manager.PowerUps.IsTargeting)return;
-            for(int i=0;i<colorButtons.Count;i++)colorButtons[i].interactable=manager.CanInteract&&i!=manager.PowerUps.TargetColor;
+            for(int i=0;i<colorButtons.Count;i++)colorButtons[i].interactable=manager.CanInteract&&manager.PowerUps.PaletteAllowed(i)&&i!=manager.PowerUps.TargetColor;
         }
     }
 }

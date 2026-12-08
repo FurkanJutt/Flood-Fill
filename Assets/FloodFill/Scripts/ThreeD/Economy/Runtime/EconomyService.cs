@@ -60,6 +60,7 @@ namespace FloodFill.ThreeD.Economy
             if(!Ensure()){error=LastError;return false;}
             if(game==null||!game.CanChooseColor||game.State!=GameManager.GameState.Playing||kind<0||kind>4){error="Purchases are unavailable right now.";return false;}
             if(kind<4&&(game.PowerUps==null||!game.PowerUps.settings.enablePowerUpSystem||!game.PowerUps.settings.Definition((PowerUpKind)kind).enabled)){error="This power-up is unavailable.";return false;}
+            if(kind==0&&game.ColorMergeUsed){error="Color Merge has already been used this attempt.";return false;}
             token="purchase:"+Guid.NewGuid().ToString("N");revision=Data.revision;
             offer=new Offer{token=token,revision=revision,kind=kind,attempt=game.EconomyAttempt?.id,game=game};return true;
         }
@@ -68,6 +69,7 @@ namespace FloodFill.ThreeD.Economy
         {
             error=null;if(!Ensure()){error=LastError;return false;}
             if(offer==null||offer.token!=token||offer.kind!=kind||offer.revision!=revision||offer.game==null||offer.game.State!=GameManager.GameState.Playing||offer.game.IsLoading||offer.game.EconomyAttempt?.id!=offer.attempt){error="This purchase offer is no longer active.";return false;}
+            if(kind==0&&offer.game.ColorMergeUsed){error="Color Merge has already been used this attempt.";return false;}
             string reason=null;
             bool ok=PowerUpInventory.TransactEconomy(s=>
             {
@@ -122,7 +124,7 @@ namespace FloodFill.ThreeD.Economy
                     string key=item.identifier.ToLowerInvariant().Replace(" ","");
                     if(key=="coin"||key=="coins")r.coins=checked(r.coins+item.quantity);
                     else if(key=="diamond"||key=="diamonds")r.diamonds=checked(r.diamonds+item.quantity);
-                    else {int kind=Array.IndexOf(new[]{"colorswap","smarthint","colorblast","undo","autosolver"},key);if(kind<0)throw new InvalidOperationException("Legacy reward type needs an explicit migration: "+item.identifier);r.powerUps[kind]=checked(r.powerUps[kind]+(int)item.quantity);}
+                    else {if(key=="colorswap")key="colormerge";int kind=Array.IndexOf(new[]{"colormerge","smarthint","colorblast","undo","autosolver"},key);if(kind<0)throw new InvalidOperationException("Legacy reward type needs an explicit migration: "+item.identifier);r.powerUps[kind]=checked(r.powerUps[kind]+(int)item.quantity);}
                 }
                 return r;
             }

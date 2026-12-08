@@ -128,8 +128,8 @@ namespace FloodFill.EditorTools
                 }
                 if(stage==11&&Ready())
                 {
-                    var target=game.BoardManager.ActiveCells.First(c=>c.ColorIndex==1);PowerUpInventory.Add(PowerUpKind.ColorSwap,1);
-                    Check(game.CommitPowerUpRecolor(PowerUpKind.ColorSwap,target,0,Resources.Load<PowerUpSettings>("FloodPowerUps")),"Direct winning power committed");
+                    var target=game.BoardManager.ActiveCells.First(c=>c.ColorIndex==1);PowerUpInventory.Add(PowerUpKind.ColorMerge,1);
+                    Check(game.CommitColorMerge(target.ColorIndex,0,Resources.Load<PowerUpSettings>("FloodPowerUps")),"Direct winning power committed");
                     Check(game.State==GameManager.GameState.Won&&game.MoveCount==0&&game.ScoringAttempt.accumulated==0&&game.ScoringAttempt.assisted,"Direct win gives no move points or normal move cost");
                     var sc=game.ScoringAttempt;Check(game.Score==GameBalanceMath.FinalScore(0,true,sc.difficulty,0,1,10,sc.balance),"Direct win completion bonus once");
                     Check(game.StartNumberedLevel(0,0,1),"Failed-attempt fixture");stage=12;return;
@@ -168,10 +168,10 @@ namespace FloodFill.EditorTools
                         for(int i=0;i<4;i++)
                         {
                             var c=board.ActiveCells[(i*37)%board.ActiveCells.Count];board.RecolorConnectedRegion(c,(c.ColorIndex+1)%board.PaletteCount);Check(board.ScoreRegionCount==Graph(board).RegionCount,"Normal DSU after separate-area move");
-                            board.TryPowerRecolor(c,(c.ColorIndex+1)%board.PaletteCount,i%2==0,settings);Check(board.ScoreRegionCount==Graph(board).RegionCount,"Swap/blast split rebuild matches graph");
+                            board.TryPowerRecolor(c,(c.ColorIndex+1)%board.PaletteCount,i%2==0,settings);Check(board.ScoreRegionCount==Graph(board).RegionCount,"Merge/blast region rebuild matches graph");
                         }
                     }
-                    File.WriteAllText("/tmp/FloodGameBalanceVerification.txt","PASS: "+checks+" Unity assertions. Real numbered gameplay, scoring, Undo, Continue frozen configuration, legacy checkpoint, restart, immutable definition bytes, bonus idempotence, permanent stars, both available custom modes completed, hint assistance, direct power-up win, failure score/record protection, all 12 mode/difficulty initial allowances, independent graph comparisons on every supported size 4 through 20 and normal/swap/blast changes. Isolated profile only.\n");
+                    File.WriteAllText("/tmp/FloodGameBalanceVerification.txt","PASS: "+checks+" Unity assertions. Real numbered gameplay, scoring, Undo, Continue frozen configuration, legacy checkpoint, restart, immutable definition bytes, bonus idempotence, permanent stars, both available custom modes completed, hint assistance, direct power-up win, failure score/record protection, all 12 mode/difficulty initial allowances, independent graph comparisons on every supported size 4 through 20 and normal/merge/blast changes. Isolated profile only.\n");
                     EditorApplication.update-=Tick;EditorApplication.Exit(0);
                 }
             }

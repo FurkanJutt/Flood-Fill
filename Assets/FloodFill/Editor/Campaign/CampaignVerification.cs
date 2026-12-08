@@ -153,9 +153,9 @@ namespace FloodFill.EditorTools
                     Check(game.ActiveLevelDefinition.progressionVersion==Rules.configurationVersion,"New definition version stamped");
                     if(mode==2)Check(game.ActiveLevelDefinition.itemIdentifier=="Orange","Meaningful low resolution item fallback recorded");
                     Check(game.SecondaryGoals!=null&&game.PowerUps!=null,"Goals and powerups initialized at four");
-                    string before=File.ReadAllText(SessionPersistence.SavePath);int count=PowerUpInventory.Quantity(PowerUpKind.ColorSwap);
+                    string before=File.ReadAllText(SessionPersistence.SavePath);int count=PowerUpInventory.Quantity(PowerUpKind.ColorMerge);
                     Check(!game.StartNumberedLevel(1,3,1)&&!game.StartConfiguredGame(1,7,3),"Blocked starts during active game");
-                    Check(before==File.ReadAllText(SessionPersistence.SavePath)&&game.NumberedMode==mode&&game.NumberedLevel==1&&PowerUpInventory.Quantity(PowerUpKind.ColorSwap)==count,"Blocked entry preserves checkpoint, identity and inventory");
+                    Check(before==File.ReadAllText(SessionPersistence.SavePath)&&game.NumberedMode==mode&&game.NumberedLevel==1&&PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==count,"Blocked entry preserves checkpoint, identity and inventory");
                     // Only this unique isolated profile opts into achievement verification; production batch exclusion stays intact.
                     game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;
                     undoCount=PowerUpInventory.Quantity(PowerUpKind.Undo);

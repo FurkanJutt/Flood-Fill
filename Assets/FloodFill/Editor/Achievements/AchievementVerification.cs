@@ -100,8 +100,8 @@ namespace FloodFill.EditorTools
                         // Explicit opt-in only inside this isolated verification company/profile.
                         game.CurrentAchievementAttempt.eligible=true;attemptId=game.CurrentAchievementAttempt.id;
                         target=game.BoardManager.StartingVoxel;uses=service.Engine.Statistics().powerUses[0];
-                        Check(!game.CommitPowerUpRecolor(PowerUpKind.ColorSwap,target,target.ColorIndex,game.PowerUps.settings),"Invalid same-color Swap rejected");Check(service.Engine.Statistics().powerUses[0]==uses,"Invalid action not counted");
-                        Check(game.CommitPowerUpRecolor(PowerUpKind.ColorSwap,target,(target.ColorIndex+1)%6,game.PowerUps.settings),"Actual Swap committed");Check(service.Engine.Statistics().powerUses[0]==uses+1,"Successful Swap counted");
+                        Check(!game.CommitColorMerge(target.ColorIndex,target.ColorIndex,game.PowerUps.settings),"Invalid same-color Merge rejected");Check(service.Engine.Statistics().powerUses[0]==uses,"Invalid action not counted");
+                        Check(game.CommitColorMerge(target.ColorIndex,(target.ColorIndex+1)%6,game.PowerUps.settings),"Actual Merge committed");Check(service.Engine.Statistics().powerUses[0]==uses+1,"Successful Merge counted");
                         checkpoint=game.CapturePowerUpCheckpoint();SessionPersistence.Save(checkpoint);Check(service.Engine.Statistics().powerUses[0]==uses+1,"Duplicate checkpoint action ignored");
                         game.PauseGame();pausedSeconds=game.ElapsedSeconds;waitUntil=EditorApplication.timeSinceStartup+.3;stage++;break;
                     case 3:
@@ -135,16 +135,18 @@ namespace FloodFill.EditorTools
                         }
                         saved.board.currentPlayerColor=1;
                         Check(game.BoardManager.RestorePersistentState(saved.board,Enumerable.Range(0,6).Select(i=>game.BoardManager.PaletteColor(i)).ToArray()),"Controlled bridge fixture restored");
+                        typeof(GameManager).GetMethod("ResetPowerUpAttempt",Private).Invoke(game,null);
                         typeof(GameManager).GetMethod("InitializeAchievementConnections",Private).Invoke(game,null);
                         var bits=new byte[(game.BoardManager.Width*game.BoardManager.Height*game.BoardManager.Depth+7)/8];bits[0]=1;game.CurrentAchievementAttempt.capturedBits=Convert.ToBase64String(bits);
                         target=game.BoardManager.StartingVoxel;
-                        Check(game.CommitPowerUpRecolor(PowerUpKind.ColorSwap,target,0,game.PowerUps.settings),"Bridge Swap committed");
-                        Check(game.CurrentAchievementAttempt.lastAction.connected>=50&&game.CurrentAchievementAttempt.lastAction.merged==2,"Swap distinguishes direct edit from newly joined components");
+                        Check(game.CommitColorMerge(target.ColorIndex,0,game.PowerUps.settings),"Global Merge joins bridge components");
+                        Check(game.CurrentAchievementAttempt.lastAction.connected>=50&&game.CurrentAchievementAttempt.lastAction.merged==2,"Merge distinguishes direct edit from newly joined components");
                         Check(service.Engine.Progress(D(107),D(107).tiers[0]).completed,"Small Move, Big Impact uses real connected cubes");
                         waitUntil=EditorApplication.timeSinceStartup+.5;stage++;break;
                     case 7:
                         if(Time.time<game.BoardManager.VisualsSettledAt)return;
-                        Check(game.CommitPowerUpRecolor(PowerUpKind.ColorSwap,game.BoardManager.StartingVoxel,1,game.PowerUps.settings),"Bridge split committed");
+                        Check(!game.CommitColorMerge(game.BoardManager.StartingVoxel.ColorIndex,1,game.PowerUps.settings),"Second Merge is blocked in the same attempt");
+                        Check(game.CommitPowerUpRecolor(PowerUpKind.ColorBlast,game.BoardManager.StartingVoxel,1,game.PowerUps.settings),"Existing Blast can split the joined region");
                         waitUntil=EditorApplication.timeSinceStartup+.5;stage++;break;
                     case 8:
                         if(Time.time<game.BoardManager.VisualsSettledAt)return;

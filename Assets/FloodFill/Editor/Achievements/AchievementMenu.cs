@@ -141,7 +141,7 @@ namespace FloodFill.EditorTools
             if(action)
             {
                 foreach(string field in new[]{"powerKind","minimumDirect","minimumMerged","minimumConnected","minimumCapturePercent","hintFollowed","requireWin"})Field(f,field);
-                EditorGUILayout.LabelField("Power: -2 any successful power, -1 unrestricted, 0 Swap, 1 Hint, 2 Blast, 3 Undo.",EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField("Power: -2 any successful power, -1 unrestricted, 0 Merge, 1 Hint, 2 Blast, 3 Undo.",EditorStyles.wordWrappedMiniLabel);
             }
             if(win||action&&f.FindPropertyRelative("requireWin").boolValue)
                 foreach(string field in new[]{"stars","goals","allGoals","finalColor","maxSeconds","maxMoveRatio","maxTargetColors","minimumFailures","finalMove","noZeroMoves","normalFinish","powerKinds","improvedMoves","improvedTime","improvedScore","improvedGoals","oneToThreeStars","minPowerUses"})Field(f,field);
@@ -185,7 +185,7 @@ namespace FloodFill.EditorTools
             {
                 Field(t,"rewardCoins");Field(t,"rewardDiamonds");
                 var power=t.FindPropertyRelative("guaranteedPowerUps");if(power.arraySize!=5)power.arraySize=5;
-                string[] names={"Guaranteed Color Swap","Guaranteed Smart Hint","Guaranteed Color Blast","Guaranteed Undo","Guaranteed Auto Solver"};
+                string[] names={"Guaranteed Color Merge","Guaranteed Smart Hint","Guaranteed Color Blast","Guaranteed Undo","Guaranteed Auto Solver"};
                 for(int i=0;i<4;i++)EditorGUILayout.PropertyField(power.GetArrayElementAtIndex(i),new GUIContent(names[i]));
                 if(selected.definition.hidden)
                 {
@@ -200,7 +200,7 @@ namespace FloodFill.EditorTools
             {
                 var reward=EconomyService.AuthoredReward(selected.definition,selected.definition.tiers[index]);
                 string preview="Coins "+reward.coins+" · Diamonds "+reward.diamonds+" · Random regular ×"+reward.randomRegular;
-                for(int i=0;i<5;i++)if(reward.powerUps[i]>0)preview+=" · "+new[]{"Swap","Hint","Blast","Undo","Auto Solver"}[i]+" ×"+reward.powerUps[i];
+                for(int i=0;i<5;i++)if(reward.powerUps[i]>0)preview+=" · "+new[]{"Merge","Hint","Blast","Undo","Auto Solver"}[i]+" ×"+reward.powerUps[i];
                 EditorGUILayout.HelpBox(preview+"\nRandom contents are selected and persisted on completion. Existing pending rewards never change with this preview.",MessageType.Info);
             }
             catch(Exception e){EditorGUILayout.HelpBox(e.Message,MessageType.Error);}
@@ -287,7 +287,7 @@ namespace FloodFill.EditorTools
             if(testEngine==null)testEngine=new AchievementEngine(database.Load(),new AchievementSaveData());
             if(Application.isPlaying)
             {
-                var real=AchievementService.Instance;if(real!=null&&real.Ready){var stats=real.Engine.Statistics();EditorGUILayout.LabelField("Lifetime wins / failures / attempts",$"{stats.wins} / {stats.failures} / {stats.attempts}");EditorGUILayout.LabelField("Lifetime Swap / Hint / Blast / Undo",$"{stats.powerUses[0]} / {stats.powerUses[1]} / {stats.powerUses[2]} / {stats.powerUses[3]}");EditorGUILayout.LabelField("Read-only live statistics",$"Active hours: {real.Engine.Data.activeSeconds/3600:0.##} · Records: {real.Engine.Data.levels.Count}");var game=UnityEngine.Object.FindAnyObjectByType<FloodFill.ThreeD.GameManager>();var a=game?.CurrentAchievementAttempt;if(a!=null)EditorGUILayout.LabelField("Current attempt",$"{a.id} · moves {a.moves} · eligible {a.eligible}");}
+                var real=AchievementService.Instance;if(real!=null&&real.Ready){var stats=real.Engine.Statistics();EditorGUILayout.LabelField("Lifetime wins / failures / attempts",$"{stats.wins} / {stats.failures} / {stats.attempts}");EditorGUILayout.LabelField("Lifetime Merge / Hint / Blast / Undo",$"{stats.powerUses[0]} / {stats.powerUses[1]} / {stats.powerUses[2]} / {stats.powerUses[3]}");EditorGUILayout.LabelField("Read-only live statistics",$"Active hours: {real.Engine.Data.activeSeconds/3600:0.##} · Records: {real.Engine.Data.levels.Count}");var game=UnityEngine.Object.FindAnyObjectByType<FloodFill.ThreeD.GameManager>();var a=game?.CurrentAchievementAttempt;if(a!=null)EditorGUILayout.LabelField("Current attempt",$"{a.id} · moves {a.moves} · eligible {a.eligible}");}
             }
             if(GUILayout.Button("Inspect Saved Player Data (Read Only)"))
             {

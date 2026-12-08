@@ -270,3 +270,10 @@ The disposable Unity live regression passed **396 checks** with no script compil
 Notifications now wait for the main menu or a settled victory screen. Navigation immediately hides an interrupted banner without acknowledging it, so the next eligible screen can present it again. Achievement tiers use their existing persisted completed/seen state, including bounded-queue overflow; progression unlocks keep their original notice IDs until acknowledged. Generic content messages are saved in a profile-scoped pending list. Notifications are also deferred while the splash handoff holds time at zero. Reward inspection no longer marks unshown banners as seen.
 
 The isolated Unity regression passed **21 checks**: gameplay and preview suppression, startup-cover deferral, victory delivery, navigation interruption, recreated presenter recovery, generic-message persistence, overflow refill, acknowledgement and disk reload. The test uses an empty scene with the authored notification prefab and disposable player data. Production scripts compiled successfully.
+
+
+### Color Merge curriculum, 8 December 2026
+
+Curriculum version 3 replaces Color Swap with whole-object Color Merge. The current sequence is Basics → Color Blast → Smart Hint → Color Merge → Undo → Auto Solver. Levels 1, 3, 5 and 6 retain their original serialized teaching data. The power-up bar now places Blast, Hint and Merge from left to right. Compatible old lessons resume their boards; unfinished old curricula receive missing teaching through durable catch-up routing. Completed onboarding is not repeated. Merge's free mandatory demonstration consumes its once-per-attempt limit but no permanent stock.
+
+The implementation and migration details, complete modified-file list and validation limits are recorded in `ColorMergeImplementationReport.txt`; individual test results are in `ColorMergeVerificationResults.txt`. The full six-lesson regression passed 389 checks with the revised flow and retained practice/Continue isolation.

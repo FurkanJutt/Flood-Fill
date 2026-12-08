@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b5061978e624df2926fc77677472729, type: 3}
   m_Name: FloodTutorial
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialConfiguration
-  definitionVersion: 2
+  definitionVersion: 3
   reminderSeconds: 6
   independentHintSeconds: 15
   guidanceCooldown: 12
@@ -55,19 +55,19 @@ MonoBehaviour:
       seconds: 0
       estimatedTiming: 0
   - level: 2
-    title: Color Swap
-    introduction: Color Swap changes a single cube. Use one FREE tutorial demonstration
-      to connect the two blue groups.
-    colors: 040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff02000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000
+    title: Color Blast
+    introduction: Color Blast changes a cube and its occupied face-neighbors to your
+      color. The hollow shell can have fewer than seven targets. Try one FREE demonstration.
+    colors: 010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff04000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000
     target: 61
-    color: 4
-    mergeColor: 0
-    witnessRegions: 0100000000000000
-    witnessColors: 0400000002000000
+    color: 1
+    mergeColor: 5
+    witnessRegions: 000000000000000000000000
+    witnessColors: 020000000500000004000000
     goals:
     - id: tutorial.v1.2.moves
       type: 0
-      target: 8
+      target: 9
       deadline: 0
       color: -1
       count: 0
@@ -77,7 +77,7 @@ MonoBehaviour:
       type: 1
       target: 0
       deadline: 0
-      color: 2
+      color: 4
       count: 0
       seconds: 0
       estimatedTiming: 0
@@ -85,7 +85,7 @@ MonoBehaviour:
       type: 6
       target: 3
       deadline: 0
-      color: 3
+      color: 0
       count: 0
       seconds: 0
       estimatedTiming: 0
@@ -125,19 +125,21 @@ MonoBehaviour:
       seconds: 0
       estimatedTiming: 0
   - level: 4
-    title: Color Blast
-    introduction: Color Blast changes a cube and its occupied face-neighbors to your
-      color. The hollow shell can have fewer than seven targets. Try one FREE demonstration.
-    colors: 010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff04000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000
+    title: Color Merge
+    introduction: Color Merge changes every block of one color across the entire
+      puzzle, including disconnected groups and hidden sides. Select a source, select
+      another existing destination color, then confirm. It uses no normal move, and
+      can be used once per attempt.
+    colors: 040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff02000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000
     target: 61
-    color: 1
+    color: 4
     mergeColor: 5
-    witnessRegions: 000000000000000000000000
-    witnessColors: 020000000500000004000000
+    witnessRegions: 0100000000000000
+    witnessColors: 0400000002000000
     goals:
     - id: tutorial.v1.4.moves
       type: 0
-      target: 9
+      target: 8
       deadline: 0
       color: -1
       count: 0
@@ -147,7 +149,7 @@ MonoBehaviour:
       type: 1
       target: 0
       deadline: 0
-      color: 4
+      color: 2
       count: 0
       seconds: 0
       estimatedTiming: 0
@@ -155,7 +157,7 @@ MonoBehaviour:
       type: 6
       target: 3
       deadline: 0
-      color: 0
+      color: 3
       count: 0
       seconds: 0
       estimatedTiming: 0
@@ -253,19 +255,6 @@ MonoBehaviour:
     nextStep: 
     instruction: Press Undo. It returns the last action and move. It does not rewind
       time or refund spent power-ups. Only one action is kept.
-  - lesson: 4
-    id: power
-    nextStep: 
-    instruction: Select Color Blast, choose purple and tap the highlighted cube.
-  - lesson: 4
-    id: intro
-    nextStep: 
-    instruction: Color Blast changes a cube and its occupied face-neighbors to your
-      color. The hollow shell can have fewer than seven targets.
-  - lesson: 4
-    id: independent
-    nextStep: 
-    instruction: Your turn! Merge regions and finish the board.
   - lesson: 3
     id: independent
     nextStep: 
@@ -282,19 +271,6 @@ MonoBehaviour:
     id: intro
     nextStep: 
     instruction: Smart Hint recommends a useful next move.
-  - lesson: 2
-    id: independent
-    nextStep: 
-    instruction: Your turn! Merge regions and finish the board.
-  - lesson: 2
-    id: power
-    nextStep: 
-    instruction: select Color Swap, choose blue and tap the highlighted cube.
-  - lesson: 2
-    id: intro
-    nextStep: 
-    instruction: Color Swap changes a single cube. Use it to connect the two blue
-      groups.
   - lesson: 1
     id: reset-view
     nextStep: 

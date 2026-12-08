@@ -147,7 +147,10 @@ namespace FloodFill.ThreeD.Achievements
     {
         public string key;
         public int mode,difficulty,level,size,occupied,budget,stars,bestMoves,failures;
-        public bool completed,hasTime,hasScore,legacy,goalsKnown,custom,swapFinish,blastFinish,hadOneStar,solverCompleted;
+        // Legacy JSON field name is retained: JsonUtility does not migrate these saved keys via aliases.
+        public bool swapFinish;
+        public bool mergeFinish {get=>swapFinish;set=>swapFinish=value;}
+        public bool completed,hasTime,hasScore,legacy,goalsKnown,custom,blastFinish,hadOneStar,solverCompleted;
         public double bestSeconds;
         public int scoreVersion=1;
         public List<AchievementScoreRecord> scoreRecords=new List<AchievementScoreRecord>();
@@ -174,7 +177,10 @@ namespace FloodFill.ThreeD.Achievements
         public string key;
         public int scoreVersion=1;
         public int mode,difficulty,size;public bool custom;
-        public long attempts,wins,failures,abandons,restarts,replayWins,normalMoves,capturedCubes,score,savedMoves,hintsFollowed,maxMultiplierUses,swapMerge3Uses;
+        // Storage compatibility only; slot-zero usage now exclusively means Color Merge.
+        public long swapMerge3Uses;
+        public long merge3Uses {get=>swapMerge3Uses;set=>swapMerge3Uses=value;}
+        public long attempts,wins,failures,abandons,restarts,replayWins,normalMoves,capturedCubes,score,savedMoves,hintsFollowed,maxMultiplierUses;
         public int[] powerUses=new int[4];
         public long[] powerDirectCubes=new long[4],powerConnectedCubes=new long[4],powerMergedRegions=new long[4];
         public int peakRawCapture,peakRawMerge,peakComponentSize,peakRegionReduction,peakQualifyingRegions;

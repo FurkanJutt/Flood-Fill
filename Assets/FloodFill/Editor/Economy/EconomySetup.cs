@@ -187,7 +187,7 @@ namespace FloodFill.EditorTools
         private static void CreatePurchase()
         {
             var root=Overlay("PowerUpReplenishment",out var panel,1320);
-            Text("PowerName",panel,"Color Swap",0,530,820,72,42);
+            Text("PowerName",panel,"Color Merge",0,530,820,72,42);
             var icon=Image("PowerIcon",panel,visuals.powerUps[0],0,390,150,150);icon.preserveAspect=true;
             Text("Description",panel,"Add one power-up to your inventory.",0,235,820,140,26);
             Text("Stock",panel,"AVAILABLE: 0",0,130,760,44,28);

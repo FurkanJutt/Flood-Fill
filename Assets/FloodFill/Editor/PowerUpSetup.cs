@@ -66,7 +66,7 @@ namespace FloodFill.EditorTools
             settings=ScriptableObject.CreateInstance<PowerUpSettings>();settings.outlineMaterial=material;
             var audio=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FloodFill/Audio/FloodAudioManager.prefab").GetComponent<AudioManager>();
             settings.selectionSound=audio.colorSelected.clip;settings.cancellationSound=audio.buttonCancel.clip;
-            settings.colorSwap.activationSound=audio.buttonConfirm.clip;settings.colorBlast.activationSound=audio.blockColorChange.clip;
+            settings.colorMerge.activationSound=audio.buttonConfirm.clip;settings.colorBlast.activationSound=audio.blockColorChange.clip;
             settings.hintActivationSound=audio.colorSelected.clip;settings.hintRevealedSound=audio.buttonConfirm.clip;
             settings.invalidActionSound=audio.buttonCancel.clip;settings.unavailableSound=audio.buttonCancel.clip;
             AssetDatabase.CreateAsset(settings,SettingsPath);return settings;
@@ -84,7 +84,7 @@ namespace FloodFill.EditorTools
             var root=Rect("PowerUpBar",null,new Vector2(790,110));
             var row=root.gameObject.AddComponent<HorizontalLayoutGroup>();row.spacing=settings.buttonSpacing;row.childControlHeight=row.childControlWidth=true;row.childForceExpandHeight=row.childForceExpandWidth=true;
             var bar=root.gameObject.AddComponent<PowerUpBar>();bar.buttons=new Button[3];bar.backgrounds=new Image[3];bar.icons=new Image[3];bar.backgroundStates=new UIState[3];bar.iconStates=new UIState[3];bar.names=new TMP_Text[3];bar.quantities=new TMP_Text[3];
-            string[] labels={"COLOR SWAP","SMART HINT","COLOR BLAST"};
+            string[] labels={"COLOR MERGE","SMART HINT","COLOR BLAST"};
             for(int i=0;i<3;i++)
             {
                 var rect=Rect(labels[i],root,settings.buttonSize);var element=rect.gameObject.AddComponent<LayoutElement>();element.flexibleWidth=1;
@@ -97,6 +97,8 @@ namespace FloodFill.EditorTools
                 var quantity=Text("Quantity",rect,font,"3",25);quantity.rectTransform.anchorMin=quantity.rectTransform.anchorMax=new Vector2(.9f,.75f);quantity.rectTransform.sizeDelta=new Vector2(46,35);quantity.rectTransform.anchoredPosition=Vector2.zero;
                 bar.buttons[i]=button;bar.backgrounds[i]=image;bar.icons[i]=sprite;bar.names[i]=title;bar.quantities[i]=quantity;
             }
+            bar.buttons[2].transform.SetSiblingIndex(0);bar.buttons[1].transform.SetSiblingIndex(1);bar.buttons[0].transform.SetSiblingIndex(2);
+            if(settings.colorMergeIcon!=null){bar.iconStates[0].normalSprite=bar.iconStates[0].selectedSprite=bar.iconStates[0].disabledSprite=settings.colorMergeIcon;bar.iconStates[0].Apply(false);}
             try{return PrefabUtility.SaveAsPrefabAsset(root.gameObject,BarPath);}finally{UnityEngine.Object.DestroyImmediate(root.gameObject);}
         }
         private static void InstallHud(PowerUpSettings settings)

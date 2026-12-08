@@ -57,7 +57,7 @@ namespace FloodFill.ThreeD.PowerUps
             ownsTutorialVisibility=false;
             LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
         }
-        private static readonly string[] Labels={"COLOR SWAP","SMART HINT","COLOR BLAST"};
+        private static readonly string[] Labels={"COLOR MERGE","SMART HINT","COLOR BLAST"};
         private void Awake()
         {
             quantitySizes=new Vector2[quantities.Length];quantityWrapping=new TextWrappingModes[quantities.Length];
@@ -87,7 +87,7 @@ namespace FloodFill.ThreeD.PowerUps
             {
                 var kind=(PowerUpKind)i;var def=settings.Definition(kind);bool selected=owner.SelectedKind==kind;
                 ApplyTutorialVisibility(i,Tutorial.TutorialPolicy.Visible(kind));
-                bool usable=owner.Available(kind);buttons[i].interactable=Tutorial.TutorialPolicy.AllowPower(kind)&&settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||!Tutorial.TutorialPolicy.Practice&&PowerUpInventory.Quantity(kind)==0);
+                bool usable=owner.Available(kind);buttons[i].interactable=(kind!=PowerUpKind.ColorMerge||!owner.game.ColorMergeUsed)&&Tutorial.TutorialPolicy.AllowPower(kind)&&settings.enablePowerUpSystem&&def.enabled&&owner.CanSelect&&(usable||selected||!Tutorial.TutorialPolicy.Practice&&PowerUpInventory.Quantity(kind)==0);
                 bool disabled=!buttons[i].interactable&&!selected;
                 backgroundStates[i].ApplyState(selected,disabled);
                 iconStates[i].ApplyState(selected,disabled);
@@ -97,7 +97,7 @@ namespace FloodFill.ThreeD.PowerUps
                 quantities[i].textWrappingMode=free?TextWrappingModes.NoWrap:quantityWrapping[i];
                 quantities[i].rectTransform.sizeDelta=free?new Vector2(Mathf.Max(92,quantitySizes[i].x),quantitySizes[i].y):quantitySizes[i];
                 quantities[i].text=free?"FREE":settings.Unlimited?"∞":Tutorial.TutorialPolicy.Quantity(kind).ToString();
-                names[i].gameObject.SetActive(settings.showPowerUpNames);names[i].text=owner.State==PowerUpState.Calculating&&i==1?"CALCULATING…":Labels[i];
+                names[i].gameObject.SetActive(settings.showPowerUpNames);names[i].text=kind==PowerUpKind.ColorMerge&&owner.game.ColorMergeUsed?"COLOR MERGE · USED":owner.State==PowerUpState.Calculating&&i==1?"CALCULATING…":Labels[i];
                 if(owner.State!=PowerUpState.Calculating)icons[i].rectTransform.localRotation=Quaternion.identity;
             }
         }

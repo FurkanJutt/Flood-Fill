@@ -74,7 +74,7 @@ namespace FloodFill.EditorTools
                     var view=ui.GetComponentInChildren<EconomyUI>(true);Check(view.rewardPopup.activeSelf,"Real pending reward popup opens");
                     long coins=EconomyService.Coins,diamonds=EconomyService.Diamonds;view.claim.onClick.Invoke();
                     Check(EconomyService.Coins==coins+15&&EconomyService.Diamonds==diamonds+2,"Claim updates currencies exactly once");
-                    Check(PowerUpInventory.Quantity(PowerUpKind.ColorSwap)==1,"Claim adds item to cleared inventory");
+                    Check(PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==1,"Claim adds item to cleared inventory");
                     Check(EconomyService.Reward("test.lifecycle.tier").claimed&&!view.rewardPopup.activeSelf,"Claim finishes and closes popup");
                     Check(!EconomyService.Claim("test.lifecycle/claim",out _),"Claim cannot duplicate");
                     UnityEngine.Object.DestroyImmediate(parent);stage=1;

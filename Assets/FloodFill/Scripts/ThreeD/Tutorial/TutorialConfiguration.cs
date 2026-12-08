@@ -34,7 +34,7 @@ namespace FloodFill.ThreeD.Tutorial
         {foreach(var rule in steps)if((rule.lesson==0||rule.lesson==lesson)&&rule.id==id&&!string.IsNullOrWhiteSpace(rule.instruction))return rule.instruction;return fallback;}
         public string Next(int lesson,string id,string fallback)
         {foreach(var rule in steps)if((rule.lesson==0||rule.lesson==lesson)&&rule.id==id&&!string.IsNullOrWhiteSpace(rule.nextStep))return rule.nextStep;return fallback;}
-        public static string[] StepIds(int level)=>level==1?new[]{"objective","choose","recolor","merge","moves","time","score","coverage","orbit","pan","zoom","reset-view","independent"}:level==3?new[]{"intro","hint","hint-follow","independent"}:level==5?new[]{"intro","undo-move","undo","undo-wait","independent"}:level==6?new[]{"intro","solver-info","independent"}:new[]{"intro","power","independent"};
+        public static string[] StepIds(int level)=>level==1?new[]{"objective","choose","recolor","merge","moves","time","score","coverage","orbit","pan","zoom","reset-view","independent"}:level==4?new[]{"intro","merge-source","merge-destination","merge-confirm","independent"}:level==3?new[]{"intro","hint","hint-follow","independent"}:level==5?new[]{"intro","undo-move","undo","undo-wait","independent"}:level==6?new[]{"intro","solver-info","independent"}:new[]{"intro","power","independent"};
         public string DefaultInstruction(int level,string id)
         {
             var lesson=Lesson(level);
@@ -53,7 +53,10 @@ namespace FloodFill.ThreeD.Tutorial
                 case "zoom":return "Pinch to zoom. On desktop, scroll the mouse wheel.";
                 case "reset-view":return "Double-tap anywhere to reset the board’s position and zoom. On desktop, double-click.";
                 case "intro":return lesson.introduction;
-                case "power":return "FREE tutorial use: select "+(level==2?"Color Swap":"Color Blast")+", choose "+TutorialLesson.ColorName(lesson.color)+" and tap the highlighted cube.";
+                case "power":return "FREE tutorial use: select "+"Color Blast"+", choose "+TutorialLesson.ColorName(lesson.color)+" and tap the highlighted cube.";
+                case "merge-source":return "FREE tutorial use: select Color Merge, then choose "+TutorialLesson.ColorName(lesson.color)+" as the source. Every block of that color is affected, including disconnected groups and hidden sides.";
+                case "merge-destination":return "Choose "+TutorialLesson.ColorName(lesson.mergeColor)+" as the destination. Both colors must exist; the source color will disappear.";
+                case "merge-confirm":return "Confirm Color Merge. All matching blocks change together, using no move. Color Merge is available only once per attempt, even after Undo.";
                 case "hint":return "Press Smart Hint for one FREE tutorial recommendation. Follow it yourself.";
                 case "hint-follow":return "Choose the recommended color and tap the highlighted region. This hint does not play the move for you.";
                 case "undo-move":return "Choose "+TutorialLesson.ColorName(lesson.color)+(definitionVersion>=2?", a color absent from this board, and tap this region. Then undo it.":" and tap this region. Then undo it.");

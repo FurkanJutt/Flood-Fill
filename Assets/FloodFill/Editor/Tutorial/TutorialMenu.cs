@@ -16,7 +16,7 @@ namespace FloodFill.EditorTools
         void DrawStepText(TutorialConfiguration config)
         {
             EditorGUILayout.LabelField("Tutorial step text",EditorStyles.boldLabel);
-            textLesson=EditorGUILayout.Popup("Tutorial level",textLesson-1,new[]{"1 · Basics","2 · Color Swap","3 · Smart Hint","4 · Color Blast","5 · Undo","6 · Auto Solver"})+1;
+            textLesson=EditorGUILayout.Popup("Tutorial level",textLesson-1,new[]{"1 · Basics","2 · Color Blast","3 · Smart Hint","4 · Color Merge","5 · Undo","6 · Auto Solver"})+1;
             var ids=TutorialConfiguration.StepIds(textLesson);
             textStep=Mathf.Clamp(textStep,0,ids.Length-1);
             var labels=Array.ConvertAll(ids,id=>ObjectNames.NicifyVariableName(id.Replace('-', ' ')));
@@ -60,7 +60,7 @@ namespace FloodFill.EditorTools
                 }
                 }
             }
-            EditorGUILayout.LabelField("Introduction levels", "Swap 2 · Hint 3 · Blast 4 · Undo 5 · Solver 6");
+            EditorGUILayout.LabelField("Introduction levels", "Blast 2 · Hint 3 · Merge 4 · Undo 5 · Solver 6");
             EditorGUILayout.LabelField("Demo allowance", "One successful free demonstration per new lesson/attempt");
             EditorGUILayout.Space();EditorGUILayout.LabelField("Isolated development testing",EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Selected profile",string.IsNullOrEmpty(ProfilePaths.EditorTestRoot)?"Real profile (test actions unavailable)":ProfilePaths.EditorTestRoot);

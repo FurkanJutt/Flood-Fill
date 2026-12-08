@@ -43,8 +43,8 @@ namespace FloodFill.EditorTools
             if(config==null)
             {
                 config=ScriptableObject.CreateInstance<TutorialConfiguration>();config.lessons=new TutorialLesson[6];
-                string[] titles={"The basics","Color Swap","Smart Hint","Color Blast","Undo","Auto Solver"};
-                string[] intro={"Make the entire connected board one color.","Color Swap changes a single cube. Let's use one FREE tutorial demonstration to connect two green groups.","Smart Hint recommends a useful next move. Your tutorial demonstration is FREE and you play the move yourself.","Color Blast changes a cube and its occupied face-neighbors to your color. The hollow shell can have fewer than seven targets. Try one FREE demonstration.","Undo reverses your last eligible board action and returns its move. We will make a safe move and undo it for FREE.","Auto Solver can finish a board automatically when a validated solution fits your remaining moves. It is optional: you can complete this lesson yourself."};
+                string[] titles={"The basics","Color Merge","Smart Hint","Color Blast","Undo","Auto Solver"};
+                string[] intro={"Make the entire connected board one color.","Color Merge affects every source-colored block across the entire puzzle.","Smart Hint recommends a useful next move. Your tutorial demonstration is FREE and you play the move yourself.","Color Blast changes a cube and its occupied face-neighbors to your color. The hollow shell can have fewer than seven targets. Try one FREE demonstration.","Undo reverses your last eligible board action and returns its move. We will make a safe move and undo it for FREE.","Auto Solver can finish a board automatically when a validated solution fits your remaining moves. It is optional: you can complete this lesson yourself."};
                 var palette=new[]{new Color(.25f,.78f,.38f),new Color(.62f,.32f,.86f),new Color(.98f,.82f,.2f),new Color(1,.52f,.16f),new Color(.2f,.48f,.95f),new Color(.3f,.82f,.8f)};
                 for(int n=0;n<6;n++)
                 {

@@ -157,6 +157,7 @@ namespace FloodFill.ThreeD
             if(achievementAttempt==null)return;achievementAttempt.eligible=false;achievementAttempt.ineligibleReason=reason;
         }
         private AchievementProbe BeforeAchievementAction(VoxelCell target,int color,bool blast)=>ProbeAchievementAction(target,color,blast?2:-1);
+        private AchievementProbe BeforeMergeAchievementAction(VoxelCell target,int color)=>ProbeAchievementAction(target,color,4);
         private AchievementProbe BeforeDirectAchievementAction(VoxelCell target,int color,bool blast)=>ProbeAchievementAction(target,color,blast?2:0);
         private AchievementProbe ProbeAchievementAction(VoxelCell target,int color,int kind)
         {
@@ -166,10 +167,11 @@ namespace FloodFill.ThreeD
             var probe=reusableAchievementProbe;probe.color=color;probe.score=Score;probe.direct=0;probe.followed=false;probe.targetComponents.Clear();probe.sourceLogical=boardManager.LogicalIndex(target);
             if(a.hintPaid&&a.hintColor==color&&a.hintRevision==boardManager.PowerUpRevision)probe.followed=Array.IndexOf(a.hintPrimary,probe.sourceLogical)>=0;
             achievementEdited.Clear();achievementVisited.Clear();
-            if(kind==-1)CollectAchievementComponent(target,achievementEdited);else if(kind==2)boardManager.GetPowerTargets(target,true,achievementEdited);else achievementEdited.Add(target);
+            if(kind==4){foreach(var cell in boardManager.ActiveCells)if(cell.ColorIndex==target.ColorIndex)achievementEdited.Add(cell);}
+            else if(kind==-1)CollectAchievementComponent(target,achievementEdited);else if(kind==2)boardManager.GetPowerTargets(target,true,achievementEdited);else achievementEdited.Add(target);
             foreach(var cell in achievementEdited)if(cell.ColorIndex!=color)probe.direct++;
             achievementVisited.Clear();achievementRawRegions.Clear();
-            if(kind==2)foreach(var original in achievementEdited)if(!achievementVisited.Contains(original))
+            if(kind==2||kind==4)foreach(var original in achievementEdited)if(!achievementVisited.Contains(original))
             {
                 CollectAchievementComponent(original,achievementQueue);int label=int.MaxValue;foreach(var c in achievementQueue)label=Math.Min(label,boardManager.LogicalIndex(c));achievementRawRegions.Add(label);
             }
@@ -184,9 +186,9 @@ namespace FloodFill.ThreeD
             }
             probe.rawConnected=0;foreach(var group in probe.targetComponents)
             {
-                probe.rawConnected+=group.Count;if(kind==2){int label=int.MaxValue;foreach(int id in group)label=Math.Min(label,id);achievementRawRegions.Add(label);}
+                probe.rawConnected+=group.Count;if(kind==2||kind==4){int label=int.MaxValue;foreach(int id in group)label=Math.Min(label,id);achievementRawRegions.Add(label);}
             }
-            probe.rawMerged=kind==2?Math.Max(0,achievementRawRegions.Count-1):probe.targetComponents.Count;
+            probe.rawMerged=(kind==2||kind==4)?Math.Max(0,achievementRawRegions.Count-1):probe.targetComponents.Count;
             return probe;
         }
         private void RecordAchievementAction(AchievementProbe probe,int kind,bool tutorialDemonstration=false)
@@ -200,6 +202,18 @@ namespace FloodFill.ThreeD
                 connected+=component.Count;if(achievementRoots.Add(root))merged++;
             }
             achievementFreshIds.Clear();int sourceDense=achievementLogicalToDense[probe.sourceLogical];
+            if(kind==0)
+            {
+                // Whole-color Merge can join several disconnected source groups to one destination.
+                // Count actual new historical unions, not merely distinct destination neighbors.
+                merged=0;
+                foreach(var cell in boardManager.ActiveCells)foreach(var direction in AchievementDirections)
+                {
+                    var neighbor=AchievementNeighbor(cell,direction);if(neighbor==null||neighbor.ColorIndex!=cell.ColorIndex)continue;
+                    int left=achievementLogicalToDense[boardManager.LogicalIndex(cell)],right=achievementLogicalToDense[boardManager.LogicalIndex(neighbor)];
+                    if(AchievementConnectionRoot(left)!=AchievementConnectionRoot(right)){merged++;JoinAchievementConnections(left,right);}
+                }
+            }
             foreach(var cell in boardManager.CapturedCells)
             {
                 int id=boardManager.LogicalIndex(cell);byte mask=(byte)(1<<(id&7));if((bits[id>>3]&mask)==0){achievementFreshIds.Add(id);bits[id>>3]|=mask;}

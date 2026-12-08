@@ -372,7 +372,7 @@ namespace FloodFill.ThreeD
         {
             Tutorial.TutorialPolicy.Activity();
             if(!Tutorial.TutorialPolicy.AllowColor(colorIndex))return;
-            if(CanChooseColor&&!Goals.SecondaryGoalsUI.ConsumedPointerThisFrame&&PowerUps!=null&&PowerUps.IsExecuting)PowerUps.CancelActivePowerUp();
+            if(CanChooseColor&&!Goals.SecondaryGoalsUI.ConsumedPointerThisFrame&&PowerUps!=null&&PowerUps.IsExecuting&&PowerUps.SelectedKind!=FloodFill.ThreeD.PowerUps.PowerUpKind.ColorMerge)PowerUps.CancelActivePowerUp();
             if (PowerUps != null && PowerUps.HandlePalette(colorIndex)) return;
             if (Goals.SecondaryGoalsUI.ConsumedPointerThisFrame || !CanInteract ||
                 colorIndex < 0 || colors == null || colorIndex >= colors.Length ||

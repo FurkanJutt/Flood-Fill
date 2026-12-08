@@ -225,7 +225,7 @@ namespace FloodFill.ThreeD
             if (developmentStatus == null || manager == null) return;
             developmentStatus.text = (manager.NumberedLevel > 0 ? "LEVEL " + manager.NumberedLevel : "CUSTOM LEVEL") +
                 "\nMoves: " + manager.MoveCount + " / " + manager.CurrentMoveBudget + "   Time: " + GameManager.FormatElapsedTime(manager.ElapsedSeconds) +
-                "\n" + developmentMessage + "\nSwap: " + PowerUpInventory.Quantity(PowerUpKind.ColorSwap) +
+                "\n" + developmentMessage + "\nMerge: " + PowerUpInventory.Quantity(PowerUpKind.ColorMerge) +
                 "   Hint: " + PowerUpInventory.Quantity(PowerUpKind.SmartHint) + "   Blast: " + PowerUpInventory.Quantity(PowerUpKind.ColorBlast) + "   Undo: " + PowerUpInventory.Quantity(PowerUpKind.Undo);
         }
 #if UNITY_EDITOR
