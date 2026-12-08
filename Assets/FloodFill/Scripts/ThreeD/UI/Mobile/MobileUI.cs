@@ -779,6 +779,7 @@ namespace FloodFill.ThreeD
         private GameObject audioScreen;
         private void Show(GameObject target)
         {
+            achievementNotifications?.DeferForNavigation();
             if(Tutorial.TutorialPolicy.Practice&&(target==menu||target==setup||target==howTo||levelSelection!=null&&target==levelSelection.gameObject||achievementScreen!=null&&target==achievementScreen.gameObject))Tutorial.TutorialPolicy.Owner.ExitPractice();
             if(target==menu||levelSelection!=null&&target==levelSelection.gameObject)SuspendEconomicSolver();
             solverResumeBlocked=target!=hud;

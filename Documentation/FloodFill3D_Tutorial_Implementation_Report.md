@@ -86,7 +86,7 @@ The Level 6 solver suggestion additionally requires sustained struggle/idle evid
 
 The authored guidance root sits within Canvas/SafeArea and uses UIFit. Instruction cards respond to actual control RectTransforms; hand guidance follows UI/world projections. Independent guidance backgrounds do not intercept world input. Existing control colors, sprites and scales are not replaced by tutorial styling.
 
-Achievement and content notifications are deferred during mandatory steps, including an already showing notification; they are queued without marking it seen. They resume at safe points. Instructional reading, mandatory hint calculation/focus and committed teaching-action presentation use a separate timer hold, leaving existing pause ownership intact.
+Achievement and content notifications are displayed only on the main menu or a settled victory screen after onboarding. Gameplay, tutorial guidance, other screens and the covered startup reveal defer them without acknowledging them. Unseen achievement tiers are restored from saved progress; content-unlock notices retain their catalog IDs and generic content messages use a durable profile-scoped pending list. Bounded achievement queue overflow is refilled rather than dropped. Only completion or explicit dismissal acknowledges a banner; inspecting achievement rewards does not consume pending banners. Instructional reading, mandatory hint calculation/focus and committed teaching-action presentation use a separate timer hold, leaving existing pause ownership intact.
 
 ## Persistence and practice isolation
 
@@ -263,3 +263,10 @@ The full tutorial verification passed **334 checks**, including enabling the bar
 Onboarding and practice now create no achievement attempts. The shared tracking policy also rejects recovered tutorial attempts, including older saves that marked them eligible. Historical initialization and development reconciliation exclude the six teaching clears; completing onboarding cannot backfill their achievement progress. Ordinary play starts tracking immediately afterward, retaining existing developer-testing and player-solver eligibility rules. Existing earned achievements are preserved. Tutorial level rewards, campaign progression and the single starter solver are unchanged.
 
 The disposable Unity live regression passed **396 checks** with no script compilation errors. It played all six lessons with zero achievement values, checked a committed tutorial resume and legacy eligible-checkpoint recovery, rejected historical tutorial backfill after completion, and completed ordinary Level 7 through normal moves to unlock First Steps. Practice isolation, ordinary Continue, tutorial payouts and starter stock also passed.
+
+
+### Durable notification delivery on menu and victory screens
+
+Notifications now wait for the main menu or a settled victory screen. Navigation immediately hides an interrupted banner without acknowledging it, so the next eligible screen can present it again. Achievement tiers use their existing persisted completed/seen state, including bounded-queue overflow; progression unlocks keep their original notice IDs until acknowledged. Generic content messages are saved in a profile-scoped pending list. Notifications are also deferred while the splash handoff holds time at zero. Reward inspection no longer marks unshown banners as seen.
+
+The isolated Unity regression passed **21 checks**: gameplay and preview suppression, startup-cover deferral, victory delivery, navigation interruption, recreated presenter recovery, generic-message persistence, overflow refill, acknowledgement and disk reload. The test uses an empty scene with the authored notification prefab and disposable player data. Production scripts compiled successfully.

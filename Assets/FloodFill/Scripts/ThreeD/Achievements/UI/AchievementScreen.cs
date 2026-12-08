@@ -141,7 +141,7 @@ namespace FloodFill.ThreeD.Achievements
                 var tier=d.tiers[i];var reward=EconomyService.Reward(tier.id);
                 if(reward!=null&&reward.eligible&&!reward.claimed&&!reward.legacyClaimAmbiguous){owner.OpenEconomyReward(tier.id);break;}
             }
-            service.Engine.MarkSeen(d);
+            // Reward inspection does not acknowledge queued notification banners.
         }
     }
 }
