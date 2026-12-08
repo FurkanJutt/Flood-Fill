@@ -12,6 +12,7 @@ namespace FloodFill.ThreeD.PowerUps
         {
             public int version=1;
             public int colorMergeMigrationVersion;
+            public Advertisements.AdvertisementData advertisements;
             public Tutorial.TutorialProfile tutorial;
             public EconomyData economy=new EconomyData();
             public bool autoSolverInitialized;
@@ -161,7 +162,7 @@ namespace FloodFill.ThreeD.PowerUps
         public static bool Add(PowerUpKind kind,int amount)
         {
             Ensure();RecoverPendingSession();int index=(int)kind,old=data.quantities[index],oldDevelopment=data.developmentStock[index];
-            data.quantities[index]=(int)Math.Max(0,Math.Min((long)Math.Max(old,EconomyConfig.Values.maximumStock[index]),(long)old+amount));
+            data.quantities[index]=(int)Math.Max(0,Math.Min((long)Math.Max(old,EconomyConfig.Values.maximumStock[index]-Advertisements.AdvertisementLedger.Reserved(data,index)),(long)old+amount));
             data.developmentStock[index]=(int)Math.Min(data.quantities[index],(long)oldDevelopment+Math.Max(0,data.quantities[index]-old));
             if(!Write()){data.quantities[index]=old;data.developmentStock[index]=oldDevelopment;return false;}Changed?.Invoke();return true;
         }
@@ -174,6 +175,7 @@ namespace FloodFill.ThreeD.PowerUps
             {
                 data=JsonUtility.FromJson<Store>(JsonUtility.ToJson(before));
                 if(!mutate(data)){data=before;return false;}
+                if(!Advertisements.AdvertisementLedger.ProtectCapacity(before,data)){error="Inventory capacity is reserved for an advertisement reward.";data=before;return false;}
                 data.revision=checked(before.revision+1);
                 if(!Write()){error=LastError;data=before;return false;}
             }

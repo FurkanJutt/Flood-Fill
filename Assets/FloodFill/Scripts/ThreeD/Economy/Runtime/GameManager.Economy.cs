@@ -9,6 +9,7 @@ namespace FloodFill.ThreeD
         private int economyPauseHolds;
         private bool economyWasPaused;
         private long pauseRevision,economyPauseRevision;
+        public bool CheckpointBeforeAdvertisement()=>!gameSessionActive||State!=GameState.Playing||SaveSession();
         public void AcquireEconomyPause()
         {
             if(economyPauseHolds++==0){economyWasPaused=audioPaused;PauseGame();economyPauseRevision=pauseRevision;}

@@ -235,8 +235,12 @@ namespace FloodFill.ThreeD.Audio
             // bypasses its own mute; Master and the stored SFX level still apply.
             PlaySoundInternal(value?Sound.ToggleOn:Sound.ToggleOff,1f,1f,true);
         }
-        private void OnApplicationPause(bool value)
+        private bool applicationAudioSuspended,advertisementAudioSuspended;
+        public void SetAdvertisementSuspended(bool value){advertisementAudioSuspended=value;UpdateAudioSuspension();}
+        private void OnApplicationPause(bool value){applicationAudioSuspended=value;UpdateAudioSuspension();}
+        private void UpdateAudioSuspension()
         {
+            bool value=applicationAudioSuspended||advertisementAudioSuspended;
             if(appSuspended==value||musicSources==null)return;
             if(value){SaveSettings();CancelUIFeedback();}appSuspended=value;
             for(int i=0;i<2;i++){if(value){musicWasPlaying[i]=musicSources[i].isPlaying;if(musicWasPlaying[i])musicSources[i].Pause();}else if(musicWasPlaying[i])musicSources[i].UnPause();}

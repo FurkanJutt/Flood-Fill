@@ -91,19 +91,19 @@ MonoBehaviour:
   uiType: 0
   sliderOverridePixelsPerUnit: 0
   sliderPixelsPerUnitMultiplier: 1
-  normalSprite: {fileID: 21300000, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
+  normalSprite: {fileID: 660083310, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
   normalOverrideSize: 0
   normalSize: {x: 250, y: 110}
   normalOverridePixelsPerUnit: 0
   normalPixelsPerUnitMultiplier: 1
-  selectedSprite: {fileID: 21300000, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
+  selectedSprite: {fileID: 660083310, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
   selectedOverrideSize: 0
   selectedSize: {x: 250, y: 110}
   selectedOverridePixelsPerUnit: 0
   selectedPixelsPerUnitMultiplier: 1
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   selectedColor: {r: 1, g: 1, b: 1, a: 1}
-  disabledSprite: {fileID: 21300000, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
+  disabledSprite: {fileID: 660083310, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
   disabledColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1 &1331232757986500832
 GameObject:

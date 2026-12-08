@@ -96,6 +96,7 @@ namespace FloodFill.ThreeD
             InitializeAutoSolverInventory();
             EnsureSavedLevelRecoveryUI();
             InitializeEconomyUI();
+            InitializeAdvertisementsUI();
             InitializeAchievementsUI();
             BindAuthoredControls();
             InitializeDevelopmentTools();
@@ -905,7 +906,7 @@ namespace FloodFill.ThreeD
             if(paused)SuspendEconomicSolver();
             else if(built&&PowerUpGameplayVisible){solverResumeBlocked=false;TryResumeEconomicSolver();}
         }
-        private void OnDestroy() { CloseColorMergeConfirmation(false);DisposeAutoSolverBudgetCheck(); LevelProgression.Changed-=RefreshProgressionUI;SuspendEconomicSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
+        private void OnDestroy() { DisposeAdvertisementsUI();CloseColorMergeConfirmation(false);DisposeAutoSolverBudgetCheck(); LevelProgression.Changed-=RefreshProgressionUI;SuspendEconomicSolver(); UnbindAudioControls(); if (manager != null) { manager.UIChanged -= Refresh; manager.ManagerReady -= RefreshContinue; } }
     }
 
 }

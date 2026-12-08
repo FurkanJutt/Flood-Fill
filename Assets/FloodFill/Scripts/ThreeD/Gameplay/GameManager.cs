@@ -1417,6 +1417,7 @@ namespace FloodFill.ThreeD
                 resultPanel.SetActive(true);
             }
             UIChanged?.Invoke();
+            Advertisements.AdvertisementService.Instance?.RecordResult(this);
         }
 
         private void SetColorInputEnabled(bool enabledInput)

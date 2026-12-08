@@ -45,8 +45,7 @@ namespace FloodFill.EditorTools
             var weights=asset.values.randomWeights;long total=weights?.Sum(n=>(long)Math.Max(0,n))??0;
             if(weights!=null)for(int i=0;i<Math.Min(4,weights.Length);i++)EditorGUILayout.LabelField(Names[i],total>0?(weights[i]*100.0/total).ToString("0.##")+"%":"Invalid empty pool");
             EditorGUILayout.LabelField("Auto Solver","Excluded — hidden guaranteed rewards only");
-            Heading("6. Future Advertisement Configuration — Not Implemented");Field(v,"futureAds");
-            EditorGUILayout.HelpBox("Configuration only. No SDK, ad playback, counters, daily reset, callback or advertisement rewards are implemented.",MessageType.Info);
+            Heading("6. Advertisement Settings");AdvertisementEditor.Draw();
             Heading("7. Inventory and Economy Limits");Field(v,"maximumCoins");Field(v,"maximumDiamonds");DrawStock(v,"maximumStock");
             EditorGUILayout.HelpBox("Reducing a limit never removes existing balances or stock. Purchases exceeding capacity are blocked; full achievement rewards stay pending. Level rewards beyond capacity remain owed.",MessageType.Info);
             Heading("8. Auto Solver Completion Policy");Field(v,"autoSolverCompletionAchievements");

@@ -1,0 +1,327 @@
+Flood Fill — AdMob integration implementation report
+8 December 2026
+
+1. Installed SDK and project configuration
+Google Mobile Ads Unity SDK: 11.7.0, verified against the installed package manifest,
+package changelog and actual API compilation. Its bundled UMP APIs are used. The
+SDK was neither upgraded nor reinstalled in the source project. The isolated
+verification project uses copies of the same SDK and the exact source package
+manifest. Source Android/iOS app IDs, Gradle templates, graphics APIs, scripting
+backend, Android architecture, package manifest and startup scene order are kept.
+
+Android app ID retained: ca-app-pub-5975876824733810~2174576385
+Existing iOS sample app ID retained: ca-app-pub-3940256099942544~1458002511
+
+2. Architecture
+AdvertisementService is a single authored root object in FloodFill3DDemo, survives
+scene changes with DontDestroyOnLoad, and rejects duplicate instances. Its early
+Awake order makes the service available to the existing UI initialization. Startup
+is independent of game loading: neither ad loading nor SDK initialization is a
+prerequisite for starting a level or onboarding.
+
+AdvertisementConfiguration is the centralized Resources/Advertisements.asset.
+AdvertisementProvider isolates Google RewardedAd, InterstitialAd and UMP objects
+from gameplay. Separate interfaces allow Editor-only automated mock providers.
+AdvertisementLedger extends the existing atomic inventory/economy authority.
+InterstitialSchedule is an ordinary memory-only object, never saved to disk.
+MobileUI.Advertisements connects existing screens and the full-screen input lock.
+
+3. Configuration and safeguards
+Shipped operating mode: Test Ads.
+Production Ready safeguard: false.
+Modes: Disabled, Test Ads, Production Ads. Live unit requests require BOTH
+Production Ads mode and explicit Production Ready. Unsupported platforms, invalid
+configuration and missing production units return unavailable. There is no
+fallback from a failed test request to a live unit. Edited test-unit fields are
+accepted only when they match the official Google test units. Cached units are
+checked against the current configuration again before display.
+
+Test mode is controlled by this serialized asset, independently of Debug.isDebugBuild,
+DEVELOPMENT_BUILD and the Build Profiles Development Build checkbox. Those build
+flags restrict development tools only. Ordinary players cannot change ad mode.
+
+Production Android units, ordered by their existing reward identities:
+Color Merge: ca-app-pub-5975876824733810/5012045606
+Smart Hint: ca-app-pub-5975876824733810/3344187827
+Color Blast: ca-app-pub-5975876824733810/9222753359
+Undo: ca-app-pub-5975876824733810/7386715478
+Auto Solver: ca-app-pub-5975876824733810/6073633809
+Level End Interstitial: ca-app-pub-5975876824733810/9316346028
+
+iOS production unit fields are intentionally empty. They never fall back to the
+Android production configuration.
+
+Official test units:
+Android rewarded: ca-app-pub-3940256099942544/5224354917
+Android interstitial: ca-app-pub-3940256099942544/1033173712
+iOS rewarded: ca-app-pub-3940256099942544/1712485313
+iOS interstitial: ca-app-pub-3940256099942544/4411468910
+
+4. Final rewarded rules
+Color Merge: +1 inventory per earned ad; 3 ads per UTC day.
+Smart Hint: +1 inventory per earned ad; 3 ads per UTC day.
+Color Blast: +1 inventory per earned ad; 3 ads per UTC day.
+Undo: +1 inventory per earned ad; 5 ads per UTC day.
+Auto Solver: 1 independent stock per 2 earned ads; 2 ads per UTC day.
+Combined rewarded limit: 15 per UTC day. Interstitials do not consume it.
+Undo has a flat reward: no decreasing first/second/subsequent reward schedule.
+
+5. Earned-reward validation and capacity
+Each playback reserves a unique persistent GUID transaction with an immutable
+placement, quantity and Solver threshold before SDK Show. Only the SDK's earned
+callback can commit rewards. Loading, showing, impressions, clicks, closing,
+focus changes, errors and timers never award inventory or partial progress.
+
+The stock/progress, individual counter, combined counter and earned receipt are
+committed together through PowerUpInventory.TransactEconomy and its existing
+atomic file replacement. Duplicate callbacks are idempotent, including close-
+before-earned ordering. Callbacks are queued onto Unity's main thread. Verified
+callbacks received just before a normal application quit are flushed from their
+separate earned queue before Unity stops updating. Failed saves roll back the
+entire transaction and are retried while the process remains alive.
+
+Capacity is checked before showing. Existing inventory additions and economy
+transactions respect reserved capacity. If an exceptionally late callback arrives
+after closure and another operation has filled capacity, its verified reward is
+saved as owed and delivered automatically when space is available. It is not
+silently discarded. Acquisition never activates the item or resets Merge's
+once-per-attempt restriction. Development refill retains its separate intentional
+Merge-use reset behavior.
+
+6. Independent Auto Solver
+Auto Solver remains outside PowerUpKind and regular power-up definitions. Its
+existing independent inventory is credited through the same existing transactional
+store and notifications. First earned ad persists 1/2 without stock; second earned
+ad grants one stock and resets partial progress in the same transaction. A new
+voluntary click is required for each ad. Partial progress survives new days,
+suspension, scene changes and process restarts. Existing Solver execution,
+completion restrictions, development solving and stock consumption are unchanged.
+
+The Main Menu has a sprite-based Solver/ad button and progress text, with the
+existing animated ad icon. It launches the ad directly without another shop popup.
+The in-game Solver button and existing stock visibility policy are preserved.
+
+7. Daily persistence and compatibility
+The optional advertisements field is added to power-up-inventory-v1.json, with its
+own version-1 data header. Missing fields initialize to zero without recreating
+starting stock or altering currency, achievements, pending claims, progression,
+settings or legacy Solver stock. The old unused future-ad placeholder is preserved.
+The active configuration is exclusively Advertisements.asset.
+
+UTC calendar days determine resets. Individual/combined daily counters reset;
+inventory and partial Solver progress do not. A monotonically retained latest UTC
+value prevents rolling the clock backward from creating an earlier-day reset.
+An ad crossing midnight is rewarded once and charged to its reward-processing UTC
+day. Previously earned promises are never invalidated by midnight or a new cap.
+Unverified interrupted requests are discarded on fresh launch, without rewards.
+Completed/closed delivered receipts are pruned after 31 days on fresh launch;
+verified undelivered rewards remain recoverable.
+
+Unsupported/damaged ad data is preserved and disables ads safely. It does not
+prevent unrelated wallet or inventory transactions. These are client-side controls,
+not authoritative time or tamper-proof protection. Without server-side verification,
+OS termination/crashes or permanent storage failure can prevent a reward that never
+commits on the client from being recovered. No successful callback is fabricated.
+
+8. Interstitial scheduling
+A fresh application service starts at 0/2. Scene changes, Main Menu navigation,
+pause, backgrounding, device lock and rewarded ads do not reset this count.
+Each unique eligible finalized result increments once, after the existing result
+panel has been presented and normal result persistence has completed.
+
+Included: normal numbered modes/difficulties, supported custom levels, repeat
+attempts, ordinary power-up wins and player Auto Solver wins/losses. Ordinary
+replays of former tutorial level numbers count. Excluded: onboarding context,
+How to Play/practice context, abandoned/restarted unfinished attempts, development
+solver/economy attempts and duplicate result notifications. Ordinary Editor Play Mode
+results in Test Ads mode now use the same schedule as mobile (see AdMobEditorPlayModeReport.txt).
+Old finalized saves are not recounted at a fresh startup.
+
+Existing result transition actions are intercepted before their navigation or
+next-level load begins. A due READY interstitial may run after the result is visible;
+its close/failure releases the requested action once. A missing/offline/disabled/
+consent-blocked/unsafe ad opportunity immediately resets the cycle and navigation
+continues without waiting for a load or scheduling a surprise ad later.
+
+Interstitials are prohibited during active gameplay, startup, SplashScreen,
+onboarding/practice, another full-screen presentation, reward-popup processing or
+an unfinished victory presentation. A default 30-second spacing after a full-screen
+presentation prevents an immediate automatic interstitial. A skipped opportunity
+starts another two-attempt cycle; two attempts define opportunities, not guaranteed
+impressions. Interstitials never award anything.
+
+9. Consent and privacy
+Every supported fresh launch requests UMP consent information. Required forms use
+LoadAndShowConsentFormIfRequired. SDK initialization occurs once only when UMP's
+CanRequestAds permits it. A failed information update follows that same SDK check
+for previously valid consent; the application never invents consent or interprets
+non-personalized ads as a blanket denial.
+
+Required Privacy Options appear in existing Settings and use ShowPrivacyOptionsForm.
+Changing choices invalidates loaded ads and reevaluates eligibility. Consent forms
+share the full-screen coordinator. They are deferred while the SplashScreen scene
+is present. No privacy-policy URL was invented and no consent messages or dashboard
+settings were published or modified.
+
+Consent test geography and registered test-device hashes are serialized developer
+settings. Debug consent parameters apply only in Test Ads mode when explicitly
+enabled; they are not applied in production. The shipped debug override is off.
+Consent is never automatically reset at launch. Reset is an explicit development
+testing operation only.
+
+The unpublished European/US privacy messages can prevent meaningful region testing
+or cause UMP errors. Exact regional behavior and real network fill need physical
+mobile testing. Legal/store compliance is not claimed to be complete.
+
+10. Loading, callbacks and pause ownership
+Five separate rewarded slots and one interstitial slot are single-use caches.
+At most two loads run concurrently, with interstitial/preferred placement priority.
+Defaults: retry 5 seconds with exponential backoff capped at 120, load timeout 45,
+and cached-ad expiry 3000 seconds, below one hour. Stale callbacks carry generation
+tokens, and obsolete handles are destroyed. Offline hints avoid needless requests;
+real SDK failures also drive retries. A failed click never auto-plays a later load.
+
+Only one ad or consent presentation can own the full-screen lock. Gameplay is
+checkpointed before a rewarded ad; existing nested economy pause ownership blocks
+moves/timers/camera interaction. An authored CanvasGroup blocks UI interaction.
+AudioManager has an additional suspension owner combined with its existing app
+suspension, preserving saved volumes and avoiding incorrect unpauses. Restoration
+and deferred navigation wait until the application is foregrounded. Notifications
+also wait while a full-screen ad/form owns the screen.
+
+11. Editor and Development Tools
+Tools > Flood Fill > Economy Menu contains Advertisement Settings in the existing
+window, with configuration validation, platform IDs, limits, diagnostics and test
+controls. No second Economy editor or second Flood Fill root was created.
+
+The existing in-game Development Tools screen has a scrollable ad diagnostics
+section: mode, SDK/consent state, request eligibility, five readiness/count values,
+combined count, independent Solver progress, interstitial readiness/session count,
+full-screen state and last error. Controls reload/test ads, reset daily counts,
+reset partial Solver progress, reset the session counter and reset UMP for testing.
+Testing controls cannot request production ads. Read-only diagnostics remain
+available in development builds. Development Tools entry is hidden and guarded in
+ordinary public builds. The Editor mock provider and verification helpers are
+excluded from player compilation.
+
+12. Actual Editor integration and setup
+Unity Editor APIs authored the configuration, main-scene object, CanvasGroup,
+Settings Privacy Options button, Main Menu Solver/ad button, existing Watch Ad
+connections, diagnostic controls and serialized references. No manual Inspector
+wiring is required. Existing fonts, button sprites, Solver icon and animated ad
+icon were reused. No procedural graphics, textures, new shop screen or new ad SDK
+were created.
+
+Full regression import identified stale single-sprite Merge references after that
+PNG had been sliced. Only the three null UIState sprite references and the null
+PowerUpSettings icon reference were corrected to the existing sliced Merge sprite.
+Artwork, importer settings, state sizes and placements were preserved.
+
+13. Created scripts
+Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementConfiguration.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementLedger.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementProvider.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementService.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/InterstitialSchedule.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/MobileUI.Advertisements.cs
+Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementVerification.cs (Editor only)
+Assets/FloodFill/Editor/Advertisements/AdvertisementEditor.cs
+Assets/FloodFill/Editor/Advertisements/AdvertisementSetup.cs
+Assets/FloodFill/Editor/Advertisements/AdvertisementBuildVerification.cs
+Corresponding Unity metadata files are supplied.
+
+14. Modified existing scripts
+Assets/FloodFill/Editor/Economy/EconomyMenu.cs
+Assets/FloodFill/Scripts/ThreeD/Achievements/UI/MobileUI.Achievements.cs
+Assets/FloodFill/Scripts/ThreeD/Audio/AudioManager.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/Runtime/GameManager.Economy.cs
+Assets/FloodFill/Scripts/ThreeD/Economy/UI/EconomyUI.cs
+Assets/FloodFill/Scripts/ThreeD/Gameplay/GameManager.cs
+Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpInventory.cs
+Assets/FloodFill/Scripts/ThreeD/Tutorial/TutorialConfiguration.cs (default copy only)
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.Development.cs
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.cs
+Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUIBindings.cs
+Assets/FloodFill/Scripts/ThreeD/UI/UIActionBinding.cs (new enum values appended)
+
+15. Scenes, prefabs and configuration assets
+Created: Assets/FloodFill/Resources/Advertisements.asset and metadata.
+Modified: Assets/FloodFill/Scenes/FloodFill3DDemo.unity — authored service only.
+Modified: Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab — ad UI and references.
+Modified: Assets/FloodFill/Prefabs/UI/PowerUpBar.prefab — existing sliced-icon refs.
+Modified: Assets/FloodFill/Resources/FloodPowerUps.asset — same icon reference repair.
+Settings/Main Menu additions are authored nested overrides in the existing Canvas.
+The SplashScreen scene, video, controllers and build indices are unchanged.
+
+16. Verification and build results
+See AdMobVerificationResults.txt for the original integration counts, logs and artifact paths.
+See AdMobEditorPlayModeReport.txt for the subsequent actual SDK prefab Play Mode verification.
+The original transaction tests use disposable profiles and an Editor-only fake provider. They verify transactions,
+reward/closure ordering, capacity, UTC resets/rollback, actual Unity scene change,
+fresh-process session reset, consent gates, full-screen ownership and normal quit
+flush. The existing power-up/save/economy and six-lesson tutorial suites also ran.
+Serialized scene/prefab audit checks one service, assigned ad UI references, zero
+missing scripts, safe config and unchanged SplashScreen/main-scene order.
+No physical Android/iOS device or real network advertisement was tested.
+
+17. Android build/signing distinction
+The source-configured custom-keystore build could not access its passwords from
+batch Unity. The source signing configuration was not changed and credentials
+were not requested or stored. A separate disposable-project build uses the local
+debug key, with Development Build DISABLED and the same Test Ads configuration.
+It is a local test artifact, not a store-ready release. The final build outcome and
+warnings are recorded in AdMobVerificationResults.txt. No Google Play publication
+or AdMob dashboard change was performed.
+
+18. Physical Android testing
+A. Use the provided final test APK if the build-results report marks it successful,
+   or build the source project normally after entering your existing keystore
+   passwords in your Unity Editor. Keep Development Build off if that is the
+   currently reliable device configuration.
+B. Confirm Economy Menu: Test Ads, Production Ready unchecked. Keep those settings.
+C. Install on a compatible test device/profile. A debug-signed artifact cannot
+   replace an installed copy signed with a different key; use a separate test
+   device/profile or build with your existing signing key to preserve that install.
+D. Launch through SplashScreen. Verify fresh onboarding and returning Continue.
+   UMP must permit requests before any ad can become available. If privacy testing
+   is required, register the device's UMP hash and explicit test geography in the
+   config; meaningful regional forms require the appropriate published messages.
+E. Watch one ad for each regular placement, especially Undo (+1). Test early close,
+   network loss, pause/lock, external ad click and returning to the same popup.
+F. Watch one Solver ad: verify 1/2 and zero new stock. Restart and confirm 1/2. Watch
+   another voluntarily: verify +1 Solver and reset progress, with only two ads/day.
+G. Verify placement/combined caps, then next UTC day partial progress carry-over.
+H. Finish two ordinary attempts, view the result and leave it. Verify the ready
+   interstitial/return flow; repeat offline to verify immediate navigation. Finish
+   one attempt, completely kill/relaunch the app, then confirm two NEW attempts
+   are required. Tutorials, abandoned attempts and development solvers must not count.
+I. Confirm all displayed advertisements are Google's test creatives. Keep production
+   disabled until consent, native device behavior and publication requirements pass.
+
+19. Remaining production requirements
+Create the real website/privacy policy and publish/configure the required AdMob
+privacy messages. Complete the account/store publication requirements described in
+the task. Test real UMP behavior, privacy options and test ads on physical Android;
+validate iOS separately and supply actual iOS production units and the real iOS
+AdMob application ID before enabling iOS production ads; the sample iOS app ID is
+intentionally retained in the current test configuration. Validate store signing, normal app lifecycle and inventory recovery.
+Only then deliberately select Production Ads AND enable Production Ready. No code
+rewrite is needed to choose the configured production units. Local clocks and
+client-only rewards remain subject to the documented no-server limitations.
+
+20. Final scope confirmation
+The architecture retains Test Ads mode, production requests disabled, Undo +1,
+Solver one stock per two ads, combined daily limit 15, two-attempt interstitial
+opportunities and fresh-launch-only session counter reset. Solver remains
+independent. Generation/search algorithms, move allowances, scoring/star rules,
+goals, achievement rules, currency prices/balances, progression, power-up behavior,
+camera controls and existing startup/save logic were not rebalanced or replaced.
+Related UI, pause, audio and notification hooks provide ad integration only.
+
+Official API references used with the installed SDK
+https://developers.google.com/admob/unity/quick-start
+https://developers.google.com/admob/unity/rewarded
+https://developers.google.com/admob/unity/interstitial
+https://developers.google.com/admob/unity/privacy
+https://developers.google.com/admob/unity/test-ads
+https://support.google.com/admob/answer/6201362

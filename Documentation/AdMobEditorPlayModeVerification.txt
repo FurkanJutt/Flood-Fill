@@ -1,0 +1,22 @@
+Final Editor Play Mode verification — 8 December 2026
+
+PASS: 68 actual Google SDK Editor Play Mode checks. Native SDK prefab rewarded countdown, all four regular inventories, independent Solver 2-ad transaction/daily cap, early cancel, display failure, load failure/retry, simulated consent block/allow, production-unit rejection, topmost raycast controls, pause/timeScale, scheduled interstitial and single continuation. Isolated profile; no production/network advertisement requested. Headless automation, not physical-device testing.
+Log: /tmp/FloodEditorAds-sdk.log
+
+PASS: 165 checks. Atomic reward routing, Undo +1, independent Solver 2-ad progress, UTC rollover/rollback, duplicate/late callbacks, protected capacity, earned debt, session scheduling, test-ID guards, UMP gating, initialization and authored scene/modal integration. Headless Editor mocks; no device/network ad testing.
+Log: /tmp/FloodEditorAds-ledger.log
+
+Final SDK/ledger logs: no C# errors, NullReferenceException, MissingReferenceException, invalid-prefab or scene-cleanup warnings.
+Source advertisement scripts byte-match tested isolated copies.
+git diff --check passed.
+
+Tests used an isolated profile. No physical-device or rendered visual verification is claimed.
+
+
+Non-development mobile script compilation
+PASS: Android non-development player scripts compiled: 65 assemblies. No UNITY_EDITOR; compilation only, not a device test.
+PASS: iOS non-development player scripts compiled: 65 assemblies. No UNITY_EDITOR; compilation only, not a device test.
+Log: /tmp/FloodEditorAds-player.log
+PASS: Android assembly metadata excludes Editor consent/mock adapter/presentation/verifier types and retains GoogleConsentGateway.
+PASS: iOS assembly metadata excludes Editor consent/mock adapter/presentation/verifier types and retains GoogleConsentGateway.
+No full APK/IPA build or physical-device ad playback was performed for this correction.

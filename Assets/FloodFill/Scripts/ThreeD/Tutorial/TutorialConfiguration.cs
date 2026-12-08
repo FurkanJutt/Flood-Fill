@@ -62,7 +62,7 @@ namespace FloodFill.ThreeD.Tutorial
                 case "undo-move":return "Choose "+TutorialLesson.ColorName(lesson.color)+(definitionVersion>=2?", a color absent from this board, and tap this region. Then undo it.":" and tap this region. Then undo it.");
                 case "undo":return "Press Undo (FREE). It returns the last action and move. It does not rewind time or refund spent power-ups. Only one action is kept.";
                 case "undo-wait":return "Returning to the last view and restoring the board…";
-                case "solver-info":return "Complete this tutorial to receive one free Auto Solver. Get more through eligible achievement rewards. It cannot be bought with coins or diamonds. Two completed rewarded ads per solver are planned, but ads are not available yet.";
+                case "solver-info":return "Complete this tutorial to receive one free Auto Solver. Get more through eligible achievement rewards. It cannot be bought with coins or diamonds. Two completed rewarded ads from the Main Menu provide one Auto Solver.";
                 default:return "Your turn! Merge regions and finish the board. Help appears if you pause for a while.";
             }
         }

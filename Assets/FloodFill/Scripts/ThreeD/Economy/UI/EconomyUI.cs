@@ -46,13 +46,14 @@ namespace FloodFill.ThreeD.Economy
             closePurchase.onClick.AddListener(DismissPurchase);closeReward.onClick.AddListener(DismissReward);claim.onClick.AddListener(Claim);
             rewardPopup.GetComponent<AchievementRewardPopup>()?.Initialize(this);
             InitializeRewardsSummary();
-            watchAd.interactable=false;replenishment.SetActive(false);rewardPopup.SetActive(false);
+            watchAd.onClick.AddListener(WatchAdvertisement);watchAd.interactable=false;replenishment.SetActive(false);rewardPopup.SetActive(false);
+            if(Advertisements.AdvertisementService.Instance!=null)Advertisements.AdvertisementService.Instance.Changed+=AdvertisementChanged;
             EconomyService.Changed+=Changed;
             foreach(var button in replenishment.GetComponentsInChildren<Button>(true).Concat(rewardPopup.GetComponentsInChildren<Button>(true)))AudioManager.Instance?.BindControl(button,button.name,false);
         }
         private void OnApplicationQuit(){stopping=true;}
         private void OnDisable()=>StopPurchaseAnimation();
-        private void OnDestroy(){stopping=true;StopPurchaseAnimation();EconomyService.Changed-=Changed;ReleasePause(false);}
+        private void OnDestroy(){if(Advertisements.AdvertisementService.Instance!=null)Advertisements.AdvertisementService.Instance.Changed-=AdvertisementChanged;stopping=true;StopPurchaseAnimation();EconomyService.Changed-=Changed;ReleasePause(false);}
         private void HoldPause(){if(pauseHeld||game==null)return;pauseHeld=true;game.AcquireEconomyPause();}
         private void ReleasePause(bool resume){if(!pauseHeld)return;pauseHeld=false;if(game!=null)game.ReleaseEconomyPause(resume&&owner!=null&&owner.PowerUpGameplayVisible);}
         private void Present(GameObject popup,RectTransform card,bool feedback=true)
@@ -157,11 +158,19 @@ namespace FloodFill.ThreeD.Economy
             bool capacity=count<config.maximumStock[k];
             buyCoins.interactable=!submitting&&!purchaseClosing&&capacity&&coins>0&&EconomyService.Coins>=coins;
             buyDiamonds.interactable=!submitting&&!purchaseClosing&&capacity&&diamonds>0&&EconomyService.Diamonds>=diamonds;
-            adLabel.text="WATCH AD";
-            // This optional placeholder may be removed from a customized popup.
-            if(adProgress!=null)adProgress.text=k==4?"0/"+config.futureAds.adsPerAutoSolver+" advertisements · Hidden achievement rewards also available":"Advertisements coming later";
-            watchAd.interactable=false;
+            var advertisements=Advertisements.AdvertisementService.Instance;
+            string adState="Ad Unavailable";
+            bool adReady=advertisements!=null&&advertisements.RewardAvailable(k,out adState);
+            adLabel.text=adReady?"WATCH AD +"+(k<4?advertisements.Configuration.regularRewardQuantity[k]:1):adState;
+            if(adProgress!=null)adProgress.text=k==4?"Two ads = 1 Auto Solver · "+(advertisements?.SolverProgress??0)+"/"+(advertisements?.Configuration?.solverAdsPerStock??2):"Each completed ad gives +1 "+Names[k];
+            watchAd.interactable=k<4&&adReady&&!submitting&&!purchaseClosing;
             if(purchaseFeedback.text==""&&!submitting&&!purchaseClosing&&k<4&&!buyCoins.interactable&&!buyDiamonds.interactable)purchaseFeedback.text=!capacity?"Inventory is full.":k==3?"Not enough diamonds.":"Not enough coins or diamonds.";
+        }
+        public void AdvertisementChanged(){if(this!=null&&initialized&&replenishment!=null&&replenishment.activeSelf)RefreshPurchase();}
+        private void WatchAdvertisement()
+        {
+            if(submitting||purchaseClosing||selectedKind<0||selectedKind>=4)return;
+            Advertisements.AdvertisementService.Instance?.ShowRewarded((Advertisements.RewardPlacement)selectedKind,owner);
         }
         private void Buy(Currency currency)
         {

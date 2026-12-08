@@ -29,14 +29,26 @@ namespace FloodFill.ThreeD
         public void ExecuteAuthoredAction(UIAction action, int index)
         {
             if (!built) return;
+            if(Advertisements.AdvertisementService.Instance?.FullScreenActive==true)return;
+            if(manager.IsResultReady&&(action==UIAction.Result||action==UIAction.Restart||action==UIAction.Levels||action==UIAction.ReturnToMenu||action==UIAction.Menu))
+                if(Advertisements.AdvertisementService.Instance?.BeforeResultTransition(this,()=>ExecuteAuthoredAction(action,index))==true)return;
             Tutorial.TutorialPolicy.Activity();
             if(Tutorial.TutorialPolicy.Active&&Tutorial.TutorialPolicy.Owner.State.context==Tutorial.TutorialContext.Onboarding)
                 if(action==UIAction.Menu||action==UIAction.Home||action==UIAction.ConfirmHome||action==UIAction.Levels||action==UIAction.ReturnToMenu||action==UIAction.Setup||action==UIAction.Help||action==UIAction.Achievements||action==UIAction.Play)return;
             if(action==UIAction.Result&&Tutorial.TutorialPolicy.Owner!=null&&Tutorial.TutorialPolicy.Owner.ResultAction())return;
             if(action==UIAction.PromptAutoSolver&&Tutorial.TutorialPolicy.Active&&AutoSolverCount==0)
-            {Tutorial.TutorialPolicy.Owner.presenter.Show("Auto Solver needs stock from eligible rewards. Rewarded ads are planned and are not yet available. You can finish this lesson yourself.",false,null,Tutorial.TutorialPolicy.Practice);return;}
+            {Tutorial.TutorialPolicy.Owner.presenter.Show("Auto Solver needs stock from eligible rewards. Two completed rewarded ads from the Main Menu provide one Auto Solver. You can finish this lesson yourself.",false,null,Tutorial.TutorialPolicy.Practice);return;}
             switch (action)
             {
+                case UIAction.PrivacyOptions: OpenPrivacyOptions(); break;
+                case UIAction.WatchSolverAdvertisement: WatchSolverAdvertisement(); break;
+                case UIAction.ReloadAdvertisements: ReloadAdvertisements(); break;
+                case UIAction.ResetAdvertisementCounters: ResetAdvertisementCounters(); break;
+                case UIAction.ResetSolverAdvertisementProgress: ResetSolverAdvertisementProgress(); break;
+                case UIAction.ResetInterstitialCounter: ResetInterstitialCounter(); break;
+                case UIAction.ResetConsentForTesting: ResetConsentForTesting(); break;
+                case UIAction.TestRewardedAdvertisement: Advertisements.AdvertisementService.Instance?.DeveloperShowRewarded(index,this); break;
+                case UIAction.TestInterstitialAdvertisement: Advertisements.AdvertisementService.Instance?.DeveloperTestInterstitial(this); break;
                 case UIAction.ConfirmColorMerge: manager.PowerUps.ConfirmMerge(); break;
                 case UIAction.CancelColorMerge: manager.PowerUps.CancelActivePowerUp(); break;
                 case UIAction.Achievements: OpenAchievements(); break;

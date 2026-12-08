@@ -1,0 +1,50 @@
+AdMob integration verification results — 8 December 2026
+
+All tests use isolated profiles. Advertisement callbacks are Editor mocks, not real network/device ads.
+
+Advertisement rules and real-scene mock integration
+PASS: 165 checks. Atomic reward routing, Undo +1, independent Solver 2-ad progress, UTC rollover/rollback, duplicate/late callbacks, protected capacity, earned debt, session scheduling, test-ID guards, UMP gating, initialization and authored scene/modal integration. Headless Editor mocks; no device/network ad testing.
+Log: /tmp/FloodAdsComplete-advertisements.log
+
+Genuine fresh-process persistence/session reset
+PASS: 3 checks in a new Unity process. Interstitial session count reset; earned daily counts and partial Solver progress persisted.
+Log: /tmp/FloodAdsComplete-cold_session.log
+
+Existing gameplay/power-up/economy/save regression
+PASS: 179 checks. Whole-color Merge, input/confirmation/cancel, inventory, once-per-attempt, Undo, Continue, restart, purchases, achievements, migration, victory and representative small/large mode/difficulty boards. This suite is headless; the separate APK build is recorded below.
+Log: /tmp/FloodAdsRelease-powerups.log
+
+Complete six-lesson onboarding/practice regression
+PASS: 389 checks. Six actual teaching routes, real committed actions/Undo/hint, zero/max stock, rewards, invalid/cancelled actions, committed resume, practice isolation, ordinary Continue, explicit context and completion persistence.
+Log: /tmp/FloodAdsRelease-tutorial.log
+
+Authored reference and startup scene audit
+PASS: one authored service, all five UI references, Canvas input lock, zero missing scripts, Test Ads with production disabled, and unchanged SplashScreen/main-scene order.
+Log: /tmp/FloodAdsRelease-references.log
+
+Non-development Android player scripts
+PASS: Android production scripts compiled: 65 assemblies. Script-compilation stage only; the APK build is recorded separately below.
+Log: /tmp/FloodAdsComplete-android_scripts.log
+
+Non-development Android debug-signed APK
+Succeeded: 0 errors, 6 warnings. Development Build disabled. Output: /Users/furkanupl/Unity Projects/UPL Gamz/Flood Fill/Builds/AdMobTest/FloodFill-AdMob-Test-debug-signed.apk
+Log: /tmp/FloodAdsComplete-android_apk.log
+
+APK inspection
+PASS: APK signature verified with Android apksigner; certificate is Android Debug.
+PASS: Development Build disabled; Android manifest has no enabled debuggable flag.
+PASS: packaged AdMob app ID is ca-app-pub-5975876824733810~2174576385.
+PASS: Android minimum SDK 26 / target SDK 36 retained through the existing build settings.
+PASS: Editor mock provider and verification hooks are absent from the Android player assembly.
+
+Artifact: /Users/furkanupl/Unity Projects/UPL Gamz/Flood Fill/Builds/AdMobTest/FloodFill-AdMob-Test-debug-signed.apk
+Size: 63221129 bytes
+SHA-256: 66f50cd4df869f0e57d7123f707fc5cf307386b487dd4144bfbb4d094915a138
+
+Configuration: Test Ads; productionReady=false; regular rewards 1/1/1/1; daily caps Merge/Hint/Blast/Undo 3/3/3/5; Solver 2 ads/stock and 2 ads/day; combined 15; interstitial opportunity every 2 eligible attempts; session counter never serialized.
+
+Source Android signing, Gradle templates, app IDs, graphics/backend settings and Packages manifest were not modified. The normal configured-key batch build was blocked by unavailable keystore/key passwords; the successful local APK uses debug signing only in the isolated project.
+
+Device discovery: adb devices returned no attached Android devices. No APK was installed on a device, no real rewarded/interstitial ad was played, and no native regional consent form was validated. Published privacy messages and physical-device testing remain required before production activation.
+
+Editor Play Mode follow-up (8 December 2026): 68 actual installed SDK prefab checks and 165 ledger/regression checks passed. Android and iOS non-development scripts compiled (65 assemblies each). See AdMobEditorPlayModeReport.txt and AdMobEditorPlayModeVerification.txt. Earlier APK results above are historical; no new APK/device test is claimed for the Editor correction.

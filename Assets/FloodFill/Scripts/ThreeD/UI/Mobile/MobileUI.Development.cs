@@ -32,12 +32,16 @@ namespace FloodFill.ThreeD
         }
         public void OpenDevelopmentTools()
         {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            return;
+#else
             if (developmentTools == null) return;
             StopDevelopmentSolver();
             if (manager.State == GameManager.GameState.Playing) manager.PauseGame();
             InitializeDevelopmentTools();
             Show(developmentTools);
             RefreshDevelopmentStatus();
+#endif
         }
         public void CloseDevelopmentTools() { StopDevelopmentSolver(); Show(settings); }
         public void SetDevelopmentFps(bool visible)

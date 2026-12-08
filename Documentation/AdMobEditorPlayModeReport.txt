@@ -1,0 +1,110 @@
+AdMob Editor Play Mode correction — 8 December 2026
+
+Identified causes
+- AdvertisementService.Supported allowed Android/iOS only. Editor Play Mode could
+  not reach consent, MobileAds.Initialize, or the rewarded/interstitial loaders.
+- AdvertisementConfiguration.Unit returned null for every Editor platform.
+- The normal service had no isolated Editor consent gateway. The earlier private
+  FakeProvider verification was not the SDK's normal Play Mode implementation.
+- RecordResult excluded ordinary Editor results, so the mobile interstitial
+  opportunity schedule could not be exercised by normal Editor gameplay.
+- Game View focus loss could prevent using test buttons from an Editor window.
+
+Corrections
+The existing GoogleAdvertisementProvider still calls MobileAds.Initialize,
+RewardedAd.Load, InterstitialAd.Load and their normal Show/earned/closed events.
+On Editor platforms the installed Google Mobile Ads Unity SDK 11.7.0 therefore
+loads its own Resources/PlaceholderAds rewarded/interstitial prefabs. No SDK
+package asset, gameplay scene, save format, inventory policy or prefab was changed
+for this correction. The earlier fake provider remains isolated to its batch tests.
+
+Editor consent simulation is compiled only under UNITY_EDITOR. It is explicit in
+diagnostics and may allow/block requests through the existing Economy editor.
+Android/iOS players still construct GoogleConsentGateway and use actual UMP.
+The simulation never writes native UMP consent preferences. Local Editor mocks do
+not depend on network reachability or Game View focus. Mobile foreground/network
+checks remain unchanged.
+
+Editor platforms accept Test Ads only. Production mode is blocked even with
+Production Ready enabled; unit selection is restricted to Google's official test
+units, and the provider independently rejects production units. Android and iOS
+retain their respective original platform IDs and Test Ads behavior. Test Ads is
+independent of Unity Development Build.
+
+An Editor-only handle wraps the existing SDK handle. It adapts only the instantiated
+SDK Canvas: highest UI sorting layer/order, last root sibling, interactive controls
+independent of the game's disabled CanvasGroup. The SDK's own Close button remains
+available throughout the rewarded countdown as Cancel Ad. Countdown/label text
+cannot intercept pointer clicks. A second button cloned from the SDK control tests
+display failure. Both controls are centered inside the SDK container so neither
+falls outside its portrait/landscape ad bounds. The actual SDK countdown is the
+only source of the earned callback; cancellation and failure never synthesize it.
+SDK-imposed timeScale changes are contained so the existing pause/audio ownership
+and the prior timeScale are preserved. Cleanup avoids the SDK's lazy AdBehaviour
+creation during Editor shutdown.
+
+Rewards pass through the existing reservation, durable ledger, inventory capacity,
+duplicate protection, daily caps and Solver partial-progress transaction. Four
+regular placements are Color Merge, Smart Hint, Color Blast and Undo. Independent
+Auto Solver remains two earned ads per stock with its existing daily limit.
+Ordinary Test Ads Editor results now use the existing interstitial schedule;
+onboarding/practice and development solver attempts remain excluded. Interstitial
+closure/failure releases the existing lock/continuation exactly once.
+
+How to test manually
+1. Keep Assets/FloodFill/Resources/Advertisements.asset in Test Ads mode.
+2. Enter Play Mode. Existing replenishment Watch Ad controls and the main-menu
+   Solver ad button now open the SDK mocks when ready and eligible.
+3. For all five placements and interstitials directly, open Tools > Flood Fill >
+   Economy Menu > Advertisement Settings while playing. Existing Development Tools
+   ad controls also use these SDK mocks in the Editor.
+4. Reward success: wait for the SDK countdown, then Close Ad. Early Cancel Ad:
+   no reward or daily charge. Simulate Failure: closes with an error and no
+   unearned grant. Editor: Fail Next Display tests failure before the mock opens.
+5. Editor: Fail Next Load clears cached ads and injects one load error through the
+   existing retry path. Diagnostics show the failure; normal retry then recovers.
+6. Editor Consent: Block invalidates cached mocks; Allow resumes initialization/
+   loading. These controls do not exist in mobile player builds.
+7. Daily limits and stock are real for the selected Editor profile. Use the existing
+   isolated Economy test profile facility when you want to preserve normal progress.
+   Existing counter reset controls remain available for repeated development tests.
+
+SDK references
+Google's official platform-specific test units:
+https://developers.google.com/admob/unity/test-ads
+Installed-version rewarded Editor implementation and SDK countdown:
+https://github.com/googleads/googleads-mobile-unity/blob/v11.7.0/source/plugin/Assets/GoogleMobileAds/Platforms/Unity/RewardingAdBaseClient.cs
+https://github.com/googleads/googleads-mobile-unity/blob/v11.7.0/source/plugin/Assets/GoogleMobileAds/Platforms/Unity/Countdown.cs
+
+Actual verification
+- Unity 6000.5.8f1, installed SDK 11.7.0, disposable /tmp/FloodLevelVerify project
+  and a fresh isolated profile. The production save/profile was not modified.
+- Actual SDK mock Play Mode run: 68 checks passed. Both Solver ads used the SDK's
+  real five-second countdown/earned event; all four authored replenishment routes
+  granted the appropriate inventory. Early cancellation, pre-display failure,
+  in-mock rewarded/interstitial failure, one-shot load failure/retry, consent
+  block/allow, forbidden production units, Game View focus, successful close-control
+  raycasts, prior timeScale restoration, ordinary-result scheduling, single
+  interstitial continuation, and exit while an SDK countdown was open were checked.
+  Log: /tmp/FloodEditorAds-sdk.log
+- No NullReferenceException, MissingReferenceException, C# compile error, invalid
+  SDK prefab warning or scene-cleanup warning occurred in the final SDK run.
+- Existing fake-provider/ledger regression: 165 checks passed, including UTC
+  rollover/rollback, per-placement/combined caps, duplicate/late earned callbacks,
+  reservations/capacity/debt, repeated result events and persistence transaction
+  behavior. Log: /tmp/FloodEditorAds-ledger.log
+- These were headless Editor Play Mode tests with instantiated SDK Canvas/Button
+  components, actual EventSystem raycasts and SDK callbacks; not synthetic reward
+  injection in the SDK run. They do not constitute rendered visual validation or
+  physical-device/native UMP testing. A graphics-enabled attempt could not finish
+  because the local Xcode installation lacks the Metal toolchain. No device test
+  or new APK build is claimed for this correction.
+
+
+Non-development mobile script compilation
+PASS: Android non-development player scripts compiled: 65 assemblies. No UNITY_EDITOR; compilation only, not a device test.
+PASS: iOS non-development player scripts compiled: 65 assemblies. No UNITY_EDITOR; compilation only, not a device test.
+Log: /tmp/FloodEditorAds-player.log
+PASS: Android assembly metadata excludes Editor consent/mock adapter/presentation/verifier types and retains GoogleConsentGateway.
+PASS: iOS assembly metadata excludes Editor consent/mock adapter/presentation/verifier types and retains GoogleConsentGateway.
+No full APK/IPA build or physical-device ad playback was performed for this correction.

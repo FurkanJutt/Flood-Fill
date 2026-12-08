@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 595034674171b470fbb78bd6d85bf92a, type: 3}
+  m_Name: Advertisements
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Advertisements.AdvertisementConfiguration
+  mode: 1
+  productionReady: 0
+  rewardedEnabled: 1
+  interstitialEnabled: 1
+  includeCustomLevels: 1
+  excludeTutorialGameplay: 1
+  regularRewardQuantity: 01000000010000000100000001000000
+  regularDailyLimits: 03000000030000000300000005000000
+  solverAdsPerStock: 2
+  solverDailyLimit: 2
+  combinedDailyLimit: 15
+  attemptsPerInterstitial: 2
+  minimumFullScreenSpacingSeconds: 30
+  maximumConcurrentLoads: 2
+  initialRetrySeconds: 5
+  maximumRetrySeconds: 120
+  loadTimeoutSeconds: 45
+  expirationSeconds: 3000
+  verboseLogging: 0
+  android:
+    testRewarded: ca-app-pub-3940256099942544/5224354917
+    testInterstitial: ca-app-pub-3940256099942544/1033173712
+    productionInterstitial: ca-app-pub-5975876824733810/9316346028
+    productionRewarded:
+    - ca-app-pub-5975876824733810/5012045606
+    - ca-app-pub-5975876824733810/3344187827
+    - ca-app-pub-5975876824733810/9222753359
+    - ca-app-pub-5975876824733810/7386715478
+    - ca-app-pub-5975876824733810/6073633809
+  ios:
+    testRewarded: ca-app-pub-3940256099942544/1712485313
+    testInterstitial: ca-app-pub-3940256099942544/4411468910
+    productionInterstitial: 
+    productionRewarded:
+    - 
+    - 
+    - 
+    - 
+    - 
+  enableConsentDebug: 0
+  debugGeography: 0
+  consentTestDeviceHashes: []

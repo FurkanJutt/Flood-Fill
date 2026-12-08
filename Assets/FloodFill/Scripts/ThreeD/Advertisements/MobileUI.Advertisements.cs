@@ -1,0 +1,65 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FloodFill.ThreeD
+{
+    public sealed partial class MobileUI
+    {
+        [Header("Advertisements")]
+        [SerializeField] Button privacyOptionsButton,mainMenuSolverAd;
+        [SerializeField] TMP_Text solverAdvertisementText,advertisementDiagnostics;
+        [SerializeField] GameObject advertisementDeveloperPanel;
+        CanvasGroup advertisementInput;
+        bool previousAdvertisementInput;
+        private void InitializeAdvertisementsUI()
+        {
+            var ads=Advertisements.AdvertisementService.Instance;
+            if(ads!=null)ads.Changed+=RefreshAdvertisementsUI;
+            RefreshAdvertisementsUI();
+        }
+        private void DisposeAdvertisementsUI(){if(Advertisements.AdvertisementService.Instance!=null)Advertisements.AdvertisementService.Instance.Changed-=RefreshAdvertisementsUI;}
+        public void RefreshAdvertisementsUI()
+        {
+            if(this==null)return;
+            var ads=Advertisements.AdvertisementService.Instance;
+            if(privacyOptionsButton!=null)privacyOptionsButton.gameObject.SetActive(ads!=null&&ads.PrivacyOptionsRequired);
+            bool developer=ads!=null&&ads.DeveloperToolsAvailable;
+            if(advertisementDeveloperPanel!=null)
+            {
+                advertisementDeveloperPanel.SetActive(developer);
+                if(developer)foreach(var button in advertisementDeveloperPanel.GetComponentsInChildren<Button>(true))button.interactable=ads.DeveloperTestingAllowed;
+            }
+            if(advertisementDiagnostics!=null&&developer)advertisementDiagnostics.text=ads.Diagnostics();
+            if(mainMenuSolverAd!=null)
+            {
+                string state="Ad Unavailable";mainMenuSolverAd.interactable=ads!=null&&ads.RewardAvailable(4,out state)&&!Tutorial.TutorialPolicy.Active;
+                if(solverAdvertisementText!=null)solverAdvertisementText.text="2 ADS = 1 SOLVER · "+(ads?.SolverProgress??0)+"/"+(ads?.Configuration?.solverAdsPerStock??2)+"\n"+state;
+            }
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            // Existing development tools are intentionally unavailable in public builds.
+            foreach(var button in GetComponentsInChildren<Button>(true))
+                for(int i=0;i<button.onClick.GetPersistentEventCount();i++)
+                    if(button.onClick.GetPersistentMethodName(i)==nameof(OpenDevelopmentTools))button.gameObject.SetActive(false);
+#endif
+        }
+        public void SetAdvertisementInputBlocked(bool blocked)
+        {
+            if(!blocked){if(advertisementInput!=null)advertisementInput.interactable=previousAdvertisementInput;return;}
+            if(advertisementInput==null)advertisementInput=GetComponent<CanvasGroup>();
+            if(advertisementInput==null)advertisementInput=gameObject.AddComponent<CanvasGroup>();
+            if(blocked){previousAdvertisementInput=advertisementInput.interactable;advertisementInput.interactable=false;}
+            else advertisementInput.interactable=previousAdvertisementInput;
+        }
+        public bool AdvertisementResultPresented=>manager!=null&&manager.IsResultReady&&(victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating||results!=null&&results.activeInHierarchy);
+        public bool AdvertisementRewardPopupOpen=>economyUI!=null&&economyUI.IsOpen;
+        public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==4?menu!=null&&menu.activeInHierarchy:PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
+        public void OpenPrivacyOptions()=>Advertisements.AdvertisementService.Instance?.ShowPrivacyOptions(this);
+        public void WatchSolverAdvertisement()=>Advertisements.AdvertisementService.Instance?.ShowRewarded(Advertisements.RewardPlacement.AutoSolver,this);
+        public void ReloadAdvertisements()=>Advertisements.AdvertisementService.Instance?.DeveloperReload();
+        public void ResetAdvertisementCounters()=>Advertisements.AdvertisementService.Instance?.DeveloperResetCounters(false);
+        public void ResetSolverAdvertisementProgress()=>Advertisements.AdvertisementService.Instance?.DeveloperResetCounters(true);
+        public void ResetInterstitialCounter()=>Advertisements.AdvertisementService.Instance?.DeveloperResetInterstitial();
+        public void ResetConsentForTesting()=>Advertisements.AdvertisementService.Instance?.DeveloperResetConsent();
+        public void OpenAdvertisementDiagnostics(){if(Advertisements.AdvertisementService.Instance?.DeveloperTestingAllowed!=true)return;if(advertisementDeveloperPanel!=null)advertisementDeveloperPanel.SetActive(true);}
+    }
+}
