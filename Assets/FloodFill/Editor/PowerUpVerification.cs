@@ -19,6 +19,15 @@ namespace FloodFill.EditorTools
         static int checks,stage,stock,moves,score,winSignals,regionsBeforeMerge;static double deadline,nextDiagnostic;
         static bool coldCase;static string root,originalDefinition;static GameManager game;static MobileUI ui;
         static VoxelBoardSaveData before;static int[] colorsBefore;
+        static VoxelCell mergeSample,mergeLastSample;static bool sawMergeTransition,sawMergeStagger;static float authoredMergeDuration;
+        static Color Displayed(VoxelCell cell)=>(Color)typeof(VoxelCell).GetField("displayedColor",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(cell);
+        static void ObserveMerge()
+        {
+            if(mergeSample==null)return;
+            var color=Displayed(mergeSample);var board=game.BoardManager;
+            if(Vector4.Distance(color,board.PaletteColor(0))>.01f&&Vector4.Distance(color,board.PaletteColor(1))>.01f)sawMergeTransition=true;
+            if(mergeLastSample!=null&&Vector4.Distance(color,Displayed(mergeLastSample))>.01f)sawMergeStagger=true;
+        }
         static void Check(bool value,string message){checks++;if(!value)throw new Exception(message+" [stage "+stage+"]");}
         static bool Ready()=>game!=null&&game.CanInteract&&!game.IsUndoing&&Time.time>=game.BoardManager.VisualsSettledAt;
         static string NewRoot(string name){var p=Path.Combine(ProfilePaths.TestBase,name+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(p);return p;}
@@ -115,9 +124,15 @@ namespace FloodFill.EditorTools
                     before=game.CapturePowerUpCheckpoint().board;colorsBefore=board.ActiveCells.Select(c=>c.ColorIndex).ToArray();regionsBeforeMerge=board.ScoreRegionCount;
                     if(game.CurrentAchievementAttempt!=null){game.CurrentAchievementAttempt.eligible=true;game.CurrentAchievementAttempt.ineligibleReason=null;}
                     long uses=AchievementService.Instance.Engine.Statistics().powerUses[0];
+                    authoredMergeDuration=powers.settings.colorMerge.animationDuration;powers.settings.colorMerge.animationDuration=.8f;
+                    mergeSample=board.ActiveCells.First(c=>c.ColorIndex==0);mergeLastSample=board.ActiveCells.Last(c=>c.ColorIndex==0);sawMergeTransition=sawMergeStagger=false;
                     powers.Select(PowerUpKind.ColorMerge);game.SelectColor(0);game.SelectColor(1);
                     ui.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==UIAction.ConfirmColorMerge).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                     Check(powers.IsExecuting&&game.ColorMergeUsed,"Actual authored confirmation button commits Merge");
+                    Check(!ui.ColorMergeConfirmationHoldingPause&&!ui.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==UIAction.ConfirmColorMerge).gameObject.activeInHierarchy,"Confirmation closes before Merge presentation starts");
+                    Check(board.MergeVisualsPending&&Displayed(mergeSample)==board.PaletteColor(0),"Logical Merge commits while source colors remain visible until the next frame");
+                    System.Threading.Thread.Sleep(1000); // Simulate a transaction frame longer than the effect.
+                    Check(Displayed(mergeSample)==board.PaletteColor(0)&&!game.CanInteract,"Slow commit frame cannot consume the deferred animation or unlock input");
                     Check(board.ActiveCells.Select((c,i)=>c.ColorIndex==(colorsBefore[i]==0?1:colorsBefore[i])).All(v=>v),"Every source cube on all faces/disconnected regions changes, with other colors untouched");
                     Check(!board.HasColor(0)&&board.HasColor(1)&&board.TotalVoxelCount==colorsBefore.Length,"Source eliminated without adding/removing cubes");
                     Check(game.MoveCount==moves&&game.Score==score,"Merge awards zero direct score and consumes zero moves");
@@ -128,7 +143,16 @@ namespace FloodFill.EditorTools
                     powers.Select(PowerUpKind.ColorMerge);Check(!ui.GetComponentInChildren<EconomyUI>(true).IsOpen,"Already-used Merge does not open purchase popup");
                     Check(board.TryCreateSolverSnapshot(out var snapshot)&&RegionGraph.TryBuild(snapshot,out var graph)&&graph.RegionCount==board.ScoreRegionCount,"Solver and score receive the rebuilt region graph");stage=2;return;
                 }
-                if(stage==2){if(!Ready())return;Check(powers.TryUndo(),"Complete Merge is one Undo action");stage=3;return;}
+                if(stage==2)
+                {
+                    ObserveMerge();if(!Ready())return;
+                    Check(sawMergeTransition&&Displayed(mergeSample)==board.PaletteColor(1),"Merge visibly interpolates after a slow transaction and settles on the destination");
+                    Check(!board.MergeVisualsPending,"Deferred Merge presentation finishes cleanly");
+                    Check(sawMergeStagger&&Displayed(mergeLastSample)==board.PaletteColor(1),"Blocks transition at staggered times and input waits for the last block");
+                    Check(board.LastRecolorAnimationDuration>powers.settings.colorMerge.animationDuration&&board.LastRecolorAnimationDuration<=powers.settings.colorMerge.animationDuration+powers.settings.mergeMaximumStaggerDuration+.001f,"Stagger duration is included in completion timing and bounded on large boards");
+                    powers.settings.colorMerge.animationDuration=authoredMergeDuration;
+                    Check(powers.TryUndo(),"Complete Merge is one Undo action");stage=3;return;
+                }
                 if(stage==3)
                 {
                     if(!Ready())return;
@@ -139,10 +163,38 @@ namespace FloodFill.EditorTools
                     File.WriteAllText("/tmp/FloodMergeUsedRoot.txt",cold);
                     Check(game.ContinueSavedGame(),"Ordinary Continue loads Merge/Undo checkpoint");ui.EnterTutorialHUD();stage=4;return;
                 }
-                if(stage==4){if(!Ready())return;Check(game.ColorMergeUsed,"Continue retains Merge restriction");ui.ExecuteAuthoredAction(UIAction.Restart,0);stage=5;return;}
+                if(stage==4)
+                {
+                    if(!Ready())return;Check(game.ColorMergeUsed,"Continue retains Merge restriction");
+                    int uses=game.PowerUpsUsed(PowerUpKind.ColorMerge);int solverStock=AutoSolverInventory.Count;
+                    for(int i=0;i<PowerUpSettings.KindCount;i++)
+                    {
+                        var kind=(PowerUpKind)i;
+                        Check(PowerUpInventory.Add(kind,i%2==0?10:-PowerUpInventory.Quantity(kind)),"Mixed high/empty developer stock prepared");
+                    }
+                    ui.RefillDevelopmentPowerUps();
+                    for(int i=0;i<PowerUpSettings.KindCount;i++)Check(PowerUpInventory.Quantity((PowerUpKind)i)==powers.settings.Definition((PowerUpKind)i).startingQuantity,"Development panel refill restores starting stock, including Undo, instead of capacity");
+                    Check(!game.ColorMergeUsed&&game.PowerUpsUsed(PowerUpKind.ColorMerge)==uses,"Refill resets only Merge's use restriction and preserves actual usage statistics");
+                    Check(AutoSolverInventory.Count==solverStock,"Regular power-up refill leaves independent solver stock unchanged");
+                    Check(SessionPersistence.TryLoad(out var refilled)&&!refilled.powerUpAttempt.mergeUsed,"Reset Merge availability is saved");
+                    Check(game.ContinueSavedGame(),"Continue reloads developer-refilled attempt");ui.EnterTutorialHUD();stage=40;return;
+                }
+                if(stage==40)
+                {
+                    if(!Ready())return;Check(!game.ColorMergeUsed&&powers.Available(PowerUpKind.ColorMerge),"Continue retains refilled Merge availability");
+                    powers.Select(PowerUpKind.ColorMerge);game.SelectColor(0);game.SelectColor(1);
+                    Check(powers.ConfirmMerge(),"Refill allows another actual Merge in the same attempt");stage=41;return;
+                }
+                if(stage==41)
+                {
+                    if(!Ready())return;Check(game.ColorMergeUsed,"Repeated Merge consumes the refreshed use restriction");
+                    powers.RefillAll();Check(!game.ColorMergeUsed,"Inspector refill uses the same reset behavior");
+                    stock=PowerUpInventory.Quantity(PowerUpKind.ColorMerge);
+                    ui.ExecuteAuthoredAction(UIAction.Restart,0);stage=5;return;
+                }
                 if(stage==5)
                 {
-                    if(!Ready())return;Check(!game.ColorMergeUsed&&PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==stock-1,"A genuinely new attempt resets only the use restriction");
+                    if(!Ready())return;Check(!game.ColorMergeUsed&&PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==stock,"A genuinely new attempt resets only the use restriction");
                     Check(File.ReadAllText(SessionPersistence.LevelPath(0,0,1))==originalDefinition,"Power actions and restart never regenerate/rebalance the level");
                     var fixture=PowerUpInventory.ReadIsolatedTestProfile(root);fixture.economy.coins=1000;fixture.economy.diamonds=50;
                     int stored=fixture.stock[0];fixture.stock[0]=0;
@@ -161,13 +213,21 @@ namespace FloodFill.EditorTools
                     Check(EconomyService.Config.coinPrices[1]==80&&EconomyService.Config.coinPrices[2]==120&&EconomyService.Config.diamondPrices[1]==4&&EconomyService.Config.diamondPrices[2]==7,"Other power-up prices unchanged");
                     Fixture(true);stock=PowerUpInventory.Quantity(PowerUpKind.ColorMerge);
                     FloodFill.ThreeD.Audio.AudioSignals.ResultScheduled+=won=>{if(won)winSignals++;};
-                    powers.Select(PowerUpKind.ColorMerge);game.SelectColor(0);game.SelectColor(1);Check(powers.ConfirmMerge(),"Merge can commit the final two colors");stage=6;return;
+                    mergeSample=board.ActiveCells.First(c=>c.ColorIndex==0);mergeLastSample=board.ActiveCells.Last(c=>c.ColorIndex==0);sawMergeTransition=sawMergeStagger=false;
+                    powers.settings.colorMerge.animationDuration=.8f;
+                    powers.Select(PowerUpKind.ColorMerge);game.SelectColor(0);game.SelectColor(1);Check(powers.ConfirmMerge(),"Merge can commit the final two colors");
+                    Check(board.MergeVisualsPending&&!game.IsResultReady,"Winning Merge waits for the deferred effect before results");stage=6;return;
                 }
                 if(stage==6)
                 {
-                    if(!game.IsResultReady)return;Check(game.State==GameManager.GameState.Won&&winSignals==1,"Normal victory fires exactly once after transition");
+                    ObserveMerge();if(!game.IsResultReady)return;
+                    Check(sawMergeTransition&&sawMergeStagger&&Displayed(mergeSample)==board.PaletteColor(1)&&Displayed(mergeLastSample)==board.PaletteColor(1),"Winning Merge completes every staggered block before victory results");
+                    powers.settings.colorMerge.animationDuration=authoredMergeDuration;
+                    Check(game.State==GameManager.GameState.Won&&winSignals==1,"Normal victory fires exactly once after transition");
                     Check(!game.EconomyAttempt.autoSolverUsed&&PowerUpInventory.Quantity(PowerUpKind.ColorMerge)==stock-1,"Regular assisted completion remains separate from Auto Solver");
                     VerifyGeometry(powers.settings);
+                    game.ReturnToMenu();
+                    Check(powers.RefillStartingPowerUps()&&!game.ColorMergeUsed,"Refill also succeeds from the menu after the finished session was removed");
                     File.WriteAllText("/tmp/FloodPowerUpVerification.txt","PASS: "+checks+" checks. Whole-color Merge, input/confirmation/cancel, inventory, once-per-attempt, Undo, Continue, restart, purchases, achievements, migration, victory and representative small/large mode/difficulty boards. No device build was run.");
                     EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
                 }

@@ -30,12 +30,17 @@ public sealed class PowerUpDefinition
         public const int KindCount=4;
         [Header("General")]
         public bool enablePowerUpSystem=true;
-        [UnityEngine.Serialization.FormerlySerializedAs("colorSwap")] public PowerUpDefinition colorMerge=new PowerUpDefinition();
+        [UnityEngine.Serialization.FormerlySerializedAs("colorSwap")] public PowerUpDefinition colorMerge=new PowerUpDefinition {animationDuration=.35f};
         public PowerUpDefinition smartHint=new PowerUpDefinition();
         public PowerUpDefinition colorBlast=new PowerUpDefinition {animationDuration=.32f};
         public PowerUpDefinition undo=new PowerUpDefinition {animationDuration=.35f};
         [Tooltip("Only honored in Editor and development builds.")] public bool unlimitedPowerUpsDevelopmentMode;
         public bool saveInventory=true,allowPowerUpsInCustomGames=true,trackPowerUpUsage=true,debugLogging;
+        [Header("Color Merge")]
+        [Tooltip("Delay between consecutive blocks starting their color transition.")]
+        [Min(0)] public float mergeBlockDelay=.025f;
+        [Tooltip("Limits the stagger span on large boards, in addition to each block's transition duration.")]
+        [Min(0)] public float mergeMaximumStaggerDuration=1.5f;
         [Header("Color Blast")]
         public Color neighborHighlightColor=new Color(.4f,.7f,1,.6f);
         [Min(.05f)] public float centerCubeTransitionDuration=.2f;

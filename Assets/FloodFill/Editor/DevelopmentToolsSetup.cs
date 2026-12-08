@@ -53,7 +53,7 @@ namespace FloodFill.EditorTools
                     var panel=ui.transform.Find("SafeArea/DevelopmentTools");Check(panel!=null&&panel.gameObject.activeInHierarchy,"Authored development panel opens");
                     ui.SetDevelopmentFps(true);Check(PlayerPrefs.GetInt("FloodFill3D.ShowFPS")==1,"FPS on saved");ui.SetDevelopmentFps(false);Check(PlayerPrefs.GetInt("FloodFill3D.ShowFPS")==0,"FPS off saved");
                     ui.RefillDevelopmentPowerUps();var config=Resources.Load<PowerUpSettings>("FloodPowerUps");
-                    for(int i=0;i<3;i++)Check(PowerUpInventory.Quantity((PowerUpKind)i)==config.Definition((PowerUpKind)i).maximumQuantity,"Refill to configured cap");
+                    for(int i=0;i<PowerUpSettings.KindCount;i++)Check(PowerUpInventory.Quantity((PowerUpKind)i)==config.Definition((PowerUpKind)i).startingQuantity,"Refill to configured starting quantity");
                     ui.CloseDevelopmentTools();Check(!panel.gameObject.activeSelf,"Back hides panel");
                     ui.StartSelectedLevel(0,0,1);stage=1;
                 }

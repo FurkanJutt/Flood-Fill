@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using DG.Tweening;
 using System.Collections.Generic;
 using UnityEngine;
@@ -43,16 +44,32 @@ namespace FloodFill.ThreeD
             }
             return presentColors[color];
         }
+        private Coroutine mergeVisualRoutine;
+        public bool MergeVisualsPending=>mergeVisualRoutine!=null;
+        private IEnumerator RevealMergeColors(Color from,Color to,PowerUpDefinition definition,float duration,float blockDelay)
+        {
+            // Let the closed modal render and the transaction/save frame finish first.
+            yield return null;
+            for(int i=0;i<powerEditCells.Count;i++)
+                powerEditCells[i].AnimatePowerVisual(from,to,duration,i*blockDelay,definition.animationEasing,definition.enableScalePop,definition.scalePopIntensity);
+            VisualsSettledAt=Time.time+LastRecolorAnimationDuration;
+            mergeVisualRoutine=null;
+            if(winIntroSequence!=null)winIntroSequence.Play();
+        }
         public bool TryMergeColors(int source,int destination,PowerUpSettings settings)
         {
             if(settings==null||source==destination||!HasColor(source)||!HasColor(destination))return false;
             powerEditCells.Clear();foreach(var cell in allVoxels)if(cell.ColorIndex==source)powerEditCells.Add(cell);
             var definition=settings.colorMerge;var from=palette[source];var to=palette[destination];
             // One logical operation, including disconnected/off-camera regions. Rebuild only once.
-            foreach(var cell in powerEditCells){cell.SetColor(destination,to);coveredVoxels.Add(cell);}
+            foreach(var cell in powerEditCells){cell.SetMergeLogicalColor(destination);coveredVoxels.Add(cell);}
             LastRecolorAnimationDuration=0;RecalculateCapturedRegion(powerEditCells[0],false);
-            foreach(var cell in powerEditCells)cell.AnimatePowerVisual(from,to,definition.animationDuration,0,definition.animationEasing,definition.enableScalePop,definition.scalePopIntensity);
-            LastRecolorAnimationDuration=Mathf.Max(.05f,definition.animationDuration);VisualsSettledAt=Time.time+LastRecolorAnimationDuration;
+            float duration=Mathf.Max(.05f,definition.animationDuration);
+            int intervals=powerEditCells.Count-1;
+            float blockDelay=intervals>0?Mathf.Min(Mathf.Max(0,settings.mergeBlockDelay),Mathf.Max(0,settings.mergeMaximumStaggerDuration)/intervals):0;
+            LastRecolorAnimationDuration=duration+intervals*blockDelay;
+            VisualsSettledAt=Time.time+LastRecolorAnimationDuration;
+            mergeVisualRoutine=StartCoroutine(RevealMergeColors(from,to,definition,duration,blockDelay));
             MarkPowerUpBoardChanged();return true;
         }
         public bool TryPowerRecolor(VoxelCell center,int color,bool blast,PowerUpSettings settings)
@@ -104,11 +121,16 @@ namespace FloodFill.ThreeD
                 c.AnimatePowerPreview(steady,preview,def.animationDuration,blast&&i>0?settings.neighborWaveDelay:0,def.animationEasing,def.enableScalePop,def.scalePopIntensity);
             }
         }
-        public void FinishPowerVisuals(){VisualsSettledAt=Time.time;}
+        public void FinishPowerVisuals()
+        {
+            if(mergeVisualRoutine!=null){StopCoroutine(mergeVisualRoutine);mergeVisualRoutine=null;if(winIntroSequence!=null)winIntroSequence.Play();}
+            VisualsSettledAt=Time.time;
+        }
         public void ResetPowerVisuals(){foreach(var c in allVoxels)c.SetColor(c.ColorIndex,palette[c.ColorIndex]);FinishPowerVisuals();}
     }
     public sealed partial class VoxelCell
     {
+        public void SetMergeLogicalColor(int colorIndex){ColorIndex=colorIndex;}
         public void AnimatePowerVisual(Color from,Color to,float duration,float delay,DG.Tweening.Ease easing,bool pop,float amount)
         {
             EnsureRenderers();colorWaveSequence?.Kill();

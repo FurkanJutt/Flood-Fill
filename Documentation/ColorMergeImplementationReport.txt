@@ -8,7 +8,7 @@ authored popup. The selected colors are shown in their palette colors. Every
 playable source-colored cube changes, including disconnected regions and hidden
 faces. The operation commits all logical colors together, rebuilds the captured
 component once, invalidates existing board/solver/hint caches and animates all
-changed cubes simultaneously. Color-presence queries are cached by board revision;
+changed cubes with staggered starts. Color-presence queries are cached by board revision;
 there is no per-frame scan of the full object.
 
 Merge spends one inventory unit, zero normal moves and zero direct gameplay score.
@@ -222,3 +222,28 @@ Assets/FloodFill/Editor/ColorMergeSetup.cs
 Assets/FloodFill/Prefabs/UI/ColorMergeConfirmation.prefab
 Assets/FloodFill/Resources/FloodTutorialV2.asset
 Assets/FloodFill/Scripts/ThreeD/PowerUps/MobileUI.ColorMerge.cs
+
+Animation timing correction — 8 December 2026
+The logical Merge and inventory/session transaction still commit together. Source
+materials now remain visible until the confirmation has closed and the next frame
+has begun. Only then are the color/scale tweens created, so synchronous save work
+cannot consume the effect before a frame is displayed. Gameplay waits for the
+actual animation deadline; tutorial presentation and the victory intro/result
+also wait for deferred presentation. Board replacement and failed transactions
+cancel pending presentation safely. The existing Inspector animation duration,
+easing and scale-pop settings remain in use.
+
+Staggered Merge presentation
+Each block now transitions over 0.35 seconds (previously 0.22), with consecutive
+starts normally spaced by 0.025 seconds. The stagger span is capped at 1.5 seconds
+on large boards. Merge Block Delay and Merge Maximum Stagger Duration are exposed
+in the existing Power-Up Settings asset. Completion timing includes the last
+block's delay and transition, preserving tutorial, input and victory sequencing.
+
+Development refill behavior
+Development Tools and the controller's Inspector refill now share one path that
+sets Merge, Smart Hint, Blast and Undo stock to each configured starting quantity.
+This also resets and saves only the current Merge-use restriction, permitting
+another Merge in the same attempt. Historical usage counters, rewarded capture
+credits and independent Auto Solver stock remain intact. Refilling also works
+from the menu after a completed session is removed.

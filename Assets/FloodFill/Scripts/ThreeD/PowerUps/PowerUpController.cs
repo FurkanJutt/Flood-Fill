@@ -197,7 +197,7 @@ namespace FloodFill.ThreeD.PowerUps
 #endif
             if(board==null)return;
             bool ready=Ready;if(lastReady!=ready){lastReady=ready;Refresh();}
-            if(IsExecuting&&Time.time>=finishAt){highlights.Clear();State=PowerUpState.Idle;SelectedKind=null;ui?.RestorePowerUpInstruction();game.RefreshPowerUpUI();Refresh();}
+            if(IsExecuting&&(SelectedKind==PowerUpKind.ColorMerge?!board.MergeVisualsPending&&Time.time>=board.VisualsSettledAt:Time.time>=finishAt)){highlights.Clear();State=PowerUpState.Idle;SelectedKind=null;ui?.RestorePowerUpInstruction();game.RefreshPowerUpUI();Refresh();}
             if(hintTask!=null&&hintTask.IsCompleted)ReceiveHint();
             if(State==PowerUpState.FocusingHint&&!cameraRig.IsHintFocusMoving)RevealHint();
             if(State==PowerUpState.HintDisplayed&&!hintPaid&&!freeHint&&cameraRig.IsHintSelectable(representative))PayForHint();
@@ -320,11 +320,21 @@ if(Application.isPlaying)PowerUpInventory.Add(PowerUpKind.ColorBlast,1);}
             Achievements.AchievementService.MarkDevelopment("Development inventory operation");
 #endif
 if(Application.isPlaying)PowerUpInventory.Add(PowerUpKind.Undo,1);}
-        [Button("Refill All Power-Ups")] public void RefillAll(){
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Achievements.AchievementService.MarkDevelopment("Development inventory operation");
-#endif
-if(!Application.isPlaying)return;for(int i=0;i<PowerUpSettings.KindCount;i++){var k=(PowerUpKind)i;PowerUpInventory.Add(k,settings.Definition(k).startingQuantity-PowerUpInventory.Quantity(k));}}
+        [Button("Refill All Power-Ups")] public void RefillAll(){RefillStartingPowerUps();}
+        public bool RefillStartingPowerUps()
+        {
+            if(!Application.isPlaying||settings==null)return false;
+            game?.MarkDevelopmentEconomy();
+            bool saved=true;
+            for(int i=0;i<PowerUpSettings.KindCount;i++)
+            {
+                var kind=(PowerUpKind)i;
+                int target=Mathf.Max(0,settings.Definition(kind).startingQuantity);
+                saved&=PowerUpInventory.Add(kind,target-PowerUpInventory.Quantity(kind));
+            }
+            if(saved&&game!=null)saved=game.ResetDevelopmentColorMergeUse();
+            game?.RefreshPowerUpUI();Refresh();return saved;
+        }
         [Button("Clear Power-Up Inventory")] public void ClearInventory(){
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Achievements.AchievementService.MarkDevelopment("Development inventory operation");

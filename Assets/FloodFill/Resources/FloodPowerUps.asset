@@ -18,7 +18,7 @@ MonoBehaviour:
     startingQuantity: 3
     maximumQuantity: 99
     moveCost: 0
-    animationDuration: 0.22
+    animationDuration: 0.35
     animationEasing: 9
     enableScalePop: 1
     scalePopIntensity: 0.06
@@ -66,6 +66,8 @@ MonoBehaviour:
   allowPowerUpsInCustomGames: 1
   trackPowerUpUsage: 1
   debugLogging: 0
+  mergeBlockDelay: 0.025
+  mergeMaximumStaggerDuration: 1.5
   neighborHighlightColor: {r: 0.4, g: 0.7, b: 1, a: 0.6}
   centerCubeTransitionDuration: 0.2
   neighborWaveDelay: 0.07

@@ -872,6 +872,7 @@ namespace FloodFill.ThreeD
             var slice = Stopwatch.StartNew();
             CancelPointerGesture();
             StopWinCelebration(true);
+            FinishPowerVisuals();
             for (int i = 0; i < allVoxels.Count; i++)
             {
                 VoxelCell voxel = allVoxels[i];
@@ -945,6 +946,7 @@ namespace FloodFill.ThreeD
                     StartWinBackgroundRotation();
                 });
 
+            if(MergeVisualsPending)winIntroSequence.Pause();
             LastWinCelebrationDuration = waveDelay + zoomDuration;
             return LastWinCelebrationDuration;
         }

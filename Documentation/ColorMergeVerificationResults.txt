@@ -1,7 +1,7 @@
 Color Merge verification results — 8 December 2026
 
 Core gameplay / economy / migration
-PASS: 153 checks. Whole-color Merge, input/confirmation/cancel, inventory, once-per-attempt, Undo, Continue, restart, purchases, achievements, migration, victory and representative small/large mode/difficulty boards. No device build was run.
+PASS: 179 checks. Whole-color Merge, input/confirmation/cancel, inventory, once-per-attempt, Undo, Continue, restart, purchases, achievements, migration, victory and representative small/large mode/difficulty boards. No device build was run.
 Evidence: /tmp/FloodPowerUpVerification.txt
 
 Complete six-lesson onboarding and practice
@@ -40,3 +40,29 @@ Android production script compilation
 PASS: Android production scripts compiled: 56 assemblies. Script compilation only; no APK/device validation.
 Evidence: /tmp/FloodPowerUpPlayerCompilation.txt
 
+
+Animation timing regression checks
+PASS: The authored Confirm button hides the modal before presentation; logical
+colors and inventory commit immediately while source display colors remain.
+A simulated one-second transaction frame cannot skip the deferred effect.
+Intermediate displayed colors and final destination colors were observed across
+frames, including a winning Merge before victory results. Undo, Continue,
+restarts and the existing core checks still pass. These are headless Unity scene
+checks; visual rendering on a physical mobile device was not tested.
+Evidence: /tmp/FloodMergeAnimationVerification.log
+
+Stagger regression checks
+PASS: First and last affected blocks show different intermediate colors, then
+both settle to the destination before controls unlock or victory results appear.
+The total animation includes the stagger and obeys the large-board duration cap.
+All 162 core Unity scene checks passed with no script compilation errors.
+Evidence: /tmp/FloodMergeStaggerVerification.log
+
+Development refill regression checks
+PASS: All four regular power-ups reset from mixed high/empty inventories to their
+configured starting quantities. Merge's use flag resets without clearing usage
+statistics or changing Auto Solver stock. Continue preserves the reset, another
+Merge commits in the same attempt, Inspector refill behaves identically, and
+refill succeeds after returning to the menu from a completed session.
+All 179 core Unity scene checks passed with no script compilation errors.
+Evidence: /tmp/FloodRefillVerification.log

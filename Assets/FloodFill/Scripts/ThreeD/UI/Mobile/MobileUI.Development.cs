@@ -47,16 +47,9 @@ namespace FloodFill.ThreeD
         }
         public void RefillDevelopmentPowerUps()
         {
-            manager?.MarkDevelopmentEconomy();
-            var config = Resources.Load<PowerUpSettings>("FloodPowerUps");
-            if (config == null) { developmentMessage = "Power-up settings are unavailable."; RefreshDevelopmentStatus(); return; }
-            bool saved = true;
-            for (int i = 0; i < PowerUpSettings.KindCount; i++)
-            {
-                var kind = (PowerUpKind)i;
-                int amount = Mathf.Max(0, config.Definition(kind).maximumQuantity - PowerUpInventory.Quantity(kind));
-                if (amount > 0) saved &= PowerUpInventory.Add(kind, amount);
-            }
+            var powers=manager!=null?manager.PowerUps:null;
+            if (powers == null || powers.settings == null) { developmentMessage = "Power-up settings are unavailable."; RefreshDevelopmentStatus(); return; }
+            bool saved = powers.RefillStartingPowerUps();
             developmentMessage = saved ? "Power-ups refilled." : "Refill could not be saved. Try again.";
             RefreshDevelopmentStatus();
         }

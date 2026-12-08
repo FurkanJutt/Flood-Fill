@@ -28,7 +28,7 @@ namespace FloodFill.ThreeD.Tutorial
         public bool Active=>State!=null&&(State.context==TutorialContext.Onboarding||State.context==TutorialContext.Practice);
         public bool Reading=>Active&&(State.step=="objective"||State.step=="intro"||State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||State.step=="solver-info");
         private float idle, cooldown, struggle, gestureAmount, presentationUntil;
-        public bool PresentationActive=>Active&&Time.time<presentationUntil;
+        public bool PresentationActive=>Active&&(game.BoardManager.MergeVisualsPending||Time.time<Mathf.Max(presentationUntil,game.BoardManager.VisualsSettledAt));
         private bool routed, ready, refreshing, recovery;
         private string displayed, focusStep, focusAttempt;
         private int focusTarget=-1, independentPromptFrame=-1;

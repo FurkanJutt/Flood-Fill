@@ -15,6 +15,13 @@ namespace FloodFill.ThreeD
         private readonly HashSet<int> powerRewardLedger=new HashSet<int>();
         public bool ColorMergeUsed=>powerUpAttempt.mergeUsed;
         public int PowerUpsUsed(PowerUpKind kind)=>(int)kind<powerUpAttempt.used.Length?powerUpAttempt.used[(int)kind]:0;
+        public bool ResetDevelopmentColorMergeUse()
+        {
+            if(!powerUpAttempt.mergeUsed)return true;
+            powerUpAttempt.mergeUsed=false;
+            if(gameSessionActive&&!SaveSession()){powerUpAttempt.mergeUsed=true;RefreshUI();return false;}
+            RefreshUI();return true;
+        }
         private void ResetPowerUpAttempt(){PowerUps?.CancelActivePowerUp();powerUpAttempt=new PowerUpAttempt();powerRewardLedger.Clear();}
         private PowerUpAttempt CapturePowerUpAttempt()
         {
@@ -82,6 +89,7 @@ namespace FloodFill.ThreeD
             else if(MoveCount>=currentMoveBudget)after.gameState=(int)GameState.Lost;
             if(!PowerUpInventory.Commit(kind,after,tutorialFree))
             {
+                if(merge)boardManager.ResetPowerVisuals();
                 TutorialState=rollback.tutorial;undoMove=previousUndo;boardManager.RestorePersistentState(rollback.board,colors);MoveCount=rollback.moveCount;Score=rollback.score;RestoreScoreAttempt(rollback);RestorePowerUpAttempt(rollback.powerUpAttempt);RestoreSecondaryAttempt(rollback);achievementAttempt=rollback.achievementAttempt;RestoreAchievementConnections();UnityEngine.Random.state=randomState;LastSolverResult=previousSolver;
                 RefreshUI();return false;
             }
