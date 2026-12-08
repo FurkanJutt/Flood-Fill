@@ -4657,15 +4657,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6932679064859583983, guid: b2cc87a81047445c6adf9dc83a008e2c, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.9428091
+      value: 0.9105029
       objectReference: {fileID: 0}
     - target: {fileID: 6932679064859583983, guid: b2cc87a81047445c6adf9dc83a008e2c, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.9428091
+      value: 0.9105029
       objectReference: {fileID: 0}
     - target: {fileID: 6932679064859583983, guid: b2cc87a81047445c6adf9dc83a008e2c, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.9428091
+      value: 0.9105029
       objectReference: {fileID: 0}
     - target: {fileID: 7267902533103522572, guid: b2cc87a81047445c6adf9dc83a008e2c, type: 3}
       propertyPath: m_Name
@@ -5000,7 +5000,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1 &799378184622426533 stripped
 GameObject:
@@ -5125,7 +5125,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1 &7093508135791399800 stripped
 GameObject:
@@ -5667,7 +5667,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!114 &6000052649859667617 stripped
 MonoBehaviour:
@@ -5700,7 +5700,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1001 &2519779992872611946
 PrefabInstance:
@@ -5877,35 +5877,35 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 529792088814389973, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 529792088814389973, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 529792088814389973, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 95
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 529792088814389973, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 546260034569613701, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 546260034569613701, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 546260034569613701, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 227
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 546260034569613701, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 900000000000000101, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: sliderOverridePixelsPerUnit
@@ -5917,19 +5917,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1070950436576721432, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1070950436576721432, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1070950436576721432, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 623
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1070950436576721432, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1277276111119431058, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_Name
@@ -6077,35 +6077,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3115856631227118902, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3115856631227118902, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3115856631227118902, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 491
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3115856631227118902, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3320452209052227742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3320452209052227742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3320452209052227742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 359
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3320452209052227742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3508609777824807548, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -6113,43 +6113,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3978513623888691200, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3978513623888691200, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3978513623888691200, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 755
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3978513623888691200, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -75
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 236.66667
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 115
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 661.6667
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4058715942950019595, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -57.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4650087558627208873, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_Name
@@ -6165,51 +6165,51 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 236.66667
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 115
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 425.00003
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7470932489288471804, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -57.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 236.66667
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 115
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 188.33334
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7878599527614566742, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -57.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7904313007939120955, guid: c43cedd8808c042f691fb40eba8e7c55, type: 3}
       propertyPath: m_fontSize
@@ -6268,7 +6268,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!224 &887970617327475553 stripped
 RectTransform:
@@ -6545,7 +6545,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1001 &4450546083553055977
 PrefabInstance:
@@ -6679,7 +6679,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1 &7482858529144539177 stripped
 GameObject:
@@ -6777,6 +6777,18 @@ PrefabInstance:
     - target: {fileID: 2643302244449955547, guid: f44346a2b582d4f398d819f5a8e6a503, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921051919039586048, guid: f44346a2b582d4f398d819f5a8e6a503, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.9105029
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921051919039586048, guid: f44346a2b582d4f398d819f5a8e6a503, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.9105029
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921051919039586048, guid: f44346a2b582d4f398d819f5a8e6a503, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.9105029
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7493,7 +7505,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!1 &6337511251710287881 stripped
 GameObject:
@@ -7515,7 +7527,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!224 &7390914046232258121 stripped
 RectTransform:
@@ -9403,7 +9415,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36f293cd148043b5ae19fb1ddc03b7fb, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialNavigationGate
 --- !u!114 &4736539588655137426 stripped
 MonoBehaviour:

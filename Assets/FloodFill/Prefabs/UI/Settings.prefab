@@ -735,7 +735,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015, g: 0.025, b: 0.055, a: 0.96}
+  m_Color: {r: 0.015, g: 0.025, b: 0.055, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2409,12 +2409,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
+  uiType: 0
+  sliderOverridePixelsPerUnit: 0
+  sliderPixelsPerUnitMultiplier: 1
   normalSprite: {fileID: 142089216, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   normalOverrideSize: 0
   normalSize: {x: 100, y: 100}
+  normalOverridePixelsPerUnit: 0
+  normalPixelsPerUnitMultiplier: 1
   selectedSprite: {fileID: 589224973, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   selectedOverrideSize: 0
   selectedSize: {x: 100, y: 100}
+  selectedOverridePixelsPerUnit: 0
+  selectedPixelsPerUnitMultiplier: 1
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   selectedColor: {r: 1, g: 1, b: 1, a: 1}
   disabledSprite: {fileID: 0}
@@ -2983,12 +2990,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
+  uiType: 0
+  sliderOverridePixelsPerUnit: 0
+  sliderPixelsPerUnitMultiplier: 1
   normalSprite: {fileID: 142089216, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   normalOverrideSize: 0
   normalSize: {x: 100, y: 100}
+  normalOverridePixelsPerUnit: 0
+  normalPixelsPerUnitMultiplier: 1
   selectedSprite: {fileID: 589224973, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   selectedOverrideSize: 0
   selectedSize: {x: 100, y: 100}
+  selectedOverridePixelsPerUnit: 0
+  selectedPixelsPerUnitMultiplier: 1
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   selectedColor: {r: 1, g: 1, b: 1, a: 1}
   disabledSprite: {fileID: 0}
@@ -3840,12 +3854,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac4b10dcf35d4053b11b96e1b03d619e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIState
+  uiType: 0
+  sliderOverridePixelsPerUnit: 0
+  sliderPixelsPerUnitMultiplier: 1
   normalSprite: {fileID: 142089216, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   normalOverrideSize: 0
   normalSize: {x: 100, y: 100}
+  normalOverridePixelsPerUnit: 0
+  normalPixelsPerUnitMultiplier: 1
   selectedSprite: {fileID: 589224973, guid: da7f308237f6740efa80e88bc9e0ef89, type: 3}
   selectedOverrideSize: 0
   selectedSize: {x: 100, y: 100}
+  selectedOverridePixelsPerUnit: 0
+  selectedPixelsPerUnitMultiplier: 1
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   selectedColor: {r: 1, g: 1, b: 1, a: 1}
   disabledSprite: {fileID: 0}
