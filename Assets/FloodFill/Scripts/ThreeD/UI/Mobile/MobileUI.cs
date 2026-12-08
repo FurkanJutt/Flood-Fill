@@ -161,8 +161,7 @@ namespace FloodFill.ThreeD
             RegisterMenuButton(AddButton(menuButtons.transform, "CUSTOM", Vector2.zero, new Vector2(700, 82), Panel, OpenCustomSetup, 30));
             RegisterMenuButton(AddButton(menuButtons.transform, "HOW TO PLAY", Vector2.zero, new Vector2(700, 82), Panel, () => Show(howTo), 30));
             RegisterMenuButton(AddButton(menuButtons.transform, "SETTINGS", Vector2.zero, new Vector2(700, 82), Panel, OpenSettings, 30));
-            if (Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer)
-                RegisterMenuButton(AddButton(menuButtons.transform, "QUIT", Vector2.zero, new Vector2(500, 68), Panel, Application.Quit, 25));
+            RegisterMenuButton(AddButton(menuButtons.transform, "QUIT", Vector2.zero, new Vector2(500, 68), Panel, OpenQuitConfirmation, 25));
 
 
             setup = Screen("GameSetup");
@@ -618,21 +617,48 @@ namespace FloodFill.ThreeD
             if (menu != null && menu.activeSelf) UpdateMenuCenterpiece(false);
         }
         private void OpenPause() { if (manager.State == GameManager.GameState.Playing) { manager.PauseGame(); Show(pause); } }
+        private bool quitConfirmationOpen;
+        private void SetQuitConfirmation(bool quitting)
+        {
+            quitConfirmationOpen=quitting;
+            foreach(var text in homeConfirmation.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if(text.text=="QUIT TO HOME?"||text.text=="QUIT?")text.text=quitting?"QUIT?":"QUIT TO HOME?";
+                else if(text.text=="Are you sure you want to quit to home?"||text.text=="Are you sure you want to quit?")text.text=quitting?"Are you sure you want to quit?":"Are you sure you want to quit to home?";
+                else if(text.text=="CONFIRM"||text.text=="QUIT")text.text=quitting?"QUIT":"CONFIRM";
+                else if(text.text=="BACK"||text.text=="CANCEL")text.text=quitting?"CANCEL":"BACK";
+            }
+        }
+        private void OpenQuitConfirmation()
+        {
+            if(homeConfirmation==null||menu==null||!menu.activeSelf)return;
+            homeReturnScreen=menu;
+            SetQuitConfirmation(true);
+            Show(homeConfirmation);
+        }
         private void OpenHomeConfirmation()
         {
             if (homeConfirmation == null || manager.State != GameManager.GameState.Playing ||
                 !(hud.activeSelf || pause.activeSelf)) return;
+            SetQuitConfirmation(false);
             homeReturnScreen = pause.activeSelf ? pause : hud;
             manager.PauseGame();
             Show(homeConfirmation);
         }
         private void ConfirmHome()
         {
-            if (homeConfirmation != null && homeConfirmation.activeSelf) BackToMenu();
+            if(homeConfirmation==null||!homeConfirmation.activeSelf)return;
+            if(quitConfirmationOpen)
+            {
+                // Hide first so repeated taps cannot issue duplicate quit requests.
+                SetQuitConfirmation(false);Show(menu);Application.Quit();return;
+            }
+            BackToMenu();
         }
         private void CancelHome()
         {
             if (homeConfirmation == null || !homeConfirmation.activeSelf) return;
+            if(quitConfirmationOpen){SetQuitConfirmation(false);Show(menu);return;}
             if (homeReturnScreen == pause) Show(pause);
             else Resume();
         }

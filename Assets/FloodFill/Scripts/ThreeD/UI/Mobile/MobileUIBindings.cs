@@ -23,7 +23,7 @@ namespace FloodFill.ThreeD
             }
             foreach (var binding in GetComponentsInChildren<UIActionBinding>(true))
                 if (binding.action == UIAction.Quit)
-                    binding.gameObject.SetActive(Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer);
+                    binding.gameObject.SetActive(true);
         }
 
         public void ExecuteAuthoredAction(UIAction action, int index)
@@ -47,7 +47,7 @@ namespace FloodFill.ThreeD
                 case UIAction.Setup: OpenCustomSetup(); break;
                 case UIAction.Help: Show(howTo); break;
                 case UIAction.Settings: OpenSettings(); break;
-                case UIAction.Quit: Application.Quit(); break;
+                case UIAction.Quit: OpenQuitConfirmation(); break;
                 case UIAction.StartGame: StartGame(); break;
                 case UIAction.Menu: Show(menu); break;
                 case UIAction.Pause: OpenPause(); break;
