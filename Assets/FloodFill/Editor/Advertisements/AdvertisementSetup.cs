@@ -22,6 +22,8 @@ namespace FloodFill.EditorTools
         static Button CloneButton(Button template,Transform parent,string name,string text,UIAction action,int index=0)
         {
             var button=UnityEngine.Object.Instantiate(template,parent,false);button.name=name;
+            if(action==UIAction.WatchSolverAdvertisement)
+                foreach(var attention in button.GetComponents<AutoSolverButtonAttention>())UnityEngine.Object.DestroyImmediate(attention);
             button.onClick=new Button.ButtonClickedEvent();
             foreach(var binding in button.GetComponentsInChildren<UIActionBinding>(true))UnityEngine.Object.DestroyImmediate(binding);
             var target=button.gameObject.AddComponent<UIActionBinding>();target.action=action;target.index=index;target.audioLabel=text;
@@ -119,7 +121,11 @@ namespace FloodFill.EditorTools
                 var existingPanel=Ref<GameObject>(ui,"advertisementDeveloperPanel");
                 if(existingPanel!=null)((RectTransform)existingPanel.transform).anchoredPosition=new Vector2(0,-820);
                 var existingSolver=Ref<Button>(ui,"mainMenuSolverAd");
-                if(existingSolver!=null)foreach(var image in existingSolver.GetComponentsInChildren<Image>(true))if(image.transform.name=="AutoSolverIcon")image.gameObject.SetActive(true);
+                if(existingSolver!=null)
+                {
+                    foreach(var attention in existingSolver.GetComponents<AutoSolverButtonAttention>())UnityEngine.Object.DestroyImmediate(attention);
+                    foreach(var image in existingSolver.GetComponentsInChildren<Image>(true))if(image.transform.name=="AutoSolverIcon")image.gameObject.SetActive(true);
+                }
                 PrefabUtility.SaveAsPrefabAsset(root,UIPrefabSetup.CanvasPath);
             }
             finally{PrefabUtility.UnloadPrefabContents(root);}
