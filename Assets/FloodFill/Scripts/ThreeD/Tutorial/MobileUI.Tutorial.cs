@@ -30,8 +30,11 @@ namespace FloodFill.ThreeD
         {
             var tutorial=TutorialManager.Instance;if(tutorial==null)return;
             if(TutorialPolicy.Active&&tutorial.State.context==TutorialContext.Onboarding)return;
-            if(started)manager.ReturnToMenu();
-            tutorial.Launch(Mathf.Clamp(level,1,6),TutorialContext.Practice);
+            System.Action launch=()=>{
+                if(started)manager.ReturnToMenu();
+                tutorial.Launch(Mathf.Clamp(level,1,6),TutorialContext.Practice);
+            };
+            if(howTo!=null&&howTo.activeInHierarchy)AnimatePanelClose(howTo,launch);else launch();
         }
     }
 }

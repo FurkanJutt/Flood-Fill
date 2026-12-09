@@ -67,7 +67,7 @@ namespace FloodFill.ThreeD
                 case UIAction.Settings: OpenSettings(); break;
                 case UIAction.Quit: OpenQuitConfirmation(); break;
                 case UIAction.StartGame: StartGame(); break;
-                case UIAction.Menu: Show(menu); break;
+                case UIAction.Menu: if(howTo!=null&&howTo.activeInHierarchy)CloseHowToPlay();else Show(menu); break;
                 case UIAction.Pause: OpenPause(); break;
                 case UIAction.Home: OpenHomeConfirmation(); break;
                 case UIAction.ConfirmHome: ConfirmHome(); break;
@@ -75,6 +75,8 @@ namespace FloodFill.ThreeD
                 case UIAction.SettingsBack: CloseSettings(); break;
                 case UIAction.Resume: Resume(); break;
                 case UIAction.Restart: Restart(); break;
+                case UIAction.ConfirmPauseRestart: ConfirmPauseRestart(); break;
+                case UIAction.CancelPauseRestart: CancelPauseRestart(); break;
                 case UIAction.PromptSavedLevelRestart: PromptSavedLevelRestart(); break;
                 case UIAction.ConfirmSavedLevelRestart: ConfirmSavedLevelRestart(); break;
                 case UIAction.CancelSavedLevelRestart: CancelSavedLevelRestart(); break;
@@ -85,7 +87,7 @@ namespace FloodFill.ThreeD
                 case UIAction.Size: SetSize(index); break;
                 case UIAction.Difficulty: SetDifficulty(index); break;
                 case UIAction.Fruit: SetFruit(index); break;
-                case UIAction.Color: manager.SelectColor(index); break;
+                case UIAction.Color: SelectGameplayColor(index); break;
             }
         }
 

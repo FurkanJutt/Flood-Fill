@@ -16,7 +16,7 @@ MonoBehaviour:
   diamond: {fileID: 1620480033, guid: 730d678b2bb3146779443d4a64543752, type: 3}
   rewardedAd: {fileID: -1555243095, guid: 777245979f69a422ba4b8f1f324b5c6d, type: 3}
   powerUps:
-  - {fileID: 21300000, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
+  - {fileID: 660083310, guid: 9d2f8d2376a67415c90acac4814b2c44, type: 3}
   - {fileID: 479734822, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
   - {fileID: -954014739, guid: b6fbdf53685074069aa5c09458eaf4ce, type: 3}
   - {fileID: 21300000, guid: 2ecb4b6b0bb4047ef80107b2e8723c88, type: 3}

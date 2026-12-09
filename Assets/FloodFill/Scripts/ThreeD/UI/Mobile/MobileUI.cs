@@ -41,6 +41,7 @@ namespace FloodFill.ThreeD
         [SerializeField, Min(0f)] private float decorativeGap = 0.3f;
         [SerializeField] private Transform safeRoot;
         [SerializeField] private GameObject menu, setup, howTo, settings, hud, pause, results, loading, homeConfirmation;
+        [SerializeField] private GameObject pauseRestartConfirmation;
         private GameObject homeReturnScreen, settingsReturnScreen;
         [SerializeField] private VictoryPopup victoryPopup;
         [SerializeField] private TMP_Text loadingTitle, loadingStatus;
@@ -206,7 +207,7 @@ namespace FloodFill.ThreeD
             howTo = ModalScreen("HowToPlay");
             AddText(howTo.transform, "HOW TO PLAY", 52, FontStyles.Bold, new Vector2(0, 510), new Vector2(820, 80));
             AddText(howTo.transform, "1. Select one of the six available colors.\n\n2. Click a cube to expand your connected region.\n\n3. Adjacent cubes of that color join your region.\n\n4. Capture the whole object before moves run out.\n\n5. Finish in as few moves as you can.", 29, FontStyles.Normal, new Vector2(0, 80), new Vector2(760, 760), Color.white, true);
-            AddButton(howTo.transform, "BACK", new Vector2(0, -500), new Vector2(540, 88), Accent, () => Show(menu), 32);
+            AddButton(howTo.transform, "BACK", new Vector2(0, -500), new Vector2(540, 88), Accent, CloseHowToPlay, 32);
 
             settings = ModalScreen("Settings");
             AddText(settings.transform, "SETTINGS", 54, FontStyles.Bold, new Vector2(0, 480), new Vector2(800, 90));
@@ -265,7 +266,7 @@ namespace FloodFill.ThreeD
             {
                 int index = i; GameObject item = new GameObject("Color_" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)); item.transform.SetParent(dock.transform, false); item.GetComponent<RectTransform>().sizeDelta = new Vector2(112, 112); item.GetComponent<Image>().color = Palette[i];
                 SkinImage(item.GetComponent<Image>(), "Color" + i, false);
-                Button b = item.GetComponent<Button>(); b.onClick.AddListener(() => manager.SelectColor(index)); colorButtons.Add(b);
+                Button b = item.GetComponent<Button>(); b.onClick.AddListener(() => SelectGameplayColor(index)); colorButtons.Add(b);
             }
         }
 #endif
@@ -435,6 +436,7 @@ namespace FloodFill.ThreeD
 
         private void LateUpdate()
         {
+            UpdatePowerUpInstructionLifetime();
             // The existing center HUD value is now the clock; update without replaying HUD tweens.
             if (started && captured != null && hud != null && hud.activeInHierarchy && manager != null)
             {
@@ -646,24 +648,34 @@ namespace FloodFill.ThreeD
             SetQuitConfirmation(false);
             homeReturnScreen = pause.activeSelf ? pause : hud;
             manager.PauseGame();
-            Show(homeConfirmation);
+            if(pause.activeInHierarchy)AnimatePanelClose(pause,()=>Show(homeConfirmation));else Show(homeConfirmation);
         }
+        private void AnimatePanelClose(GameObject panel,System.Action completed)
+        {
+            if(panel==null||!panel.activeInHierarchy)return;
+            var motion=panel.GetComponent<PromptMotion>();
+            if(motion!=null)motion.Close(completed);else completed();
+        }
+        private void CloseHowToPlay()=>AnimatePanelClose(howTo,()=>Show(menu));
         private void ConfirmHome()
         {
-            if(homeConfirmation==null||!homeConfirmation.activeSelf)return;
-            if(quitConfirmationOpen)
-            {
-                // Hide first so repeated taps cannot issue duplicate quit requests.
-                SetQuitConfirmation(false);Show(menu);Application.Quit();return;
-            }
-            BackToMenu();
+            if(homeConfirmation==null||!homeConfirmation.activeInHierarchy)return;
+            bool quitting=quitConfirmationOpen;
+            AnimatePanelClose(homeConfirmation,()=>{
+                if(quitting){SetQuitConfirmation(false);Show(menu);Application.Quit();}
+                else BackToMenu();
+            });
         }
         private void CancelHome()
         {
-            if (homeConfirmation == null || !homeConfirmation.activeSelf) return;
-            if(quitConfirmationOpen){SetQuitConfirmation(false);Show(menu);return;}
-            if (homeReturnScreen == pause) Show(pause);
-            else Resume();
+            if(homeConfirmation==null||!homeConfirmation.activeInHierarchy)return;
+            bool quitting=quitConfirmationOpen;
+            var destination=homeReturnScreen;
+            AnimatePanelClose(homeConfirmation,()=>{
+                if(quitting){SetQuitConfirmation(false);Show(menu);}
+                else if(destination==pause)Show(pause);
+                else Resume();
+            });
         }
         private void OpenSettings()
         {
@@ -671,7 +683,7 @@ namespace FloodFill.ThreeD
             settingsReturnScreen = pause.activeSelf ? pause : menu;
             RefreshShowCurrentBlockToggle();
             RefreshAudioControls();
-            Show(settings);
+            if(pause.activeInHierarchy)AnimatePanelClose(pause,()=>Show(settings));else Show(settings);
         }
         private void CloseSettings()
         {
@@ -680,13 +692,24 @@ namespace FloodFill.ThreeD
             var motion=settings.GetComponent<PromptMotion>();
             if(motion!=null)motion.Close(()=>Show(destination));else Show(destination);
         }
-        private void Resume() { manager.ResumeGame(); Show(hud); }
+        private void LeavePause(System.Action completed)
+        {
+            if(pause!=null&&pause.activeInHierarchy)AnimatePanelClose(pause,completed);else completed();
+        }
+        private void Resume()=>LeavePause(()=>{manager.ResumeGame();Show(hud);});
         private void Restart()
         {
-            started = true;
-            manager.RestartCurrentGame();
-            Show(hud);
+            if(pauseRestartConfirmation!=null&&pauseRestartConfirmation.activeInHierarchy)return;
+            if(pause!=null&&pause.activeInHierarchy)
+            {
+                if(pauseRestartConfirmation==null){Debug.LogError("Pause restart confirmation is not assigned.",this);return;}
+                LeavePause(()=>Show(pauseRestartConfirmation));return;
+            }
+            RestartCurrentLevel();
         }
+        private void RestartCurrentLevel(){started=true;manager.RestartCurrentGame();Show(hud);}
+        private void ConfirmPauseRestart()=>AnimatePanelClose(pauseRestartConfirmation,RestartCurrentLevel);
+        private void CancelPauseRestart()=>AnimatePanelClose(pauseRestartConfirmation,()=>Show(pause));
         private void OnResultAction()
         {
             if(Tutorial.TutorialPolicy.Owner!=null&&Tutorial.TutorialPolicy.Owner.ResultAction())return;
@@ -705,7 +728,8 @@ namespace FloodFill.ThreeD
             }
             Restart();
         }
-        private void BackToMenu() { if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();return;} manager.ReturnToMenu(); started = false; Show(menu); }
+        private void BackToMenu()=>LeavePause(ReturnToMainMenu);
+        private void ReturnToMainMenu() { if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();return;} manager.ReturnToMenu(); started = false; Show(menu); }
 
         private void Refresh()
         {
@@ -736,6 +760,7 @@ namespace FloodFill.ThreeD
                 colorButtons[i].transform.localScale=Vector3.one;
             }
             RefreshPowerUpPaletteAvailability();
+            RefreshPowerUpInstructionVisibility();
             if (manager.IsLoading || !string.IsNullOrEmpty(manager.LoadingError))
             {
                 if (!loadingHudPrepared && manager.State == GameManager.GameState.Playing)
@@ -801,15 +826,15 @@ namespace FloodFill.ThreeD
             if (settings != null && settings.activeSelf && target != settings) AudioManager.Instance?.SaveSettings();
             if (audioScreen != target)
             {
-                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == autoSolverConfirmation || audioScreen == solverAdvertisementConfirmation || audioScreen == solverAdvertisementReward || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
-                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == autoSolverConfirmation || target == solverAdvertisementConfirmation || target == solverAdvertisementReward || (victoryPopup != null && target == victoryPopup.gameObject);
+                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == pauseRestartConfirmation || audioScreen == autoSolverConfirmation || audioScreen == solverAdvertisementConfirmation || audioScreen == solverAdvertisementReward || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
+                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == pauseRestartConfirmation || target == autoSolverConfirmation || target == solverAdvertisementConfirmation || target == solverAdvertisementReward || (victoryPopup != null && target == victoryPopup.gameObject);
                 if (isPopup || wasPopup) AudioSignals.Popup(isPopup);
                 audioScreen = target;
             }
-            AudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
+            AudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != pauseRestartConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
             if (target != setup && fruitDropdownMenu != null) fruitDropdownMenu.SetActive(false);
             HideAll(); target.SetActive(true); target.transform.SetAsLastSibling();
-            if(target.GetComponent<PromptMotion>()==null)TouchInput.ShowFeedback(target.transform);
+            if(target.GetComponent<PromptMotion>()==null&&!(target==hud&&target.GetComponent<ScreenEntrance>()!=null))TouchInput.ShowFeedback(target.transform);
             if (target == menu)
             {
                 RefreshContinue();
@@ -860,7 +885,7 @@ namespace FloodFill.ThreeD
             }
             BuildCubeCluster(menu.transform);
         }
-        private void HideAll() { if(solverAdvertisementReward!=null)solverAdvertisementReward.SetActive(false); if(solverAdvertisementConfirmation!=null)solverAdvertisementConfirmation.SetActive(false); if(autoSolverConfirmation!=null)autoSolverConfirmation.SetActive(false); if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
+        private void HideAll() { if(pauseRestartConfirmation!=null)pauseRestartConfirmation.SetActive(false); if(solverAdvertisementReward!=null)solverAdvertisementReward.SetActive(false); if(solverAdvertisementConfirmation!=null)solverAdvertisementConfirmation.SetActive(false); if(autoSolverConfirmation!=null)autoSolverConfirmation.SetActive(false); if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
 
 #if UNITY_EDITOR
         private void HideLegacyUI(Transform canvas)

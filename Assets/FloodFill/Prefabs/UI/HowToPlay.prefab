@@ -76,7 +76,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &2274930724530700606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -792,7 +792,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &2178614196051358003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1050,7 +1050,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &466157279621176212
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1106,6 +1106,8 @@ GameObject:
   - component: {fileID: 995927857521703480}
   - component: {fileID: 4934567039713866530}
   - component: {fileID: 2218030162996773301}
+  - component: {fileID: 7578102429849820869}
+  - component: {fileID: 6877305587007206255}
   m_Layer: 5
   m_Name: HowToPlay
   m_TagString: Untagged
@@ -1171,6 +1173,44 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &7578102429849820869
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2940484393490676379}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &6877305587007206255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2940484393490676379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3a5ed56aee1b4b44af20d9e34e8da09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PromptMotion
+  card: {fileID: 5297582196071313820}
+  openDuration: 0.24
+  closeDuration: 0.26
+  backdropFadeDuration: 0.075
+  buttonElements:
+  - {fileID: 8118433557590968179}
+  - {fileID: 2086797131579670629}
+  - {fileID: 8200147783962624814}
+  - {fileID: 7010648597980569628}
+  - {fileID: 971731933848829902}
+  - {fileID: 6022408217044062676}
+  - {fileID: 610994005336293418}
+  buttonPopDuration: 0.16
+  buttonStagger: 0.035
 --- !u!1 &3463466110830778741
 GameObject:
   m_ObjectHideFlags: 0
@@ -1521,7 +1561,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &879802892172325572
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1779,7 +1819,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &9149524490407003604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2091,7 +2131,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5.245241
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &4662648696253194996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2239,7 +2279,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &171153188589826864
 MonoBehaviour:
   m_ObjectHideFlags: 0

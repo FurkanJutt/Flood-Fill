@@ -778,9 +778,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3a5ed56aee1b4b44af20d9e34e8da09, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PromptMotion
-  card: {fileID: 2462355954373026043}
+  card: {fileID: 883269834047622486}
   openDuration: 0.24
   closeDuration: 0.26
+  backdropFadeDuration: 0.075
+  buttonElements:
+  - {fileID: 7271304311927627175}
+  componentGroups:
+  - label: ShowCurrentBlockOption
+    elements:
+    - {fileID: 6132465378498173001}
+  - label: MASTER VOLUME
+    elements:
+    - {fileID: 6781314193103943633}
+    - {fileID: 6902176166363904998}
+    - {fileID: 4118663243583395458}
+  - label: MUSIC VOLUME
+    elements:
+    - {fileID: 7894946277515093519}
+    - {fileID: 4804954351396078330}
+    - {fileID: 3863578280424936498}
+  - label: SOUND EFFECTS
+    elements:
+    - {fileID: 6691508986263186797}
+    - {fileID: 5659370416040729112}
+    - {fileID: 3296017531602272789}
+  - label: MUSIC ENABLED
+    elements:
+    - {fileID: 6946248363011768925}
+  - label: SOUND EFFECTS ENABLED
+    elements:
+    - {fileID: 8134344346769622806}
+  buttonPopDuration: 0.16
+  buttonStagger: 0.035
 --- !u!1 &2330635816657174167
 GameObject:
   m_ObjectHideFlags: 0
@@ -2781,7 +2811,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5.245241
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &4433838138312741603
 MonoBehaviour:
   m_ObjectHideFlags: 0

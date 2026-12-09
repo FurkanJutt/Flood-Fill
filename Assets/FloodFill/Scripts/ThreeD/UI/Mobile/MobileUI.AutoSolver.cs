@@ -108,13 +108,15 @@ namespace FloodFill.ThreeD
         private void ConfirmAutoSolver()
         {
             if(autoSolverConfirmation==null||!autoSolverConfirmation.activeInHierarchy)return;
-            Show(hud);
-            if(AutoSolverCount>0&&AutoSolverFitsBudget())StartPlayerAutoSolver();
+            AnimatePanelClose(autoSolverConfirmation,()=>{
+                Show(hud);
+                if(AutoSolverCount>0&&AutoSolverFitsBudget())StartPlayerAutoSolver();
+            });
         }
         private void CancelAutoSolver()
         {
             if(autoSolverConfirmation==null||!autoSolverConfirmation.activeInHierarchy)return;
-            Show(hud);
+            AnimatePanelClose(autoSolverConfirmation,()=>Show(hud));
         }
     }
 }

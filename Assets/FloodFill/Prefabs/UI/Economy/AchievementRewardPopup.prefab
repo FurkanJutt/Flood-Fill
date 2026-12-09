@@ -843,9 +843,9 @@ MonoBehaviour:
   - {fileID: 9048826552753468060}
   - {fileID: 4787115212172422334}
   - {fileID: 8292528667530034691}
-  tierConnectorFill: {fileID: 5620273598911623448}
   filledStar: {fileID: 1832330688, guid: 614e1a8b5b5cc40c383fb03eb32940da, type: 3}
   emptyStar: {fileID: -1263910326, guid: 614e1a8b5b5cc40c383fb03eb32940da, type: 3}
+  tierConnectorFill: {fileID: 5620273598911623448}
   rewardLabels:
   - {fileID: 8940785346605689626}
 --- !u!1 &2639993933248814857
@@ -3684,8 +3684,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 135}
-  m_SizeDelta: {x: 840.85, y: 184.4679}
+  m_AnchoredPosition: {x: 0, y: 149}
+  m_SizeDelta: {x: 840.85, y: 156.4678}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8035395205808998262
 CanvasRenderer:
@@ -3715,8 +3715,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 326176547, guid: 614e1a8b5b5cc40c383fb03eb32940da, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: -646590138, guid: 23924a82e9dcd4e929f5ddf48ffbc770, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3724,7 +3724,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 4.9104385
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &5690196639053081070
 MonoBehaviour:
   m_ObjectHideFlags: 0

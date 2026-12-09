@@ -565,7 +565,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 5.3672237
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &5961083156973377485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -714,7 +714,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 3.1750782
+  m_PixelsPerUnitMultiplier: 6
 --- !u!114 &8442392240484154243
 MonoBehaviour:
   m_ObjectHideFlags: 0
