@@ -18,11 +18,22 @@ namespace FloodFill.ThreeD.Advertisements
     // Does not inject FakeProvider or invoke a synthetic earned callback.
     public static class EditorSdkAdvertisementVerification
     {
+        static bool solverRewardOnly,solverCooldownOnly;
         static IEnumerator routine;static int checks;static double deadline;static string step;
         static double nextDiagnostic;
         static AdvertisementService service;static MobileUI ui;static GameManager game;
         const string Result="/tmp/FloodEditorSdkAdvertisements.txt";
         static void Check(bool value,string name){checks++;if(!value)throw new Exception(name);Debug.Log("[EditorSDK Verify] "+name);}
+        public static void SolverCooldownBatch(){solverCooldownOnly=true;BeginBatch();}
+        public static void SolverRewardBatch(){solverRewardOnly=true;BeginBatch();}
+        public static void SolverRewardColdBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable project required.");
+            var fixture=File.ReadAllLines("/tmp/FloodSolverRewardColdFixture.txt");ProfilePaths.SetEditorTestRoot(fixture[0]);PowerUpInventory.ResetCacheForVerification();
+            if(AutoSolverInventory.Count!=int.Parse(fixture[1]))throw new Exception("Solver stock did not survive quitting without OK.");
+            File.WriteAllText("/tmp/FloodSolverRewardColdResult.txt","PASS: fresh Unity process restored Solver stock after the previous process exited with the congratulations popup still open, without pressing OK.");
+            EditorApplication.Exit(0);
+        }
         public static void BeginBatch()
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable project required.");
@@ -46,6 +57,8 @@ namespace FloodFill.ThreeD.Advertisements
                 {
                     EditorApplication.update-=Tick;
                     File.WriteAllText(Result,"PASS: "+checks+" actual Google SDK Editor Play Mode checks. Native SDK prefab rewarded countdown, all four regular inventories, independent Solver 2-ad transaction/daily cap, early cancel, display failure, load failure/retry, simulated consent block/allow, production-unit rejection, topmost raycast controls, pause/timeScale, scheduled interstitial and single continuation. Isolated profile; no production/network advertisement requested. Headless automation, not physical-device testing.\n");
+                    if(solverCooldownOnly)File.WriteAllText("/tmp/FloodSolverCooldownVerification.txt","PASS: "+checks+" checks. Inspector/public MobileUI route and authored dev action reset Solver daily allowance only; preserve other counts, stock, partial progress and receipts; survive cache reload; reject Production mode and reset during an actual SDK ad.");
+                    if(solverRewardOnly)File.WriteAllText(Result,"PASS: "+checks+" SDK Solver reward checks: stock saved before ad close, congratulations after second ad only, cache reload without OK, and application exit while congratulations remains open without OK.");
                     EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
                 }
             }
@@ -63,6 +76,37 @@ namespace FloodFill.ThreeD.Advertisements
             var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
             Check(hits.Count>0&&hits[0].gameObject.transform.IsChildOf(button.transform),"Mock control wins raycast above game UI: "+button.name+" first="+(hits.FirstOrDefault().gameObject?.name??"none"));
             ExecuteEvents.Execute(button.gameObject,pointer,ExecuteEvents.pointerClickHandler);
+        }
+        static void SeedEarned(int kind)
+        {
+            var ticket=AdvertisementLedger.Begin(service.Configuration,kind,DateTime.UtcNow);
+            Check(ticket!=null&&AdvertisementLedger.Earn(ticket,DateTime.UtcNow,out _),"Earned ledger fixture "+kind);
+            AdvertisementLedger.Close(ticket.id);
+        }
+        static IEnumerator VerifyCooldown()
+        {
+            step="solver cooldown";
+            var authored=ui.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==UIAction.ResetSolverAdsCooldown);
+            Check(authored.GetComponent<Button>()!=null&&authored.GetComponentInChildren<TMPro.TMP_Text>(true).text=="RESET SOLVER ADS COOLDOWN","Authored Development Tools button and action present");
+            SeedEarned(0);SeedEarned(4);SeedEarned(4);
+            int stock=Stock(4),regular=Stock(0),receipts=AdvertisementLedger.Data.transactions.Count;
+            Check(service.DailyCount(4)==2&&!AdvertisementLedger.Eligible(service.Configuration,4,DateTime.UtcNow,out _),"Completed Solver allowance is exhausted");
+            ui.ExecuteAuthoredAction(UIAction.ResetSolverAdsCooldown,0);
+            Check(service.DailyCount(4)==0&&service.DailyTotal==1&&service.DailyCount(0)==1,"Dev action removes only Solver usage from combined count");
+            Check(Stock(4)==stock&&Stock(0)==regular&&AdvertisementLedger.Data.transactions.Count==receipts,"Reset preserves all inventory and earned receipts");
+            Check(AdvertisementLedger.Eligible(service.Configuration,4,DateTime.UtcNow,out _),"Solver ads eligible again after reset");
+            SeedEarned(4);Check(service.SolverProgress==1&&Stock(4)==stock,"Partial Solver fixture");
+            ui.ResetSolverAdsCooldown();PowerUpInventory.ResetCacheForVerification();
+            Check(service.SolverProgress==1&&service.DailyCount(4)==0&&service.DailyTotal==1&&Stock(4)==stock,"Inspector route preserves partial progress and reset persists on disk");
+            SeedEarned(4);int expectedStock=Stock(4);
+            service.Configuration.mode=AdvertisementMode.ProductionAds;
+            Check(!service.DeveloperResetSolverAdsCooldown()&&service.DailyCount(4)==1&&Stock(4)==expectedStock,"Production mode cannot reset daily allowance");
+            service.Configuration.mode=AdvertisementMode.TestAds;
+            while(!Ready(4))yield return null;
+            service.DeveloperShowRewarded(4,ui);yield return null;yield return null;
+            Check(service.FullScreenActive&&!service.DeveloperResetSolverAdsCooldown(),"Reset blocked during actual SDK mock ad");
+            Check(service.DailyCount(4)==1&&Stock(4)==expectedStock,"Blocked reset leaves allowance and stock untouched");
+            Click(View().CloseButton);while(service.FullScreenActive)yield return null;
         }
         static IEnumerator Run()
         {
@@ -86,6 +130,7 @@ namespace FloodFill.ThreeD.Advertisements
             Check(config.Unit(Application.platform,false)==null&&config.Unit(Application.platform,true)==null&&!service.RequestsPermitted,"Editor production mode blocked even when Production Ready");
             bool rejected=false;new GoogleAdvertisementProvider().Load(config.android.productionRewarded[0],false,(ad,error)=>rejected=ad==null&&error!=null);
             Check(rejected,"Provider additionally rejects direct production unit injection");config.mode=AdvertisementMode.TestAds;config.productionReady=false;
+            if(solverCooldownOnly){var reset=VerifyCooldown();while(reset.MoveNext())yield return reset.Current;yield break;}
             // Real Main Menu route for independent Solver, twice through actual SDK reward countdown.
             for(int i=0;i<2;i++)
             {
@@ -105,7 +150,22 @@ namespace FloodFill.ThreeD.Advertisements
                 yield return null;service.PumpVerification();
                 Check(service.DailyTotal==total+1&&Stock(4)==stock+(i==1?1:0),"Solver uses shared ledger and independent two-ad stock transaction");
                 Check(progress.fillAmount==1&&Mathf.Approximately(secondProgress.fillAmount,i==1?1:0),"Prompt tracks earned progress including full bar when Solver received");
-                Click(View().CloseButton);while(service.FullScreenActive)yield return null;ui.CancelSolverAdvertisement();
+                var congratulations=(GameObject)bindings.FindProperty("solverAdvertisementReward").objectReferenceValue;
+                Check(!congratulations.activeSelf,"Congratulations stays hidden until the native ad closes");
+                Click(View().CloseButton);while(service.FullScreenActive)yield return null;
+                Check(congratulations.activeSelf==(i==1),"Congratulations appears only after the second completed ad closes");
+                if(i==1)
+                {
+                    PowerUpInventory.ResetCacheForVerification();Check(Stock(4)==stock+1&&congratulations.activeSelf,"Stock reloads from disk before OK is pressed");
+                    if(solverRewardOnly)
+                    {
+                        File.WriteAllLines("/tmp/FloodSolverRewardColdFixture.txt",new[]{ProfilePaths.EditorTestRoot,Stock(4).ToString()});
+                        yield break;
+                    }
+                    ui.ExecuteAuthoredAction(UIAction.AcknowledgeSolverAdvertisement,0);
+                    Check(!congratulations.activeSelf&&Stock(4)==stock+1,"OK only dismisses saved Solver reward");
+                }
+                else ui.CancelSolverAdvertisement();
             }
             Check(!Ready(4)&&service.DailyCount(4)==2&&service.SolverProgress==0,"Solver daily cap and progress enforced by existing ledger");
             ui.StartSelectedLevel(0,0,1);while(game.IsLoading||!game.CanInteract)yield return null;

@@ -97,6 +97,44 @@ namespace FloodFill.EditorTools
             }
             finally{PrefabUtility.UnloadPrefabContents(canvas);}
         }
+        public static void RewardBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable authoring project required.");
+            const string path=Folder+"SolverAdvertisementReward.prefab";
+            var root=PrefabUtility.LoadPrefabContents(Folder+"SolverAdvertisementConfirmation.prefab");
+            try
+            {
+                root.name="SolverAdvertisementReward";
+                foreach(var text in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if(text.name=="Title"){text.text="CONGRATULATIONS!";Place(text.rectTransform,0,55,650,60);}
+                    if(text.name=="Message"){text.text="You received 1 Solver!";Place(text.rectTransform,0,-30,620,90);}
+                    if(text.name=="AdsWatched")UnityEngine.Object.DestroyImmediate(text.gameObject);
+                }
+                foreach(var image in root.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                    if(image!=null&&(image.name=="AdsProgress"||image.name=="AdsProgress2"))UnityEngine.Object.DestroyImmediate(image.gameObject);
+                var icon=root.GetComponentsInChildren<UnityEngine.UI.Image>(true).Single(i=>i.name=="SolverIcon");Place(icon.rectTransform,0,155,110,110);
+                foreach(var binding in root.GetComponentsInChildren<UIActionBinding>(true))
+                {
+                    if(binding.action==UIAction.CancelSolverAdvertisement){UnityEngine.Object.DestroyImmediate(binding.gameObject);continue;}
+                    binding.action=UIAction.AcknowledgeSolverAdvertisement;binding.audioLabel="OK";binding.GetComponentInChildren<TMP_Text>(true).text="OK";
+                    Place((RectTransform)binding.transform,0,-165,400,82);binding.GetComponent<Button>().interactable=true;
+                }
+                root.SetActive(false);PrefabUtility.SaveAsPrefabAsset(root,path);
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
+            var canvas=PrefabUtility.LoadPrefabContents(Folder+"FloodFillCanvas.prefab");
+            try
+            {
+                var serialized=new SerializedObject(canvas.GetComponent<MobileUI>());
+                var safe=(Transform)serialized.FindProperty("safeRoot").objectReferenceValue;
+                var prompt=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path),safe);prompt.SetActive(false);
+                serialized.FindProperty("solverAdvertisementReward").objectReferenceValue=prompt;serialized.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(canvas,Folder+"FloodFillCanvas.prefab");
+            }
+            finally{PrefabUtility.UnloadPrefabContents(canvas);}
+            AssetDatabase.SaveAssets();EditorApplication.Exit(0);
+        }
         static UnityEngine.UI.Image Image(string name,Transform parent,Sprite sprite)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(UnityEngine.UI.Image));go.layer=5;go.transform.SetParent(parent,false);

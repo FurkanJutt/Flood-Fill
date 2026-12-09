@@ -348,6 +348,19 @@ namespace FloodFill.ThreeD.Advertisements
             if(!DeveloperTestingAllowed||FullScreenActive)return;
             PowerUpInventory.TransactEconomy(s=>{if(s.advertisements==null)s.advertisements=new AdvertisementData();AdvertisementLedger.Day(s.advertisements,DateTime.UtcNow);if(solverProgress)s.advertisements.solverProgress=0;else{Array.Clear(s.advertisements.completed,0,5);s.advertisements.total=0;}return true;},out _);Changed?.Invoke();
         }
+        public bool DeveloperResetSolverAdsCooldown()
+        {
+            if(!DeveloperTestingAllowed||FullScreenActive||!AdvertisementLedger.Ensure(DateTime.UtcNow))return false;
+            bool saved=PowerUpInventory.TransactEconomy(store=>{
+                var data=store.advertisements;
+                // Remove only Solver ads from the shared daily total. Keep earned stock,
+                // partial two-ad progress and receipts (including duplicate protection).
+                data.total-=data.completed[4];data.completed[4]=0;
+                return true;
+            },out var error);
+            if(!saved){Error(error??"Solver ad cooldown could not be reset.");return false;}
+            slots[4].next=Now;Changed?.Invoke();return true;
+        }
         public void DeveloperResetInterstitial(){if(DeveloperTestingAllowed)schedule.Reset();}
     }
 }

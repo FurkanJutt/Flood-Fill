@@ -39,6 +39,23 @@ namespace FloodFill.EditorTools
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Run batch authoring in the disposable project.");
             Install();EditorApplication.Exit(0);
         }
+        public static void InstallSolverCooldownBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable authoring project required.");
+            var root=PrefabUtility.LoadPrefabContents(UIPrefabSetup.CanvasPath);
+            try{EnsureSolverCooldownButton(root);PrefabUtility.SaveAsPrefabAsset(root,UIPrefabSetup.CanvasPath);}
+            finally{PrefabUtility.UnloadPrefabContents(root);}
+            AssetDatabase.SaveAssets();EditorApplication.Exit(0);
+        }
+        static void EnsureSolverCooldownButton(GameObject root)
+        {
+            var panel=Ref<GameObject>(root.GetComponent<MobileUI>(),"advertisementDeveloperPanel");
+            if(panel==null||panel.GetComponentsInChildren<UIActionBinding>(true).Any(b=>b.action==UIAction.ResetSolverAdsCooldown))return;
+            var template=panel.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==UIAction.TestRewardedAdvertisement&&b.index==4).GetComponent<Button>();
+            var button=CloneButton(template,panel.transform,"ResetSolverAdsCooldown","RESET SOLVER ADS COOLDOWN",UIAction.ResetSolverAdsCooldown);
+            var rect=(RectTransform)button.transform;rect.anchoredPosition=((RectTransform)template.transform).anchoredPosition+new Vector2(480,0);
+            button.GetComponentInChildren<TMP_Text>(true).fontSize=22;
+        }
         private static void RepairSlicedMergeReferences()
         {
             var sprite=AssetDatabase.LoadAllAssetsAtPath("Assets/Images/Spritesheets/icon_merge_white_2048.png").OfType<Sprite>().FirstOrDefault();
@@ -126,6 +143,7 @@ namespace FloodFill.EditorTools
                     foreach(var attention in existingSolver.GetComponents<AutoSolverButtonAttention>())UnityEngine.Object.DestroyImmediate(attention);
                     foreach(var image in existingSolver.GetComponentsInChildren<Image>(true))if(image.transform.name=="AutoSolverIcon")image.gameObject.SetActive(true);
                 }
+                EnsureSolverCooldownButton(root);
                 PrefabUtility.SaveAsPrefabAsset(root,UIPrefabSetup.CanvasPath);
             }
             finally{PrefabUtility.UnloadPrefabContents(root);}

@@ -9,11 +9,12 @@ namespace FloodFill.ThreeD
         [SerializeField] Button privacyOptionsButton,mainMenuSolverAd;
         [SerializeField] TMP_Text solverAdvertisementText,advertisementDiagnostics;
         [SerializeField] GameObject advertisementDeveloperPanel;
-        [SerializeField] GameObject solverAdvertisementConfirmation;
+        [SerializeField] GameObject solverAdvertisementConfirmation,solverAdvertisementReward;
         [SerializeField] Image solverAdvertisementProgress,solverAdvertisementSecondProgress;
         [SerializeField] TMP_Text solverAdvertisementWatched;
         [SerializeField] Button solverAdvertisementConfirm;
         int solverAdvertisementStartingStock;
+        bool solverAdvertisementRewardPresented;
         CanvasGroup advertisementInput;
         bool previousAdvertisementInput;
         private void InitializeAdvertisementsUI()
@@ -49,6 +50,13 @@ namespace FloodFill.ThreeD
                 if(solverAdvertisementSecondProgress!=null)solverAdvertisementSecondProgress.fillAmount=watched>=2?1:0;
                 if(solverAdvertisementWatched!=null)solverAdvertisementWatched.text=watched+" / "+required+" ads watched";
                 if(solverAdvertisementConfirm!=null)solverAdvertisementConfirm.interactable=!received&&ads!=null&&ads.RewardAvailable(4,out _);
+                // The ledger has already saved the stock before this UI notification.
+                // Wait for the native ad to close, then show an acknowledgement only.
+                if(received&&ads!=null&&!ads.FullScreenActive&&!solverAdvertisementRewardPresented&&solverAdvertisementReward!=null)
+                {
+                    solverAdvertisementRewardPresented=true;
+                    Show(solverAdvertisementReward);
+                }
             }
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
             // Existing development tools are intentionally unavailable in public builds.
@@ -72,7 +80,7 @@ namespace FloodFill.ThreeD
         public void WatchSolverAdvertisement()
         {
             if(solverAdvertisementConfirmation==null||menu==null||!menu.activeInHierarchy||Tutorial.TutorialPolicy.Active||Advertisements.AdvertisementService.Instance?.FullScreenActive==true)return;
-            solverAdvertisementStartingStock=AutoSolverInventory.Count;
+            solverAdvertisementStartingStock=AutoSolverInventory.Count;solverAdvertisementRewardPresented=false;
             Show(solverAdvertisementConfirmation);RefreshAdvertisementsUI();
         }
         public void ConfirmSolverAdvertisement()
@@ -83,6 +91,17 @@ namespace FloodFill.ThreeD
         public void CancelSolverAdvertisement()
         {
             if(solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)Show(menu);
+        }
+        public void AcknowledgeSolverAdvertisement()
+        {
+            if(solverAdvertisementReward!=null&&solverAdvertisementReward.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)Show(menu);
+        }
+        public void ResetSolverAdsCooldown()
+        {
+            var ads=Advertisements.AdvertisementService.Instance;
+            if(ads==null||!ads.DeveloperTestingAllowed||ads.FullScreenActive)return;
+            developmentMessage=ads.DeveloperResetSolverAdsCooldown()?"Solver ads cooldown reset.":"Solver ads cooldown could not be reset.";
+            RefreshDevelopmentStatus();RefreshAdvertisementsUI();
         }
         public void ReloadAdvertisements()=>Advertisements.AdvertisementService.Instance?.DeveloperReload();
         public void ResetAdvertisementCounters()=>Advertisements.AdvertisementService.Instance?.DeveloperResetCounters(false);

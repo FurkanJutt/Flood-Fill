@@ -171,6 +171,9 @@ namespace FloodFill.EditorTools
             }
             EditorGUILayout.Space(12);
             using(new EditorGUI.DisabledScope(true))EditorGUILayout.IntField("Auto Solver Count",ui.AutoSolverCount);
+            var ads=FloodFill.ThreeD.Advertisements.AdvertisementService.Instance;
+            using(new EditorGUI.DisabledScope(!Application.IsPlaying(ui.gameObject)||ads==null||!ads.DeveloperTestingAllowed||ads.FullScreenActive))
+                if(GUILayout.Button("Reset solver ads cooldown"))ui.ResetSolverAdsCooldown();
             DrawDefaultInspector();
         }
     }
