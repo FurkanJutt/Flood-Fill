@@ -60,6 +60,7 @@ namespace FloodFill.ThreeD
             animation.Insert(start,element.DOScale(scale,buttonPopDuration).SetEase(Ease.OutBack).SetTarget(this));
             return true;
         }
+        public void FinishOpening(){if(!IsClosing)animation?.Complete(true);}
         public void Close(Action completed,Image flyingIcon=null)
         {
             if(IsClosing)return;

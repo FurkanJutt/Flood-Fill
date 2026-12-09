@@ -688,6 +688,7 @@ namespace FloodFill.ThreeD
         private void CloseSettings()
         {
             if(settings==null||!settings.activeInHierarchy)return;
+            if(settings.GetComponent<SettingsPanel>()?.Back()==true)return;
             var destination=settingsReturnScreen==pause?pause:menu;
             var motion=settings.GetComponent<PromptMotion>();
             if(motion!=null)motion.Close(()=>Show(destination));else Show(destination);

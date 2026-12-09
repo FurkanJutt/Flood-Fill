@@ -41,6 +41,8 @@ namespace FloodFill.ThreeD
             switch (action)
             {
                 case UIAction.PrivacyOptions: OpenPrivacyOptions(); break;
+                case UIAction.CameraOptions: settings.GetComponent<SettingsPanel>()?.OpenCamera(); break;
+                case UIAction.DevelopmentTools: OpenDevelopmentTools(); break;
                 case UIAction.ResetSolverAdsCooldown: ResetSolverAdsCooldown(); break;
                 case UIAction.AcknowledgeSolverAdvertisement: AcknowledgeSolverAdvertisement(); break;
                 case UIAction.ConfirmSolverAdvertisement: ConfirmSolverAdvertisement(); break;

@@ -1126,6 +1126,10 @@ PrefabInstance:
       propertyPath: manager
       value: 
       objectReference: {fileID: 110894715}
+    - target: {fileID: 7266443821144038092, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
+      propertyPath: privacyOptionsButton
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 7282841471616597215, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1173,6 +1177,14 @@ PrefabInstance:
     - target: {fileID: 7624420809622038880, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8028774459708617648, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
+      propertyPath: 'buttonElements.Array.data[1]'
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8028774459708617648, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
+      propertyPath: 'buttonElements.Array.data[2]'
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8392341588652437164, guid: 233e6477348d348a7af2a2b0eef81c8f, type: 3}
       propertyPath: m_AnchorMax.y

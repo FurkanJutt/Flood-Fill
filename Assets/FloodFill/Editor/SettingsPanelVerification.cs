@@ -1,0 +1,115 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using FloodFill.ThreeD;
+using FloodFill.ThreeD.Audio;
+using FloodFill.ThreeD.Economy;
+using FloodFill.ThreeD.PowerUps;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FloodFill.EditorTools
+{
+    public static class SettingsPanelVerification
+    {
+        static IEnumerator routine;static double deadline;static int checks;
+        static readonly Stack<IEnumerator> routines=new Stack<IEnumerator>();
+        static double Now=>EditorApplication.timeSinceStartup;
+        static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;Debug.Log("[Settings Verify] "+label);}
+        public static void BeginBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable verification project required");
+            string root=Path.Combine(ProfilePaths.TestBase,"settings-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);ProfilePaths.SetEditorTestRoot(root);
+            PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();EconomyService.Ensure();FloodFill.ThreeD.Tutorial.TutorialStartup.Store(new FloodFill.ThreeD.Tutorial.TutorialProfile{completed=true,migrated=true});
+            EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;EditorSceneManager.playModeStartScene=null;EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");
+            routine=Run();routines.Clear();routines.Push(routine);deadline=Now+100;EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
+        }
+        static void Tick()
+        {
+            try{if(Now>deadline)throw new Exception("Settings test timeout");if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();if(Advance())return;File.WriteAllText("/tmp/SettingsPanelVerification.txt","PASS: "+checks+" checks: saved audio controls, responsive collapse, rapid toggle reversal, fixed Back, staggered two-way camera navigation, live camera preferences, persistence and pause return.");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);}
+            catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/SettingsPanelVerification.txt","FAIL after "+checks+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+        }
+        static bool Advance()
+        {
+            while(routines.Count>0)
+            {
+                var top=routines.Peek();if(!top.MoveNext()){routines.Pop();continue;}
+                if(top.Current is IEnumerator nested){routines.Push(nested);continue;}
+                return true;
+            }
+            return false;
+        }
+        static IEnumerator Wait(float seconds){double end=Now+seconds;while(Now<end)yield return null;}
+        static Button ActionButton(Transform root,UIAction action)=>root.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==action).GetComponent<Button>();
+        static IEnumerator Run()
+        {
+            MobileUI ui;GameManager game;while((ui=UnityEngine.Object.FindAnyObjectByType<MobileUI>())==null||!ui.IsBuilt||(game=UnityEngine.Object.FindAnyObjectByType<GameManager>())==null||!game.IsReady)yield return null;
+            yield return Wait(.4f);Time.timeScale=0;
+            var audio=AudioManager.Instance;audio.SetMusicEnabled(true);audio.SetSfxEnabledFromUI(true);audio.SetMusicVolume(.37f);audio.SetSfxVolume(.64f);
+            var panel=ui.GetComponentInChildren<SettingsPanel>(true);var authoredScales=panel.generalRows.ToDictionary(t=>t,t=>t.localScale);
+            ui.ExecuteAuthoredAction(UIAction.Settings,0);
+            Check(panel!=null&&panel.isActiveAndEnabled,"Updated Settings prefab is configured in the actual game scene");
+            Check(panel.generalRows.Length==7&&panel.cameraRows.Length==4,"All authored settings and four camera options are wired");
+            Check(ActionButton(panel.transform,UIAction.CameraOptions)!=null&&ActionButton(panel.transform,UIAction.DevelopmentTools)!=null,"New Camera Options and Development Tools buttons have valid bindings");
+            var back=ActionButton(panel.transform,UIAction.SettingsBack).GetComponent<RectTransform>();var backPosition=back.anchoredPosition;
+            yield return Wait(.9f);
+            Check(panel.generalRows.All(t=>t.localScale==authoredScales[t]),"All updated setting components finish their grouped entrance at authored scales");
+            float sfxY=panel.sound.row.anchoredPosition.y;float cameraY=panel.generalRows[4].anchoredPosition.y;
+            panel.music.toggle.isOn=false;yield return Wait(.35f);
+            Check(!audio.enableMusic&&!panel.music.sliderGroup.gameObject.activeSelf,"Music toggle disables audio and hides its volume component");
+            Check(Mathf.Abs(panel.sound.row.anchoredPosition.y-sfxY-panel.music.collapseHeight)<.01f,"Sound toggle moves up to close the hidden music-slider space");
+            panel.sound.toggle.isOn=false;yield return Wait(.35f);
+            Check(!panel.sound.sliderGroup.gameObject.activeSelf&&Mathf.Abs(panel.generalRows[4].anchoredPosition.y-cameraY-panel.music.collapseHeight-panel.sound.collapseHeight)<.01f,"Both disabled volume components compact following settings");
+            Check(back.anchoredPosition==backPosition,"Audio collapse keeps Back fixed");
+            panel.music.toggle.isOn=true;
+            Check(panel.music.sliderGroup.gameObject.activeSelf&&panel.music.sliderGroup.localScale.x<1,"Enabling music starts the slider reveal from its toggle");
+            yield return Wait(.35f);
+            Check(panel.music.sliderGroup.localScale==Vector3.one&&Mathf.Abs(audio.musicVolume-.37f)<.001f,"Reveal restores the slider and preserves its previous volume");
+            panel.music.toggle.isOn=false;panel.music.toggle.isOn=true;panel.music.toggle.isOn=false;panel.music.toggle.isOn=true;yield return Wait(.35f);
+            Check(panel.music.sliderGroup.gameObject.activeSelf&&panel.music.sliderGroup.localScale==Vector3.one,"Rapid toggle reversal completes in the latest requested state");
+            ActionButton(panel.transform,UIAction.CameraOptions).onClick.Invoke();yield return Wait(.15f);
+            Check(panel.CameraPage&&panel.IsTransitioning&&back.anchoredPosition==backPosition,"Camera button starts page transition while Back stays fixed");
+            yield return Wait(.9f);
+            Check(panel.cameraPage.gameObject.activeSelf&&!panel.generalPage.gameObject.activeSelf&&!panel.IsTransitioning,"General components slide out before camera components finish sliding in");
+            Check(panel.cameraRows.All(t=>Mathf.Abs(t.anchoredPosition.x)<.01f),"All camera rows arrive in their authored positions");
+            panel.rotation.value=2;panel.zoom.value=1.8f;panel.pan.value=.6f;panel.panEnabled.isOn=false;
+            var rig=UnityEngine.Object.FindAnyObjectByType<OrbitCameraController>();
+            Check(Mathf.Approximately(rig.UserSettings.rotation,2)&&Mathf.Approximately(rig.UserSettings.zoom,1.8f)&&Mathf.Approximately(rig.UserSettings.pan,.6f)&&!rig.UserSettings.panEnabled,"Camera controls apply rotation, zoom, pan speed and pan enablement immediately");
+            Check(!panel.pan.interactable,"Pan sensitivity disables when camera pan is off");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;var yaw=typeof(OrbitCameraController).GetField("yaw",flags);var orbit=typeof(OrbitCameraController).GetMethod("Orbit",flags);rig.SetInputEnabled(true);float before=(float)yaw.GetValue(rig);float baseSpeed=(float)typeof(OrbitCameraController).GetField("orbitSensitivity",flags).GetValue(rig);orbit.Invoke(rig,new object[]{new Vector2(10,0)});
+            Check(Mathf.Abs((float)yaw.GetValue(rig)-before-10*baseSpeed*2)<.001f,"Rotation gesture uses the chosen sensitivity multiplier");
+            var position=typeof(OrbitCameraController).GetField("targetPosition",flags);var oldPosition=(Vector3)position.GetValue(rig);typeof(OrbitCameraController).GetMethod("Pan",flags).Invoke(rig,new object[]{new Vector2(30,20)});
+            Check((Vector3)position.GetValue(rig)==oldPosition,"Disabling pan prevents camera panning");rig.SetInputEnabled(false);
+            panel.panEnabled.isOn=true;rig.SetInputEnabled(true);
+            oldPosition=(Vector3)position.GetValue(rig);float distance=(float)typeof(OrbitCameraController).GetField("distance",flags).GetValue(rig);float panBase=(float)typeof(OrbitCameraController).GetField("panSensitivity",flags).GetValue(rig);
+            typeof(OrbitCameraController).GetMethod("Pan",flags).Invoke(rig,new object[]{new Vector2(30,20)});
+            Check(Mathf.Abs(((Vector3)position.GetValue(rig)-oldPosition).magnitude-distance*panBase*.6f/Mathf.Max(1,Screen.height)*new Vector2(30,20).magnitude)<.001f,"Pan gestures use the chosen sensitivity multiplier");
+            var distanceField=typeof(OrbitCameraController).GetField("distance",flags);float minimum=(float)typeof(OrbitCameraController).GetMethod("GetMinimumOutsideDistance",flags).Invoke(rig,null);distanceField.SetValue(rig,minimum+2);
+            var maxDistanceField=typeof(OrbitCameraController).GetField("maximumDistance",flags);float oldMax=(float)maxDistanceField.GetValue(rig);maxDistanceField.SetValue(rig,minimum+20);
+            typeof(OrbitCameraController).GetMethod("Zoom",flags).Invoke(rig,new object[]{.001f});float zoomBase=(float)typeof(OrbitCameraController).GetField("zoomSensitivity",flags).GetValue(rig);
+            Check(Mathf.Approximately((float)distanceField.GetValue(rig),minimum+2-.001f*zoomBase*1.8f),"Zoom gestures use the chosen sensitivity multiplier");
+            maxDistanceField.SetValue(rig,oldMax);
+            panel.panEnabled.isOn=false;rig.SetInputEnabled(false);
+            ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.gameObject.activeSelf&&!panel.CameraPage&&panel.generalPage.gameObject.activeSelf&&!panel.cameraPage.gameObject.activeSelf,"Back reverses camera navigation without closing Settings");
+            Check(back.anchoredPosition==backPosition,"Back remains fixed after both page transitions");
+            ActionButton(panel.transform,UIAction.CameraOptions).onClick.Invoke();ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(1);
+            Check(!panel.CameraPage&&!panel.IsTransitioning&&panel.generalPage.gameObject.activeSelf,"Back reverses an interrupted camera transition safely");
+            ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.5f);
+            var saved=CameraPreferences.Load();Check(!panel.gameObject.activeSelf&&saved.rotation==2&&Mathf.Approximately(saved.zoom,1.8f)&&!saved.panEnabled,"Closing Settings persists camera preferences");
+            ui.ExecuteAuthoredAction(UIAction.Settings,0);yield return Wait(.9f);
+            Check(!panel.CameraPage&&panel.music.sliderGroup.gameObject.activeSelf&&!panel.sound.sliderGroup.gameObject.activeSelf,"Reopening Settings restores saved audio visibility on the general page");
+            panel.gameObject.GetComponent<PromptMotion>().Open();ui.ExecuteAuthoredAction(UIAction.CameraOptions,0);yield return Wait(1);
+            Check(panel.cameraRows.All(t=>t.localScale==Vector3.one)&&back.localScale.x>.99f,"Opening camera options during entrance never leaves controls scaled down");
+            ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(.5f);Time.timeScale=1;
+            ui.StartSelectedLevel(0,0,1);while(!game.CanInteract)yield return null;ui.ExecuteAuthoredAction(UIAction.Pause,0);yield return Wait(.6f);ui.ExecuteAuthoredAction(UIAction.Settings,0);while(!panel.gameObject.activeSelf)yield return null;
+            ui.ExecuteAuthoredAction(UIAction.CameraOptions,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(.5f);
+            var pause=(GameObject)new SerializedObject(ui).FindProperty("pause").objectReferenceValue;Check(pause.activeSelf&&!game.CanInteract,"Settings opened from Pause returns to Pause after camera navigation");
+            Time.timeScale=1;
+        }
+    }
+}

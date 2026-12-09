@@ -61,7 +61,8 @@ namespace FloodFill.EditorTools
                 try
                 {
                     var settings=canvas.GetComponentsInChildren<PromptMotion>(true).Single(m=>m.name=="Settings");
-                    settings.buttonElements=settings.GetComponentsInChildren<UnityEngine.UI.Button>(true)
+                    if(settings.GetComponent<SettingsPanel>()!=null)ConfigureSettingsGroups(settings);
+                    else settings.buttonElements=settings.GetComponentsInChildren<UnityEngine.UI.Button>(true)
                         .OrderByDescending(b=>b.transform.position.y).ThenBy(b=>b.transform.position.x).Select(b=>b.transform).ToArray();
                     PrefabUtility.SaveAsPrefabAsset(canvas,path);
                 }
@@ -71,6 +72,12 @@ namespace FloodFill.EditorTools
         }
         static void ConfigureSettingsGroups(PromptMotion motion)
         {
+            var panel=motion.GetComponent<SettingsPanel>();
+            if(panel!=null)
+            {
+                motion.componentGroups=panel.generalRows.Select(t=>new PromptMotion.ComponentGroup{label=t.name,elements=new Transform[]{t}}).ToArray();
+                motion.buttonElements=motion.GetComponentsInChildren<UIActionBinding>(true).Where(b=>b.action==UIAction.SettingsBack).Select(b=>b.transform).ToArray();return;
+            }
             var content=motion.card;
             var groups=new System.Collections.Generic.List<PromptMotion.ComponentGroup>();
             foreach(var name in new[]{"ShowCurrentBlockOption","MASTER VOLUME","MUSIC VOLUME","SOUND EFFECTS","MUSIC ENABLED","SOUND EFFECTS ENABLED"})

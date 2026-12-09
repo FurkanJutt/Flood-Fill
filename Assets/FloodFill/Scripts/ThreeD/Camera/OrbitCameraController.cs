@@ -484,15 +484,16 @@ namespace FloodFill.ThreeD
             if(delta.sqrMagnitude>0 && inputEnabled)CancelHintFocus();
             if (!inputEnabled) return;
             if(delta.sqrMagnitude>0)Tutorial.TutorialPolicy.Owner?.Gesture("orbit",delta.magnitude);
-            yaw += delta.x * orbitSensitivity;
+            yaw += delta.x * orbitSensitivity * UserSettings.rotation;
             pitch = Mathf.Clamp(
-                pitch - delta.y * orbitSensitivity,
+                pitch - delta.y * orbitSensitivity * UserSettings.rotation,
                 minimumPitch,
                 maximumPitch);
         }
 
         private void Pan(Vector2 delta)
         {
+            if(!UserSettings.panEnabled&&!Tutorial.TutorialPolicy.Active)return;
             if(delta.sqrMagnitude>0 && inputEnabled)CancelHintFocus();
             if (!inputEnabled) return;
             if (targetCamera == null)
@@ -501,7 +502,7 @@ namespace FloodFill.ThreeD
             }
 
             if (delta.sqrMagnitude > 0f){zoomResetAnimating = false;doubleTapResetRequested=false;}
-            float scale = distance * panSensitivity / Mathf.Max(1f, Screen.height);
+            float scale = distance * panSensitivity * UserSettings.pan / Mathf.Max(1f, Screen.height);
             if(delta.sqrMagnitude>0)Tutorial.TutorialPolicy.Owner?.Gesture("pan",delta.magnitude);
             targetPosition -= targetCamera.transform.right * delta.x * scale;
             targetPosition -= targetCamera.transform.up * delta.y * scale;
@@ -516,7 +517,7 @@ namespace FloodFill.ThreeD
             float outsideDistance = GetMinimumOutsideDistance();
             maximumDistance = Mathf.Max(maximumDistance, outsideDistance);
             distance = Mathf.Clamp(
-                distance - amount * zoomSensitivity,
+                distance - amount * zoomSensitivity * UserSettings.zoom,
                 outsideDistance,
                 maximumDistance);
             if(!Mathf.Approximately(previousDistance,distance))Tutorial.TutorialPolicy.Owner?.Gesture("zoom",Mathf.Abs(amount));

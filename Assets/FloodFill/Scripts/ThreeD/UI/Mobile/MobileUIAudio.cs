@@ -72,6 +72,7 @@ namespace FloodFill.ThreeD
             SkinSwitch(musicAudioToggle); SkinSwitch(sfxAudioToggle);
             masterAudioValue.text=Mathf.RoundToInt(audio.masterVolume*100)+"%";musicAudioValue.text=Mathf.RoundToInt(audio.musicVolume*100)+"%";sfxAudioValue.text=Mathf.RoundToInt(audio.soundEffectsVolume*100)+"%";
         }
+        public void ExecuteCameraToggleVisual(Toggle control)=>SkinSwitch(control);
         private void UnbindAudioControls()
         {if(audioSettingsOwner!=null){audioSettingsOwner.SettingsChanged-=RefreshAudioControls;audioSettingsOwner.SaveSettings();}}
     }
