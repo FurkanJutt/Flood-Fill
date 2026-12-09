@@ -1,0 +1,75 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DG.Tweening;
+using FloodFill.ThreeD;
+using FloodFill.ThreeD.Advertisements;
+using FloodFill.ThreeD.PowerUps;
+using FloodFill.ThreeD.Economy;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FloodFill.EditorTools
+{
+    public static class MainMenuEntranceVerification
+    {
+        static IEnumerator routine;static int checks;static double deadline;
+        static double Now=>EditorApplication.timeSinceStartup;
+        static void Check(bool value,string name){checks++;if(!value)throw new Exception(name);Debug.Log("[MenuEntrance Verify] "+name);}
+        public static void BeginBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable project required.");
+            string root=Path.Combine(ProfilePaths.TestBase,"menu-entrance-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+            ProfilePaths.SetEditorTestRoot(root);PowerUpInventory.ResetCacheForVerification();LevelProgression.ClearProfileCache();EconomyService.Ensure();
+            FloodFill.ThreeD.Tutorial.TutorialStartup.Store(new FloodFill.ThreeD.Tutorial.TutorialProfile{completed=true,migrated=true});
+            EditorApplication.isPaused=false;EditorSceneManager.playModeStartScene=null;EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+            EditorSceneManager.OpenScene("Assets/FloodFill/Scenes/FloodFill3DDemo.unity");routine=Run();deadline=Now+120;
+            EditorApplication.update+=Tick;EditorApplication.EnterPlaymode();
+        }
+        static void Tick()
+        {
+            try
+            {
+                if(Now>deadline)throw new Exception("Menu entrance verification timeout.");
+                if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();
+                if(routine.MoveNext())return;
+                File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","PASS: "+checks+" checks. Authored component coverage; Quit first; staggered bottom-up entrance; controls remain enabled; immediate navigation cancels/restores; replay and tween ownership; unscaled animation; authored layout/scale and inventory preserved.");
+                EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
+            }
+            catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","FAIL after "+checks+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
+        }
+        static IEnumerator Run()
+        {
+            MobileUI ui;GameManager game;
+            while((ui=UnityEngine.Object.FindAnyObjectByType<MobileUI>())==null||!ui.IsBuilt||(game=UnityEngine.Object.FindAnyObjectByType<GameManager>())==null||!game.IsReady||AdvertisementService.Instance?.Initialized!=true)yield return null;
+            double settle=Now+.4;while(Now<settle||AdvertisementService.Instance.FullScreenActive)yield return null;
+            var menu=(GameObject)new SerializedObject(ui).FindProperty("menu").objectReferenceValue;
+            var motion=menu.GetComponent<MainMenuEntrance>();Check(motion!=null,"Main menu has authored entrance controller");
+            var buttons=menu.GetComponentsInChildren<Button>(true);var quit=buttons.Single(b=>b.GetComponent<UIActionBinding>()?.action==UIAction.Quit);
+            Check(buttons.All(b=>motion.elements.Contains(b.transform)),"Every main-menu button participates, including Solver advertisement");
+            Check(motion.elements.Any(t=>t.name=="FLOOD FILL Title")&&motion.elements.Any(t=>t.name=="A COLORFUL SPATIAL PUZZLE"),"Title and subtitle participate");
+            Check(motion.elements.Any(t=>t.name=="CoinBalance")&&motion.elements.Any(t=>t.name=="DiamondBalance"),"Both currency components participate");
+            ui.ExecuteAuthoredAction(UIAction.Help,0);
+            var scales=motion.elements.ToDictionary(t=>t,t=>t.localScale);
+            var positions=motion.elements.ToDictionary(t=>t,t=>((RectTransform)t).anchoredPosition);
+            int stock=AutoSolverInventory.Count;Time.timeScale=0;ui.ExecuteAuthoredAction(UIAction.Menu,0);
+            Check(motion.IsAnimating&&quit.transform.localScale==Vector3.zero,"Opening menu starts entrance with Quit hidden at zero scale");
+            double first=Now+motion.stagger*.45;while(Now<first)yield return null;
+            Check(quit.transform.localScale.x>0,"Quit starts popping before other components");
+            Check(motion.elements.Where(t=>t!=quit.transform&&t.gameObject.activeInHierarchy).All(t=>t.localScale==Vector3.zero),"Remaining components wait for their stagger slot");
+            Check(quit.IsInteractable(),"Entrance does not disable visible controls");
+            ui.ExecuteAuthoredAction(UIAction.Help,0);
+            Check(!motion.IsAnimating&&motion.elements.All(t=>t.localScale==scales[t]),"Immediate navigation cancels and restores all menu scales");
+            ui.ExecuteAuthoredAction(UIAction.Menu,0);double end=Now+motion.elements.Length*motion.stagger+motion.popDuration+.15;
+            DOTween.Kill(quit.transform);
+            while(Now<end)yield return null;
+            Check(!motion.IsAnimating&&motion.elements.All(t=>t.localScale==scales[t]),"Replayed entrance completes at authored scales despite button feedback tween cancellation");
+            Check(motion.elements.All(t=>((RectTransform)t).anchoredPosition==positions[t]),"Authored layout positions unchanged");
+            Check(AutoSolverInventory.Count==stock,"Menu animation does not modify inventory");
+            Time.timeScale=1;
+        }
+    }
+}

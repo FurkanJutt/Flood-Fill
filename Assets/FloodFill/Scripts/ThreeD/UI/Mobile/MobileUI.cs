@@ -805,6 +805,7 @@ namespace FloodFill.ThreeD
             if (target == menu)
             {
                 RefreshContinue();
+                menu.GetComponent<MainMenuEntrance>()?.Play(cubeCluster!=null&&cubeCluster.activeInHierarchy?cubeCluster.transform:null);
             }
             else
             {
