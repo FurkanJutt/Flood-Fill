@@ -36,7 +36,7 @@ namespace FloodFill.EditorTools
                 if(Now>deadline)throw new Exception("Menu entrance verification timeout.");
                 if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();
                 if(routine.MoveNext())return;
-                File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","PASS: "+checks+" checks. Authored component coverage; Quit first; staggered bottom-up entrance; controls remain enabled; immediate navigation cancels/restores; replay and tween ownership; unscaled animation; authored layout/scale and inventory preserved.");
+                File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","PASS: "+checks+" checks. Authored component coverage; Quit first; staggered bottom-up entrance; controls remain enabled; immediate navigation cancels/restores; replay and tween ownership; unscaled animation; authored layout/scale and inventory preserved; achievements, level grid and custom screen entries/rebinds verified.");
                 EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
             }
             catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","FAIL after "+checks+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
@@ -70,6 +70,33 @@ namespace FloodFill.EditorTools
             Check(motion.elements.All(t=>((RectTransform)t).anchoredPosition==positions[t]),"Authored layout positions unchanged");
             Check(AutoSolverInventory.Count==stock,"Menu animation does not modify inventory");
             Time.timeScale=1;
+            var serialized=new SerializedObject(ui);
+            var custom=(GameObject)serialized.FindProperty("setup").objectReferenceValue;
+            var levels=(LevelSelection)serialized.FindProperty("levelSelection").objectReferenceValue;
+            var achievements=(FloodFill.ThreeD.Achievements.AchievementScreen)serialized.FindProperty("achievementScreen").objectReferenceValue;
+            var show=typeof(MobileUI).GetMethod("Show",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            foreach(var screen in new[]{achievements.gameObject,levels.gameObject,custom})
+            {
+                System.Action open=()=>{if(screen==achievements.gameObject)ui.OpenAchievements();else if(screen==levels.gameObject)ui.OpenLevelSelection();else show.Invoke(ui,new object[]{custom});};
+                Time.timeScale=0;open();var entrance=screen.GetComponent<ScreenEntrance>();
+                Check(entrance!=null&&entrance.IsAnimating&&entrance.elements.Length>0,"Screen starts shared entrance: "+screen.name);
+                if(screen==levels.gameObject)Check(levels.grid.GetComponentsInChildren<LevelButton>().All(t=>t.transform.localScale==Vector3.zero),"Active level tiles enter individually");
+                if(screen==achievements.gameObject)Check(achievements.content.GetComponentsInChildren<FloodFill.ThreeD.Achievements.AchievementCard>().Any(c=>c.transform.localScale==Vector3.zero),"Visible pooled achievement cards enter individually");
+                var elements=(Transform[])entrance.elements.Clone();
+                ui.ExecuteAuthoredAction(UIAction.Menu,0);
+                Check(!entrance.IsAnimating&&elements.All(t=>t.localScale.x>0),"Fast navigation restores every entry: "+screen.name);
+                var rest=elements.ToDictionary(t=>t,t=>t.localScale);var authored=elements.ToDictionary(t=>t,t=>((RectTransform)t).anchoredPosition);
+                open();double completed=Now+entrance.elements.Length*entrance.stagger+entrance.popDuration+.2;
+                while(Now<completed)yield return null;
+                Check(!entrance.IsAnimating&&elements.All(t=>t.localScale==rest[t]),"Screen entry completes while paused: "+screen.name);
+                Check(elements.All(t=>((RectTransform)t).anchoredPosition==authored[t]),"Screen layout preserved: "+screen.name);
+                open();
+                if(screen==achievements.gameObject)achievements.Rebuild();
+                else if(screen==levels.gameObject)levels.SetPage(1);
+                else typeof(MobileUI).GetMethod("RefreshChoices",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(ui,null);
+                Check(!entrance.IsAnimating&&elements.All(t=>t.localScale==rest[t]),"Rebinding screen content restores animated scales: "+screen.name);
+                ui.ExecuteAuthoredAction(UIAction.Menu,0);Time.timeScale=1;
+            }
         }
     }
 }

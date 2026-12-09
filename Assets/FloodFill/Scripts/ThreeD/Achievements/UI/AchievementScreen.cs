@@ -94,6 +94,7 @@ namespace FloodFill.ThreeD.Achievements
         }
         public void Rebuild()
         {
+            GetComponent<ScreenEntrance>()?.Stop();
             if(service==null||!service.Ready)return;visible.Clear();int pendingCount=0;
             foreach(var d in service.Engine.Catalog.achievements)
             {
@@ -116,7 +117,7 @@ namespace FloodFill.ThreeD.Achievements
             if(service==null||!service.Ready)return;
             int wanted=Mathf.Clamp(Mathf.CeilToInt(scroll.viewport.rect.height/rowHeight)+2,3,18);
             while(pool.Count<wanted){var card=Instantiate(cardPrefab,content);pool.Add(card);}
-            int next=Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0,content.anchoredPosition.y)/rowHeight),0,Math.Max(0,visible.Count-1));if(next==first&&!force)return;first=next;
+            int next=Mathf.Clamp(Mathf.FloorToInt(Mathf.Max(0,content.anchoredPosition.y)/rowHeight),0,Math.Max(0,visible.Count-1));if(next==first&&!force)return;if(!force)GetComponent<ScreenEntrance>()?.Stop();first=next;
             for(int i=0;i<pool.Count;i++)
             {
                 int n=first+i;var card=pool[i];bool active=i<wanted&&n<visible.Count;card.gameObject.SetActive(active);if(!active)continue;

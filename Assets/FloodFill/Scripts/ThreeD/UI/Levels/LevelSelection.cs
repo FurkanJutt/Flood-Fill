@@ -115,6 +115,7 @@ namespace FloodFill.ThreeD
         private void ProgressionChanged(){if(tiles!=null)Refresh();}
         public void Refresh()
         {
+            GetComponent<ScreenEntrance>()?.Stop();
             for (int i=0;i<modes.Length;i++) modes[i].GetComponent<UIState>()?.Apply(i==Mode);
             bool unavailable=Mode==2;
             if(itemsComingSoon!=null)itemsComingSoon.SetActive(unavailable);

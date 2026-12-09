@@ -6717,6 +6717,7 @@ GameObject:
   - component: {fileID: 5147690068138386784}
   - component: {fileID: 3959571285034717743}
   - component: {fileID: 2758283723823091491}
+  - component: {fileID: 8800905409653978572}
   m_Layer: 5
   m_Name: LevelSelectionPanel
   m_TagString: Untagged
@@ -6837,6 +6838,23 @@ MonoBehaviour:
   - {fileID: 1902105326742265726}
   - {fileID: 3619937718941168480}
   - {fileID: 3333282459355974665}
+--- !u!114 &8800905409653978572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8813591511870980739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f9ea16781426485eb5ab5af0fb80611, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ScreenEntrance
+  elements: []
+  popDuration: 0.24
+  stagger: 0.035
+  topToBottom: 1
+  collectOnOpen: 1
 --- !u!1 &8901418534455683685
 GameObject:
   m_ObjectHideFlags: 0

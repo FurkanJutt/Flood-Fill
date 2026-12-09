@@ -539,6 +539,7 @@ namespace FloodFill.ThreeD
 
         private void RefreshChoices()
         {
+            if(setup!=null&&setup.activeInHierarchy)setup.GetComponent<ScreenEntrance>()?.Stop();
             MarkChoices(modeButtons, modeIndex); MarkChoices(sizeButtons, sizeIndex); MarkChoices(difficultyButtons, difficultyIndex);
             UpdateModeSections();
             RefreshCustomLocks();
@@ -571,6 +572,7 @@ namespace FloodFill.ThreeD
             if (started) manager.ReturnToMenu(); started = false;
             Show(levelSelection.gameObject);
             if (manager.NumberedLevel > 0) levelSelection.Open(manager.NumberedMode, (int)manager.SelectedDifficulty);
+            levelSelection.GetComponent<ScreenEntrance>()?.Play();
         }
         public void LevelSelectionHome() { started = false; Show(menu); }
         public bool WouldRestartSavedLevel(int mode, int difficulty, int level)
@@ -813,6 +815,7 @@ namespace FloodFill.ThreeD
                 if (board != null && board.RestoreMenuPreview()) board.SetBoardVisible(false);
                 if (cubeCluster != null) cubeCluster.SetActive(false);
             }
+            if(target!=menu&&(levelSelection==null||target!=levelSelection.gameObject))target.GetComponent<ScreenEntrance>()?.Play();
             if (target == hud) { manager.ResumeGame(); }
             economyUI?.ScreenChanged();
         }

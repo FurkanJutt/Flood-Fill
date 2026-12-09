@@ -404,6 +404,7 @@ GameObject:
   - component: {fileID: 3747795655112523866}
   - component: {fileID: 6555239960933814957}
   - component: {fileID: 5369864653091561641}
+  - component: {fileID: 737245282125654798}
   m_Layer: 5
   m_Name: AchievementScreen
   m_TagString: Untagged
@@ -491,6 +492,23 @@ MonoBehaviour:
   content: {fileID: 1202925345755831068}
   cardPrefab: {fileID: 4234271387386132035, guid: 92f8586d2712a4f248517ee86f66d50d, type: 3}
   rowHeight: 218
+--- !u!114 &737245282125654798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2355050571822302717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f9ea16781426485eb5ab5af0fb80611, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.ScreenEntrance
+  elements: []
+  popDuration: 0.24
+  stagger: 0.035
+  topToBottom: 1
+  collectOnOpen: 1
 --- !u!1 &2583151954151959635
 GameObject:
   m_ObjectHideFlags: 0
