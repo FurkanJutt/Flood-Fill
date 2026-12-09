@@ -41,6 +41,7 @@ namespace FloodFill.ThreeD
             {Tutorial.TutorialPolicy.Owner.presenter.Show("Auto Solver needs stock from eligible rewards. Two completed rewarded ads from the Main Menu provide one Auto Solver. You can finish this lesson yourself.",false,null,Tutorial.TutorialPolicy.Practice);return;}
             switch (action)
             {
+                case UIAction.WatchMoreMovesAdvertisement: WatchMoreMovesAdvertisement(); break;
                 case UIAction.PrivacyOptions: OpenPrivacyOptions(); break;
                 case UIAction.CameraOptions: settings.GetComponent<SettingsPanel>()?.OpenCamera(); break;
                 case UIAction.DevelopmentTools: OpenDevelopmentTools(); break;

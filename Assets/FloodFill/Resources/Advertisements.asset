@@ -22,6 +22,7 @@ MonoBehaviour:
   regularDailyLimits: 03000000030000000300000005000000
   solverAdsPerStock: 2
   solverDailyLimit: 2
+  moreMovesDailyLimit: 5
   combinedDailyLimit: 15
   attemptsPerInterstitial: 2
   minimumFullScreenSpacingSeconds: 30
@@ -41,6 +42,7 @@ MonoBehaviour:
     - ca-app-pub-5975876824733810/9222753359
     - ca-app-pub-5975876824733810/7386715478
     - ca-app-pub-5975876824733810/6073633809
+    - ca-app-pub-5975876824733810/7502439582
   ios:
     testRewarded: ca-app-pub-3940256099942544/1712485313
     testInterstitial: ca-app-pub-3940256099942544/4411468910

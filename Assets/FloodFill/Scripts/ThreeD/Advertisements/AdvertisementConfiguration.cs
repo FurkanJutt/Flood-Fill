@@ -5,11 +5,11 @@ namespace FloodFill.ThreeD.Advertisements
 {
     public enum AdvertisementMode { Disabled, TestAds, ProductionAds }
     // Reward identities match existing inventory routing; Solver is still its own inventory.
-    public enum RewardPlacement { ColorMerge, SmartHint, ColorBlast, Undo, AutoSolver }
+    public enum RewardPlacement { ColorMerge, SmartHint, ColorBlast, Undo, AutoSolver, MoreMoves }
     [Serializable] public sealed class AdvertisementPlatform
     {
         public string testRewarded,testInterstitial,productionInterstitial;
-        public string[] productionRewarded=new string[5];
+        public string[] productionRewarded=new string[6];
     }
     [CreateAssetMenu(menuName="Flood Fill/Advertisement Configuration")]
     public sealed class AdvertisementConfiguration:ScriptableObject
@@ -23,6 +23,7 @@ namespace FloodFill.ThreeD.Advertisements
         [Header("Independent Auto Solver")]
         [Min(1)] public int solverAdsPerStock=2;
         [Min(0)] public int solverDailyLimit=2,combinedDailyLimit=15;
+        [Min(0)] public int moreMovesDailyLimit=5;
         [Header("Session-only interstitial opportunities")]
         [Min(1)] public int attemptsPerInterstitial=2;
         [Min(5)] public float minimumFullScreenSpacingSeconds=30;
@@ -33,7 +34,7 @@ namespace FloodFill.ThreeD.Advertisements
         public bool verboseLogging;
         public AdvertisementPlatform android=new AdvertisementPlatform {
             testRewarded="ca-app-pub-3940256099942544/5224354917",testInterstitial="ca-app-pub-3940256099942544/1033173712",
-            productionRewarded=new[]{"ca-app-pub-5975876824733810/5012045606","ca-app-pub-5975876824733810/3344187827","ca-app-pub-5975876824733810/9222753359","ca-app-pub-5975876824733810/7386715478","ca-app-pub-5975876824733810/6073633809"},
+            productionRewarded=new[]{"ca-app-pub-5975876824733810/5012045606","ca-app-pub-5975876824733810/3344187827","ca-app-pub-5975876824733810/9222753359","ca-app-pub-5975876824733810/7386715478","ca-app-pub-5975876824733810/6073633809","ca-app-pub-5975876824733810/7502439582"},
             productionInterstitial="ca-app-pub-5975876824733810/9316346028"};
         public AdvertisementPlatform ios=new AdvertisementPlatform {
             testRewarded="ca-app-pub-3940256099942544/1712485313",testInterstitial="ca-app-pub-3940256099942544/4411468910"};
@@ -47,7 +48,7 @@ namespace FloodFill.ThreeD.Advertisements
         {
             var errors=new List<string>();
             if(regularRewardQuantity==null||regularRewardQuantity.Length!=4||Array.Exists(regularRewardQuantity,n=>n<1))errors.Add("Four positive regular reward quantities are required.");
-            if(regularDailyLimits==null||regularDailyLimits.Length!=4||Array.Exists(regularDailyLimits,n=>n<0)||solverDailyLimit<0||combinedDailyLimit<0||solverAdsPerStock<1)errors.Add("Invalid daily limits or Solver ad requirement.");
+            if(regularDailyLimits==null||regularDailyLimits.Length!=4||Array.Exists(regularDailyLimits,n=>n<0)||solverDailyLimit<0||moreMovesDailyLimit<0||combinedDailyLimit<0||solverAdsPerStock<1)errors.Add("Invalid daily limits or Solver ad requirement.");
             if(!excludeTutorialGameplay)errors.Add("Tutorial exclusion is mandatory.");
             if(minimumFullScreenSpacingSeconds<5||attemptsPerInterstitial<1||maximumConcurrentLoads<1||maximumConcurrentLoads>2||initialRetrySeconds<1||maximumRetrySeconds<initialRetrySeconds||loadTimeoutSeconds<1||expirationSeconds<60||expirationSeconds>=3600)errors.Add("Invalid frequency or load/retry settings.");
             return errors;
@@ -56,7 +57,7 @@ namespace FloodFill.ThreeD.Advertisements
         internal static bool OfficialTestUnit(string unit,bool interstitial)=>interstitial
             ?unit=="ca-app-pub-3940256099942544/1033173712"||unit=="ca-app-pub-3940256099942544/4411468910"
             :unit=="ca-app-pub-3940256099942544/5224354917"||unit=="ca-app-pub-3940256099942544/1712485313";
-        public int DailyLimit(int placement)=>placement==4?solverDailyLimit:regularDailyLimits[placement];
+        public int DailyLimit(int placement)=>placement==5?moreMovesDailyLimit:placement==4?solverDailyLimit:regularDailyLimits[placement];
         public string Unit(RuntimePlatform platform,bool interstitial,int placement=0)
         {
             if(mode==AdvertisementMode.Disabled||Validate().Count>0)return null;

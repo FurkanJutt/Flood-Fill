@@ -2103,9 +2103,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5807bb8fc2e2479198580579cd992137, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.UIActionBinding
-  action: 12
+  action: 56
   index: 0
-  audioLabel: PLAY AGAIN
+  audioLabel: GET MORE MOVES
 --- !u!1 &5917629612497179826
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,6 +19,8 @@ namespace FloodFill.ThreeD
         bool solverAdvertisementRewardPresented,solverAdvertisementWaitingForAd;
         CanvasGroup advertisementInput;
         bool previousAdvertisementInput;
+        string lastMoreMovesReceipt;
+        bool applyingMoreMovesReward;
         private void InitializeAdvertisementsUI()
         {
             var ads=Advertisements.AdvertisementService.Instance;
@@ -30,6 +32,23 @@ namespace FloodFill.ThreeD
         {
             if(this==null)return;
             var ads=Advertisements.AdvertisementService.Instance;
+            if(results!=null)
+            {
+                var more=results.GetComponentsInChildren<UIActionBinding>(true).FirstOrDefault(b=>b.action==UIAction.WatchMoreMovesAdvertisement);
+                if(more!=null)more.GetComponent<Button>().interactable=manager!=null&&manager.CanRewardMoreMoves&&ads!=null&&ads.RewardAvailable(5,out _);
+            }
+            if(!applyingMoreMovesReward&&ads!=null&&!ads.FullScreenActive&&manager!=null&&manager.CanRewardMoreMoves)
+            {
+                // Earned can arrive after native closure. Inspect durable receipts first;
+                // never reread the level save just because an unavailable ad refreshed UI.
+                var receipt=Advertisements.AdvertisementLedger.Data?.transactions?.LastOrDefault(t=>t.placement==5&&t.earned&&t.delivered&&t.attemptId==manager.EconomyAttempt?.id);
+                if(receipt!=null&&receipt.id!=lastMoreMovesReceipt)
+                {
+                    applyingMoreMovesReward=true;
+                    try{if(manager.ResumeRewardedMoves()){lastMoreMovesReceipt=receipt.id;started=true;Show(hud);}}
+                    finally{applyingMoreMovesReward=false;}
+                }
+            }
             if(privacyOptionsButton!=null)privacyOptionsButton.gameObject.SetActive(ads!=null&&ads.PrivacyOptionsRequired);
             bool developer=ads!=null&&ads.DeveloperToolsAvailable;
             if(advertisementDeveloperPanel!=null)
@@ -84,7 +103,13 @@ namespace FloodFill.ThreeD
         }
         public bool AdvertisementResultPresented=>manager!=null&&manager.IsResultReady&&(victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating||results!=null&&results.activeInHierarchy);
         public bool AdvertisementRewardPopupOpen=>economyUI!=null&&economyUI.IsOpen;
-        public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==4?(menu!=null&&menu.activeInHierarchy||solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy):PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
+        public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==5?results!=null&&results.activeInHierarchy&&manager.CanRewardMoreMoves:kind==4?(menu!=null&&menu.activeInHierarchy||solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy):PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
+        public void WatchMoreMovesAdvertisement()
+        {
+            if(manager==null||!manager.CanRewardMoreMoves)return;
+            var ads=Advertisements.AdvertisementService.Instance;
+            if(ads!=null)ads.ShowRewarded(Advertisements.RewardPlacement.MoreMoves,this);
+        }
         public void OpenPrivacyOptions()=>Advertisements.AdvertisementService.Instance?.ShowPrivacyOptions(this);
         public void WatchSolverAdvertisement()
         {

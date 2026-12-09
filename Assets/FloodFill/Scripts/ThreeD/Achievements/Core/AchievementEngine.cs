@@ -184,6 +184,12 @@ namespace FloodFill.ThreeD.Achievements
             r.creditedSeconds=Math.Max(r.creditedSeconds,seconds);Data.activeSeconds+=delta;Bucket(a).activeSeconds+=delta;
             Activity();Evaluate(AchievementEvent.Time,a,null,false,0);EvaluateMeta();Dirty?.Invoke(false);
         }
+        public void ResumeRewardedAttempt(AchievementAttempt a,int count)
+        {
+            if(a==null||string.IsNullOrEmpty(a.id)||count<=0)return;
+            var receipt=Receipt(a);if(count<=receipt.rewardedResumeCount)return;
+            receipt.rewardedResumeCount=count;receipt.terminal=false;Dirty?.Invoke(true);
+        }
         public void Commit(AchievementAttempt a,bool won,bool lost)
         {
             if(a==null||!a.eligible||string.IsNullOrEmpty(a.id))return;

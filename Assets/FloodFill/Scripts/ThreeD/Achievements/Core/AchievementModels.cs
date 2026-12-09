@@ -165,6 +165,7 @@ namespace FloodFill.ThreeD.Achievements
     }
     [Serializable] public sealed class AchievementReceipt
     {
+        public int rewardedResumeCount;
         public string attemptId,statisticKey;
         public int sequence;
         public bool terminal,scoreCredited;

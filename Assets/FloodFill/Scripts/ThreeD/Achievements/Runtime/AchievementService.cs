@@ -157,6 +157,7 @@ namespace FloodFill.ThreeD.Achievements
             if(developmentTest){a.eligible=true;a.ineligibleReason=null;}
             a.scoreVersion=data.scoring?.scoringVersion??1;a.assisted|=data.scoring?.assisted==true&&!developmentTest;
             a.moves=data.moveCount;a.score=data.score;a.seconds=data.elapsedSeconds;a.budget=data.currentMoveBudget;a.finalColor=data.board?.currentPlayerColor??-1;
+            service.Engine.ResumeRewardedAttempt(a,data.rewardedResumeCount);
             bool won=data.gameState==(int)GameManager.GameState.Won,lost=data.gameState==(int)GameManager.GameState.Lost;
             if(data.economyAttempt!=null&&!data.economyAttempt.NormalCompletionEligible)
             {

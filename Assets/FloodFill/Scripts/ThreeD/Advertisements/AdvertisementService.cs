@@ -36,7 +36,7 @@ namespace FloodFill.ThreeD.Advertisements
         }
         public bool DeveloperTestingAllowed=>DeveloperToolsAvailable&&configuration!=null&&configuration.mode!=AdvertisementMode.ProductionAds;
         sealed class Slot {public IAdvertisementHandle ad;public string unit;public bool loading;public int version,failures;public double next,loadedAt,requestedAt;}
-        readonly Slot[] slots=Enumerable.Range(0,6).Select(_=>new Slot()).ToArray();
+        readonly Slot[] slots=Enumerable.Range(0,7).Select(_=>new Slot()).ToArray();
         readonly ConcurrentQueue<Action> callbacks=new ConcurrentQueue<Action>();
         readonly ConcurrentQueue<AdvertisementRewardTicket> earnedCallbacks=new ConcurrentQueue<AdvertisementRewardTicket>();
         readonly object earnedGate=new object();
@@ -176,13 +176,13 @@ namespace FloodFill.ThreeD.Advertisements
                 if(slot.loading&&Now-slot.requestedAt>configuration.loadTimeoutSeconds){slot.loading=false;slot.version++;Retry(slot,"Ad load timed out");}
                 if(slot.ad!=null&&(Now-slot.loadedAt>=configuration.expirationSeconds||!slot.ad.Ready)){slot.ad.Dispose();slot.ad=null;}
             }
-            foreach(int index in new[]{5,preferred,0,1,2,3,4}.Distinct())
+            foreach(int index in new[]{5,preferred==5?6:preferred,0,1,2,3,4,6}.Distinct())
             {
                 if(nativeLoads>=configuration.maximumConcurrentLoads)break;
                 var slot=slots[index];
-                if(slot.loading||slot.ad!=null||Now<slot.next||index==5&&!configuration.interstitialEnabled||index<5&&!configuration.rewardedEnabled)continue;
-                if(index<5&&!AdvertisementLedger.Eligible(configuration,index,DateTime.UtcNow,out _))continue;
-                string unit=configuration.Unit(Platform,index==5,index);
+                if(slot.loading||slot.ad!=null||Now<slot.next||index==5&&!configuration.interstitialEnabled||index!=5&&!configuration.rewardedEnabled)continue;
+                if(index!=5&&!AdvertisementLedger.Eligible(configuration,index==6?5:index,DateTime.UtcNow,out _))continue;
+                string unit=configuration.Unit(Platform,index==5,index==6?5:index);
                 if(string.IsNullOrEmpty(unit))continue;
                 slot.unit=unit;slot.loading=true;slot.requestedAt=Now;int version=++slot.version;nativeLoads++;bool completed=false;
                 try{provider.Load(unit,index==5,(ad,error)=>Post(()=>{
@@ -200,23 +200,23 @@ namespace FloodFill.ThreeD.Advertisements
         {foreach(var slot in slots){slot.version++;slot.loading=false;slot.ad?.Dispose();slot.ad=null;slot.next=Now+1;}}
         public bool RewardAvailable(int kind,out string label)
         {
-            label="Ad Unavailable";if(stopping||configuration==null||kind<0||kind>4)return false;
+            label="Ad Unavailable";if(stopping||configuration==null||kind<0||kind>5)return false;
             if(FullScreenActive||transitionHeld){label="Advertisement In Progress";return false;}
             if(!Foreground||SplashVisible){label="Ad Unavailable";return false;}
             if(!AdvertisementLedger.Eligible(configuration,kind,DateTime.UtcNow,out label))return false;
             if(!NetworkAvailable){label="Offline";return false;}
             if(!Supported||configuration.Unit(Platform,false,kind)==null||!RequestsPermitted||!Initialized||consentUpdatePending||formPending){label="Ad Unavailable";return false;}
-            var slot=slots[kind];bool ready=slot.unit==configuration.Unit(Platform,false,kind)&&slot.ad!=null&&slot.ad.Ready&&Now-slot.loadedAt<configuration.expirationSeconds;
+            var slot=slots[kind==5?6:kind];bool ready=slot.unit==configuration.Unit(Platform,false,kind)&&slot.ad!=null&&slot.ad.Ready&&Now-slot.loadedAt<configuration.expirationSeconds;
             label=ready?"Watch Ad":slot.loading?"Loading Ad":"Ad Unavailable";return ready;
         }
         public bool ShowRewarded(RewardPlacement placement,MobileUI ui)=>ShowRewarded(placement,ui,false);
         bool ShowRewarded(RewardPlacement placement,MobileUI ui,bool development)
         {
-            int kind=(int)placement;if(kind<0||kind>4)return false;preferred=kind;
+            int kind=(int)placement;if(kind<0||kind>5)return false;preferred=kind;
             if(ui==null||(!development||!DeveloperTestingAllowed)&&!ui.AdvertisementRewardContext(kind)||!RewardAvailable(kind,out var reason)){Changed?.Invoke();return false;}
-            if(!ui.EconomyGame.CheckpointBeforeAdvertisement()){Error("The level could not be saved. No advertisement was shown.");return false;}
-            var ticket=AdvertisementLedger.Begin(configuration,kind,DateTime.UtcNow);if(ticket==null){Error("Reward reservation could not be saved.");return false;}
-            var slot=slots[kind];var ad=slot.ad;slot.ad=null;slot.next=Now+1;
+            if(!(kind==5?ui.EconomyGame.CheckpointForMoreMovesAdvertisement():ui.EconomyGame.CheckpointBeforeAdvertisement())){Error("The level could not be saved. No advertisement was shown.");return false;}
+            var ticket=AdvertisementLedger.Begin(configuration,kind,DateTime.UtcNow,kind==5?ui.EconomyGame.EconomyAttempt?.id:null);if(ticket==null){Error("Reward reservation could not be saved.");return false;}
+            var slot=slots[kind==5?6:kind];var ad=slot.ad;slot.ad=null;slot.next=Now+1;
             Hold(ui);showing=ad;bool ended=false;
             Action<string> close=error=>Post(()=>{
                 if(ended)return;ended=true;AdvertisementLedger.Close(ticket.id);if(error!=null)Error(error);
@@ -304,11 +304,11 @@ namespace FloodFill.ThreeD.Advertisements
                 "\nConsent: "+ConsentStatus+" · Requests: "+RequestsPermitted+" · Full screen: "+FullScreenActive+
                 "\nDaily: "+DailyTotal+" / "+configuration?.combinedDailyLimit+" · Solver progress: "+SolverProgress+" / "+configuration?.solverAdsPerStock+
                 "\nInterstitial: "+schedule.Count+" / "+configuration?.attemptsPerInterstitial+" · Ready: "+(slots[5].ad?.Ready==true)+
-                "\n"+string.Join(" · ",Enumerable.Range(0,5).Select(i=>((RewardPlacement)i)+" "+DailyCount(i)+" ready="+(slots[i].ad?.Ready==true)))+
+                "\n"+string.Join(" · ",Enumerable.Range(0,6).Select(i=>((RewardPlacement)i)+" "+DailyCount(i)+" ready="+(slots[i==5?6:i].ad?.Ready==true)))+
                 "\nLast error: "+(LastError??"None");
         }
         public void DeveloperShowRewarded(int kind,MobileUI ui)
-        {if(DeveloperTestingAllowed&&kind>=0&&kind<5)ShowRewarded((RewardPlacement)kind,ui,true);}
+        {if(DeveloperTestingAllowed&&kind>=0&&kind<6)ShowRewarded((RewardPlacement)kind,ui,true);}
         public void DeveloperTestInterstitial(MobileUI ui)
         {
             if(!DeveloperTestingAllowed||FullScreenActive||!Foreground||SplashVisible||!Initialized||!RequestsPermitted||consentUpdatePending||formPending||configuration.Unit(Platform,true)==null||slots[5].unit!=configuration.Unit(Platform,true)||slots[5].ad?.Ready!=true)return;
@@ -346,7 +346,7 @@ namespace FloodFill.ThreeD.Advertisements
         public void DeveloperResetCounters(bool solverProgress)
         {
             if(!DeveloperTestingAllowed||FullScreenActive)return;
-            PowerUpInventory.TransactEconomy(s=>{if(s.advertisements==null)s.advertisements=new AdvertisementData();AdvertisementLedger.Day(s.advertisements,DateTime.UtcNow);if(solverProgress)s.advertisements.solverProgress=0;else{Array.Clear(s.advertisements.completed,0,5);s.advertisements.total=0;}return true;},out _);Changed?.Invoke();
+            PowerUpInventory.TransactEconomy(s=>{if(s.advertisements==null)s.advertisements=new AdvertisementData();AdvertisementLedger.Day(s.advertisements,DateTime.UtcNow);if(solverProgress)s.advertisements.solverProgress=0;else{Array.Clear(s.advertisements.completed,0,s.advertisements.completed.Length);s.advertisements.total=0;}return true;},out _);Changed?.Invoke();
         }
         public bool DeveloperResetSolverAdsCooldown()
         {

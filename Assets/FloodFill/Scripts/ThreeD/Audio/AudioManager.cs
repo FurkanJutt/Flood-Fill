@@ -154,6 +154,16 @@ namespace FloodFill.ThreeD.Audio
         private void OnGameChanged()
         {
             if(game==null)return;
+            // A rewarded continuation reopens play without resetting the level.
+            // Release only the result latch; retain the level-start acknowledgement.
+            if(game.State==GameManager.GameState.Playing&&resultHandled)
+            {
+                resultHandled=false;resultPending=false;
+                // Let an earlier result cue fade away as play resumes, so its
+                // single-instance limit cannot suppress the next outcome.
+                if(voices!=null)foreach(var voice in voices)
+                    if(voice.Active&&(voice.Kind==Sound.LevelFailed||voice.Kind==Sound.LevelCompleted))voice.Stopping=true;
+            }
             if(!menuContext&&!levelHasStarted&&(game.State==GameManager.GameState.Playing||game.BoardManager!=null&&game.BoardManager.IsStartAnimationPlaying))
             {levelHasStarted=true;PlaySound(Sound.LevelStarted);levelStartConfirmationClip=null;}
             if(!menuContext&&(game.State==GameManager.GameState.Won||game.State==GameManager.GameState.Lost))

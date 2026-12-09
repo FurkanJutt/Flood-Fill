@@ -27,6 +27,7 @@ namespace FloodFill.ThreeD
         public int numberedLevel;
         public int numberedMode;
         public int moveCount;
+        public int rewardedResumeCount;
         public long powerUpRevision;
         public PowerUps.PowerUpAttempt powerUpAttempt;
         public double elapsedSeconds;
@@ -39,6 +40,7 @@ namespace FloodFill.ThreeD
         public VoxelBoardSaveData board;
         public OrbitCameraSaveData camera;
         public Goals.SecondaryGoalAttempt secondaryGoalAttempt;
+        public Goals.SecondaryGoalAttempt goalsBeforeLoss;
     }
 
     [Serializable]

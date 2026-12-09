@@ -438,7 +438,7 @@ namespace FloodFill.ThreeD
             CompleteUndoImmediately();undoMove=null;
             AbandonAchievementAttempt();
             ResetPowerUpAttempt();
-            elapsedTimerActive = false; ElapsedSeconds = 0;
+            elapsedTimerActive = false; ElapsedSeconds = 0;rewardedResumeCount=0;goalsBeforeLoss=null;
             ActiveLevelDefinition = null; SecondaryGoals = null; preparedGoalTrace = null; scoreAttempt=null; economyAttempt=null;solverInputLocked=solverDriving=false;
             HasSavedSession = false; availableSession = null; failedToRestoreSession = false;
             CancelPendingSolver();
@@ -1149,7 +1149,11 @@ namespace FloodFill.ThreeD
                     else LevelProgression.RecordRestrictedCompletion(NumberedMode,(int)difficulty,NumberedLevel,economyAttempt?.development==true);
                 }
             }
-            if (state == GameState.Lost) SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
+            if (state == GameState.Lost)
+            {
+                goalsBeforeLoss=SecondaryGoals==null?null:JsonUtility.FromJson<Goals.SecondaryGoalAttempt>(JsonUtility.ToJson(SecondaryGoals.Attempt));
+                SecondaryGoals?.Complete(false,MoveCount,CurrentPlayerColor,ElapsedSeconds);
+            }
             if(state==GameState.Won&&NormalCompletionEligible&&!IsPractice)RecordSuccessfulScore();
             Tutorial.TutorialPolicy.Owner?.Outcome(state==GameState.Won);
             SaveSession();
@@ -1262,6 +1266,7 @@ namespace FloodFill.ThreeD
             elapsedTimerActive = false; ElapsedSeconds = saved.elapsedSeconds;
             RestorePowerUpAttempt(saved.powerUpAttempt);
             MoveCount = Mathf.Max(0, saved.moveCount);
+            rewardedResumeCount=saved.rewardedResumeCount;goalsBeforeLoss=saved.goalsBeforeLoss;
             Score = Mathf.Max(0, saved.score);
             RestoreScoreAttempt(saved);
             RestoreEconomyAttempt(saved);
@@ -1380,6 +1385,7 @@ namespace FloodFill.ThreeD
                 numberedMode = NumberedMode,
                 campaignLevel = activeCampaignLevel,
                 moveCount = MoveCount,
+                rewardedResumeCount=rewardedResumeCount,
                 powerUpRevision = FloodFill.ThreeD.PowerUps.PowerUpInventory.Revision,
                 powerUpAttempt = CapturePowerUpAttempt(),
                 achievementAttempt = AchievementCheckpoint(),
@@ -1389,6 +1395,7 @@ namespace FloodFill.ThreeD
                 abandonedAchievementWasRestart = pendingAchievementRestart,
                 elapsedSeconds = ElapsedSeconds,
                 secondaryGoalAttempt = SecondaryGoals?.Attempt,
+                goalsBeforeLoss = goalsBeforeLoss,
                 score = Score,
                 scoring = scoreAttempt,
                 economyAttempt = economyAttempt,
