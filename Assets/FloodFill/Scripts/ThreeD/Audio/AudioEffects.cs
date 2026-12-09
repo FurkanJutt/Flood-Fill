@@ -22,8 +22,11 @@ namespace FloodFill.ThreeD.Audio
         private bool soundTimesInitialized;
         private readonly int[] soundStartCounts=new int[22];
         private Voice spreadVoice;
-        private bool spreadPaused;
+        private bool spreadPaused,spreadSingle,spreadScheduled,spreadNeedsSchedule;
+        private float spreadScheduleScale;
+        private double spreadInitialDspStart=double.NaN,spreadScheduledAtDsp;
         private readonly Dictionary<AudioClip,AudioClip> spreadLoops=new Dictionary<AudioClip,AudioClip>();
+        private readonly Dictionary<AudioClip,AudioClip> spreadHits=new Dictionary<AudioClip,AudioClip>();
         private float preparedSpreadOffset,preparedSpreadLength;
         private static readonly ProfilerMarker SpreadStartMarker=new ProfilerMarker("FloodAudio.StartSpread");
         private static readonly ProfilerMarker SpreadUpdateMarker=new ProfilerMarker("FloodAudio.UpdateSpread");
@@ -178,7 +181,7 @@ namespace FloodFill.ThreeD.Audio
                         for(int j=0;j<i;j++)if(alternatives[j]==alternatives[i]){duplicate=true;break;}
                         if(!duplicate){count++;matches&=spreadLoops.ContainsKey(alternatives[i]);}
                     }
-            if(matches&&count==spreadLoops.Count&&preparedSpreadOffset==floodStartClipOffset&&preparedSpreadLength==spreadLoopSeconds)return;
+            if(matches&&count==spreadLoops.Count&&count==spreadHits.Count&&preparedSpreadOffset==floodStartClipOffset&&preparedSpreadLength==spreadLoopSeconds)return;
             CancelFlood();DisposeSpreadClips();
             preparedSpreadOffset=floodStartClipOffset;preparedSpreadLength=spreadLoopSeconds;
             PrepareSpreadClip(blockColorChange.clip,floodStartClipOffset);
@@ -187,38 +190,61 @@ namespace FloodFill.ThreeD.Audio
         private void PrepareSpreadClip(AudioClip original,float offset)
         {
             if(original==null||spreadLoops.ContainsKey(original))return;
-            // Preparing a short PCM loop is startup/explicit Refresh work, never a move
-            // or frame operation. Native looping keeps sounding even during a slow frame.
             if(original.loadType==AudioClipLoadType.Streaming)
-            {spreadLoops.Add(original,original);return;}
+            {spreadLoops.Add(original,original);spreadHits.Add(original,original);return;}
             original.LoadAudioData();
             int start=Mathf.Clamp(Mathf.RoundToInt(offset*original.frequency),0,original.samples-1);
             int frames=Mathf.Max(1,Mathf.Min(Mathf.RoundToInt(Mathf.Clamp(spreadLoopSeconds,.04f,.5f)*original.frequency),original.samples-start));
             var samples=new float[frames*original.channels];
-            if(!original.GetData(samples,start)){spreadLoops.Add(original,original);return;}
-            int edge=Mathf.Max(1,Mathf.Min(frames/2,Mathf.RoundToInt(original.frequency*.004f)));
+            if(!original.GetData(samples,start)){spreadLoops.Add(original,original);spreadHits.Add(original,original);return;}
+            // One block gets one transient, with tiny click-prevention fades. It
+            // never repeats for the rest of the block's visual settling animation.
+            var hitSamples=(float[])samples.Clone();
+            int edge=Mathf.Max(1,Mathf.Min(frames/2,Mathf.RoundToInt(original.frequency*.001f)));
             for(int i=0;i<frames;i++)
             {
                 float gain=Mathf.Clamp01(Mathf.Min(i,frames-1-i)/(float)edge);
-                for(int channel=0;channel<original.channels;channel++)samples[i*original.channels+channel]*=gain;
+                for(int channel=0;channel<original.channels;channel++)hitSamples[i*original.channels+channel]*=gain;
             }
-            var loop=AudioClip.Create("Color Spread Loop",frames,original.channels,original.frequency,false);
-            loop.SetData(samples,0);spreadLoops.Add(original,loop);
+            var hit=AudioClip.Create("Color Change Hit",frames,original.channels,original.frequency,false);
+            hit.SetData(hitSamples,0);spreadHits.Add(original,hit);
+            // Overlap the tail into the head instead of fading every loop boundary
+            // down to zero. PCM preparation happens only at startup/settings refresh.
+            int overlap=Mathf.Max(1,Mathf.Min(frames/4,Mathf.RoundToInt(original.frequency*.008f)));
+            int loopFrames=frames-overlap;var loopSamples=new float[loopFrames*original.channels];
+            for(int i=0;i<loopFrames;i++)for(int channel=0;channel<original.channels;channel++)
+            {
+                float value=samples[i*original.channels+channel];
+                if(i<overlap)
+                {
+                    float blend=(1-Mathf.Cos(Mathf.PI*(i+.5f)/overlap))*.5f;
+                    value=Mathf.Lerp(samples[(loopFrames+i)*original.channels+channel],value,blend);
+                }
+                loopSamples[i*original.channels+channel]=value;
+            }
+            var loop=AudioClip.Create("Color Spread Loop",loopFrames,original.channels,original.frequency,false);
+            loop.SetData(loopSamples,0);spreadLoops.Add(original,loop);
         }
         private void DisposeSpreadClips()
         {
             foreach(var pair in spreadLoops)if(pair.Value!=null&&pair.Value!=pair.Key)Destroy(pair.Value);
             spreadLoops.Clear();
+            foreach(var pair in spreadHits)if(pair.Value!=null&&pair.Value!=pair.Key)Destroy(pair.Value);
+            spreadHits.Clear();
         }
         private void OnFlood(AudioSignals.Wave wave)
         {
             using(SpreadStartMarker.Auto())
             {
                 CancelFlood();
-                // Only three scalars are needed, independent of the number of cubes.
+                if(wave.AffectedCubes<=0)return;
+                spreadSingle=wave.AffectedCubes==1;
+                // Bounds are constant-size, independent of the number of cubes.
                 waveStart=Time.time+Mathf.Max(0,wave.FirstWaveStart);
+                spreadInitialDspStart=wave.DspStartTime>=0&&Time.timeScale>0?wave.DspStartTime+Mathf.Max(0,wave.FirstWaveStart)/Time.timeScale:double.NaN;
                 waveLastStart=Time.time+Mathf.Max(wave.FirstWaveStart,wave.LastWaveStart);
                 waveEnd=Time.time+Mathf.Max(wave.FirstWaveStart,wave.Duration);
+                if(!spreadSingle)waveEnd=Mathf.Min(waveEnd,waveLastStart+Mathf.Max(.02f,spreadFadeOutSeconds));
                 waveActive=enableSoundEffects&&blockColorChange.HasClip&&waveEnd>waveStart;
                 UpdateFlood();
             }
@@ -226,26 +252,55 @@ namespace FloodFill.ThreeD.Audio
         private bool StartSpreadVoice()
         {
             if(!enableSoundEffects||appSuspended||voices==null)return false;
-            var clip=blockColorChange.ChooseClip();
-            if(clip==null||!spreadLoops.TryGetValue(clip,out var loop))return false;
-            for(int i=0;i<Math.Min(voices.Length,Mathf.Clamp(audioSourcePoolSize,4,24));i++)
+            var original=blockColorChange.ChooseClip();
+            var cache=spreadSingle?spreadHits:spreadLoops;
+            if(original==null||!cache.TryGetValue(original,out var clip))return false;
+            int size=Math.Min(voices.Length,Mathf.Clamp(audioSourcePoolSize,4,24));
+            Voice selected=null,victim=null;
+            for(int i=0;i<size;i++)
             {
-                var voice=voices[i];if(voice.Active)continue;
-                spreadVoice=voice;voice.Kind=Sound.BlockColorChange;voice.Active=true;
-                voice.Stopping=false;voice.ToggleFeedback=false;voice.Gain=1;voice.Scale=1;
-                voice.PitchScale=1;voice.Age=0;voice.MaximumAge=0;voice.WasPlaying=false;
-                voice.Source.clip=loop;voice.Source.loop=true;voice.Source.time=0;
-                voice.Source.outputAudioMixerGroup=effectsGroup;
-                ApplySpreadEnvelope();voice.Source.Play();
-                TotalSoundStarts++;soundStartCounts[(int)Sound.BlockColorChange]++;
-                return true;
+                var voice=voices[i];
+                if(!voice.Active){selected=voice;break;}
+                // Do not wait for a pooled voice to finish and miss the wave onset.
+                // Prefer replacing an older non-UI effect over interaction feedback.
+                if(victim==null||IsUIFeedback(victim.Kind)&&!IsUIFeedback(voice.Kind)||
+                    IsUIFeedback(victim.Kind)==IsUIFeedback(voice.Kind)&&voice.RequestedAt<victim.RequestedAt)victim=voice;
             }
-            return false;
+            selected=selected??victim;if(selected==null)return false;
+            if(selected.Active)selected.Source.Stop();
+            spreadVoice=selected;selected.Kind=Sound.BlockColorChange;selected.Active=true;
+            selected.Stopping=false;selected.ToggleFeedback=false;selected.Gain=1;selected.Scale=1;
+            selected.PitchScale=1;selected.Age=0;selected.MaximumAge=0;selected.WasPlaying=false;
+            selected.HasStarted=false;selected.RequestedAt=Time.realtimeSinceStartupAsDouble;selected.StartFrame=Time.frameCount;
+            selected.Source.clip=clip;selected.Source.loop=!spreadSingle;selected.Source.time=0;
+            selected.Source.outputAudioMixerGroup=effectsGroup;
+            if(spreadSingle)waveEnd=Mathf.Min(waveEnd,waveStart+Mathf.Min(clip.length,Mathf.Clamp(spreadLoopSeconds,.04f,.5f))/Mathf.Clamp(blockColorChange.pitch,.25f,2));
+            ApplySpreadEnvelope();ScheduleSpreadSource();
+            TotalSoundStarts++;soundStartCounts[(int)Sound.BlockColorChange]++;
+            return true;
+        }
+        private void ScheduleSpreadSource()
+        {
+            float delay=Mathf.Max(0,waveStart-Time.time);spreadScheduleScale=Mathf.Max(.001f,Time.timeScale);
+            double now=AudioSettings.dspTime;
+            double start=double.IsNaN(spreadInitialDspStart)?now+delay/spreadScheduleScale:spreadInitialDspStart;
+            spreadInitialDspStart=double.NaN;spreadScheduledAtDsp=Math.Max(now,start);
+            spreadScheduled=start>now;spreadNeedsSchedule=false;
+            // Reserve and schedule at the board event, rather than waiting until a
+            // rendered frame happens to pass the first block's anticipation delay.
+            if(spreadScheduled)spreadVoice.Source.PlayScheduled(start);
+            else spreadVoice.Source.Play();
+        }
+        private void SuspendScheduledSpread()
+        {
+            if(spreadVoice==null||!spreadScheduled)return;
+            if(AudioSettings.dspTime>=spreadScheduledAtDsp){spreadScheduled=false;return;}
+            spreadVoice.Source.Stop();spreadScheduled=false;spreadNeedsSchedule=true;
         }
         private void ApplySpreadEnvelope()
         {
             float phase=Mathf.InverseLerp(waveStart,Mathf.Max(waveStart+.001f,waveLastStart),Time.time);
-            float speed=Mathf.Lerp(spreadStartSpeed,spreadEndSpeed,phase);
+            float speed=spreadSingle?1:Mathf.Lerp(spreadStartSpeed,spreadEndSpeed,phase);
             spreadVoice.Source.pitch=Mathf.Clamp(blockColorChange.pitch*speed,.25f,2f);
             float fade=Mathf.Min(spreadFadeOutSeconds,Mathf.Max(.001f,(waveEnd-waveStart)*.4f));
             float gain=Mathf.SmoothStep(0,1,Mathf.Clamp01((waveEnd-Time.time)/Mathf.Max(.001f,fade)));
@@ -259,18 +314,34 @@ namespace FloodFill.ThreeD.Audio
                 if(!enableSoundEffects||Time.time>=waveEnd){CancelFlood();return;}
                 if(Time.timeScale<=0)
                 {
-                    if(spreadVoice!=null&&!spreadPaused){spreadVoice.Source.Pause();spreadPaused=true;}
+                    if(spreadVoice!=null&&!spreadPaused)
+                    {
+                        SuspendScheduledSpread();
+                        if(!spreadNeedsSchedule)spreadVoice.Source.Pause();
+                        spreadPaused=true;
+                    }
                     return;
                 }
-                if(spreadPaused){spreadVoice?.Source.UnPause();spreadPaused=false;}
-                if(Time.time<waveStart)return;
+                if(spreadPaused)
+                {
+                    if(spreadVoice!=null&&!spreadNeedsSchedule)spreadVoice.Source.UnPause();
+                    spreadPaused=false;
+                }
                 if(spreadVoice==null&&!StartSpreadVoice())return;
+                if(spreadNeedsSchedule)ScheduleSpreadSource();
+                if(spreadScheduled&&AudioSettings.dspTime>=spreadScheduledAtDsp)spreadScheduled=false;
+                if(spreadScheduled&&!Mathf.Approximately(spreadScheduleScale,Time.timeScale))
+                {spreadVoice.Source.Stop();ScheduleSpreadSource();}
+                if(!spreadScheduled&&spreadVoice.Source.isPlaying)spreadVoice.HasStarted=true;
+                if(spreadSingle&&spreadVoice.HasStarted&&!spreadVoice.Source.isPlaying)
+                {CancelFlood();return;}
                 ApplySpreadEnvelope();
             }
         }
         private void CancelFlood()
         {
-            waveActive=false;spreadPaused=false;
+            waveActive=false;spreadPaused=false;spreadScheduled=false;spreadNeedsSchedule=false;
+            spreadInitialDspStart=double.NaN;
             if(spreadVoice==null)return;
             spreadVoice.Source.Stop();spreadVoice.Source.loop=false;spreadVoice.Source.clip=null;
             spreadVoice.Active=false;spreadVoice.WasPlaying=false;spreadVoice=null;

@@ -11,10 +11,12 @@ namespace FloodFill.ThreeD.Audio
         {
             public readonly int AffectedCubes, NewlyCaptured;
             public readonly float Duration, FirstWaveStart, LastWaveStart, WaveStep;
-            public Wave(int affected,int captured,float duration,float lastWaveStart,float waveStep,float firstWaveStart=0)
+            public readonly double DspStartTime;
+            public Wave(int affected,int captured,float duration,float lastWaveStart,float waveStep,float firstWaveStart=0,double dspStartTime=-1)
             {
                 AffectedCubes=affected;NewlyCaptured=captured;Duration=duration;
                 FirstWaveStart=firstWaveStart;LastWaveStart=lastWaveStart;WaveStep=waveStep;
+                DspStartTime=dspStartTime;
             }
         }
         public static event Action<GameManager> ManagerAvailable;

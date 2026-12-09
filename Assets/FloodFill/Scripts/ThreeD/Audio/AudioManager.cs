@@ -254,7 +254,7 @@ namespace FloodFill.ThreeD.Audio
         {
             bool value=applicationAudioSuspended||advertisementAudioSuspended;
             if(appSuspended==value||musicSources==null)return;
-            if(value){SaveSettings();CancelUIFeedback();}appSuspended=value;
+            if(value){SaveSettings();CancelUIFeedback();SuspendScheduledSpread();}appSuspended=value;
             for(int i=0;i<2;i++){if(value){musicWasPlaying[i]=musicSources[i].isPlaying;if(musicWasPlaying[i])musicSources[i].Pause();}else if(musicWasPlaying[i])musicSources[i].UnPause();}
             if(voices!=null)for(int i=0;i<voices.Length;i++){if(value){voices[i].WasPlaying=voices[i].Source.isPlaying;if(voices[i].WasPlaying)voices[i].Source.Pause();}else if(voices[i].WasPlaying)voices[i].Source.UnPause();}
         }
@@ -288,6 +288,7 @@ namespace FloodFill.ThreeD.Audio
         [Button("Test Button Click")] public void TestButtonClick()=>PlaySound(Sound.ButtonClick);
         [Button("Test Color Selection")] public void TestColorSelection()=>PlaySound(Sound.ColorSelected);
         [Button("Test Flood Spread")] public void TestFloodSpread(){if(Application.isPlaying)OnFlood(new AudioSignals.Wave(20,10,1.2f,.8f,.065f));}
+        [Button("Test Single Block Change")] public void TestSingleBlockChange(){if(Application.isPlaying)OnFlood(new AudioSignals.Wave(1,0,.44f,.07f,.065f,.07f));}
         [Button("Test Level Complete")] public void TestLevelComplete()=>PlaySound(Sound.LevelCompleted);
         [Button("Test Level Failed")] public void TestLevelFailed()=>PlaySound(Sound.LevelFailed);
         [Button("Return To Game Music")] public void ReturnToGameMusic(){if(!Application.isPlaying)return;preview=false;stoppedByUser=false;duckTarget=!menuContext&&resultHandled?resultMusicDuck:1f;ReevaluateMusic(true);}

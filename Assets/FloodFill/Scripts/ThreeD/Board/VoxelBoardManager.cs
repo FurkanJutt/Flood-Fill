@@ -567,6 +567,7 @@ namespace FloodFill.ThreeD
                 return false;
             }
 
+            double audioWaveDspStart=UnityEngine.AudioSettings.dspTime;
             ResetAudioWaveBounds();
             int originalColorIndex = voxel.ColorIndex;
             int audioRecoloredUncaptured = 0;
@@ -616,7 +617,7 @@ namespace FloodFill.ThreeD
             MarkPowerUpBoardChanged(true);
             AudioSignals.BeginFlood(new AudioSignals.Wave(
                 visited.Count + LastNewlyCapturedCount - audioRecoloredUncaptured, LastNewlyCapturedCount,
-                LastRecolorAnimationDuration, audioLastWaveStart, waveStepDelay, float.IsPositiveInfinity(audioFirstWaveStart) ? 0f : audioFirstWaveStart));
+                LastRecolorAnimationDuration, audioLastWaveStart, waveStepDelay, float.IsPositiveInfinity(audioFirstWaveStart) ? 0f : audioFirstWaveStart, audioWaveDspStart));
 
             Debug.Log(
                 $"Recolored {visited.Count} connected voxel(s) from " +
