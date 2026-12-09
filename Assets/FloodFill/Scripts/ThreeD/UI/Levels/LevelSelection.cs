@@ -41,7 +41,7 @@ namespace FloodFill.ThreeD
             for (int i = 0; i < pages.Length; i++) pages[i] = -1;
             Mode = rules != null ? rules.defaultMode : 0; Difficulty = rules != null ? rules.defaultDifficulty : 0;
             if (restartContinue != null) restartContinue.onClick.AddListener(ConfirmRestart);
-            if (restartBack != null) restartBack.onClick.AddListener(CloseRestartPrompt);
+            if (restartBack != null) restartBack.onClick.AddListener(DismissRestartPrompt);
             home.onClick.AddListener(() => owner.LevelSelectionHome());
             previous.onClick.AddListener(() => SetPage(Page - 1)); next.onClick.AddListener(() => SetPage(Page + 1));
             for (int i = 0; i < modes.Length; i++) { int index = i; modes[i].onClick.AddListener(() => Select(index, Difficulty)); }
@@ -86,9 +86,10 @@ namespace FloodFill.ThreeD
                 if (restartPrompt == null) { Debug.LogError("Install the level restart confirmation UI before restarting a saved level.", this); return; }
                 pendingMode = Mode; pendingDifficulty = Difficulty; pendingLevel = level;
                 if (navigationContent != null) { navigationContent.interactable = false; navigationContent.blocksRaycasts = false; }
+                GetComponent<ScreenEntrance>()?.Stop();
                 restartPrompt.SetActive(true); restartPrompt.transform.SetAsLastSibling();
                 AudioSignals.Popup(true);
-                if (restartCard != null) { TouchInput.ShowFeedback(restartCard); }
+                if (restartCard != null&&restartPrompt.GetComponent<PromptMotion>()==null) { TouchInput.ShowFeedback(restartCard); }
                 EventSystem.current?.SetSelectedGameObject(restartBack.gameObject);
                 return;
             }
@@ -98,8 +99,19 @@ namespace FloodFill.ThreeD
         {
             if (pendingLevel == 0) return;
             int mode = pendingMode, difficulty = pendingDifficulty, level = pendingLevel;
-            CloseRestartPrompt();
-            owner.StartSelectedLevel(mode,difficulty,level);
+            AnimateRestartDismissal(()=>{
+                if(!isActiveAndEnabled||pendingLevel!=level||pendingMode!=mode||pendingDifficulty!=difficulty)return;
+                CloseRestartPrompt();owner.StartSelectedLevel(mode,difficulty,level);
+            });
+        }
+        private void DismissRestartPrompt()
+        {
+            if(restartPrompt!=null&&restartPrompt.activeSelf)AnimateRestartDismissal(CloseRestartPrompt);
+        }
+        private void AnimateRestartDismissal(System.Action completed)
+        {
+            var motion=restartPrompt.GetComponent<PromptMotion>();
+            if(motion!=null)motion.Close(completed);else completed();
         }
         private void CloseRestartPrompt()
         {
