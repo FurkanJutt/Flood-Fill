@@ -135,6 +135,23 @@ namespace FloodFill.EditorTools
             finally{PrefabUtility.UnloadPrefabContents(canvas);}
             AssetDatabase.SaveAssets();EditorApplication.Exit(0);
         }
+        public static void MotionBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable authoring project required.");
+            foreach(var name in new[]{"SolverAdvertisementConfirmation","SolverAdvertisementReward"})
+            {
+                string path=Folder+name+".prefab";var root=PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    var motion=root.GetComponent<FloodFill.ThreeD.Advertisements.SolverAdvertisementPromptMotion>();
+                    if(motion==null)motion=root.AddComponent<FloodFill.ThreeD.Advertisements.SolverAdvertisementPromptMotion>();
+                    motion.card=root.GetComponentsInChildren<RectTransform>(true).Single(t=>t.name=="Card");
+                    PrefabUtility.SaveAsPrefabAsset(root,path);
+                }
+                finally{PrefabUtility.UnloadPrefabContents(root);}
+            }
+            AssetDatabase.SaveAssets();EditorApplication.Exit(0);
+        }
         static UnityEngine.UI.Image Image(string name,Transform parent,Sprite sprite)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(UnityEngine.UI.Image));go.layer=5;go.transform.SetParent(parent,false);

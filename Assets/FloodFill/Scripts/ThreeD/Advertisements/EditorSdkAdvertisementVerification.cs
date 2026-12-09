@@ -18,12 +18,14 @@ namespace FloodFill.ThreeD.Advertisements
     // Does not inject FakeProvider or invoke a synthetic earned callback.
     public static class EditorSdkAdvertisementVerification
     {
-        static bool solverRewardOnly,solverCooldownOnly;
+        static bool solverRewardOnly,solverCooldownOnly,solverMotionOnly,solverCloseOnly;
         static IEnumerator routine;static int checks;static double deadline;static string step;
         static double nextDiagnostic;
         static AdvertisementService service;static MobileUI ui;static GameManager game;
         const string Result="/tmp/FloodEditorSdkAdvertisements.txt";
         static void Check(bool value,string name){checks++;if(!value)throw new Exception(name);Debug.Log("[EditorSDK Verify] "+name);}
+        public static void SolverCloseMotionBatch(){solverCloseOnly=true;BeginBatch();}
+        public static void SolverMotionBatch(){solverMotionOnly=true;BeginBatch();}
         public static void SolverCooldownBatch(){solverCooldownOnly=true;BeginBatch();}
         public static void SolverRewardBatch(){solverRewardOnly=true;BeginBatch();}
         public static void SolverRewardColdBatch()
@@ -57,6 +59,8 @@ namespace FloodFill.ThreeD.Advertisements
                 {
                     EditorApplication.update-=Tick;
                     File.WriteAllText(Result,"PASS: "+checks+" actual Google SDK Editor Play Mode checks. Native SDK prefab rewarded countdown, all four regular inventories, independent Solver 2-ad transaction/daily cap, early cancel, display failure, load failure/retry, simulated consent block/allow, production-unit rejection, topmost raycast controls, pause/timeScale, scheduled interstitial and single continuation. Isolated profile; no production/network advertisement requested. Headless automation, not physical-device testing.\n");
+                    if(solverCloseOnly)File.WriteAllText("/tmp/FloodSolverCloseMotionVerification.txt","PASS: "+checks+" checks. Both actual prompt dismissal routes visibly shrink before fading, stay active until complete, restore scale/alpha, and preserve stock at timeScale zero.");
+                    if(solverMotionOnly)File.WriteAllText("/tmp/FloodSolverMotionVerification.txt","PASS: "+checks+" checks. Real SDK two-ad flow; animated Back/Confirm and return; unscaled prompt open/close; OK creates one Solver icon flight to actual HUD button; stock unchanged; flight cleaned up.");
                     if(solverCooldownOnly)File.WriteAllText("/tmp/FloodSolverCooldownVerification.txt","PASS: "+checks+" checks. Inspector/public MobileUI route and authored dev action reset Solver daily allowance only; preserve other counts, stock, partial progress and receipts; survive cache reload; reject Production mode and reset during an actual SDK ad.");
                     if(solverRewardOnly)File.WriteAllText(Result,"PASS: "+checks+" SDK Solver reward checks: stock saved before ad close, congratulations after second ad only, cache reload without OK, and application exit while congratulations remains open without OK.");
                     EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
@@ -108,12 +112,35 @@ namespace FloodFill.ThreeD.Advertisements
             Check(service.DailyCount(4)==1&&Stock(4)==expectedStock,"Blocked reset leaves allowance and stock untouched");
             Click(View().CloseButton);while(service.FullScreenActive)yield return null;
         }
+        static IEnumerator VerifyCloseMotion()
+        {
+            while(service.FullScreenActive)yield return null;
+            var fields=new SerializedObject(ui);int stock=Stock(4);
+            foreach(var field in new[]{"solverAdvertisementConfirmation","solverAdvertisementReward"})
+            {
+                var prompt=(GameObject)fields.FindProperty(field).objectReferenceValue;
+                typeof(MobileUI).GetMethod("Show",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{prompt});
+                var motion=prompt.GetComponent<SolverAdvertisementPromptMotion>();
+                Time.timeScale=0;double settle=Now+.32;while(Now<settle)yield return null;
+                var rest=motion.card.localScale;double closed=Now;
+                if(field=="solverAdvertisementConfirmation")ui.CancelSolverAdvertisement();else ui.AcknowledgeSolverAdvertisement();
+                Check(prompt.activeSelf&&motion.IsClosing,"Close waits for inward animation: "+field);
+                while(Now<closed+motion.closeDuration*.6)yield return null;
+                Check(prompt.activeSelf&&motion.card.localScale.x<rest.x*.8f,"Card visibly shrinks before deactivation: "+field);
+                Check(prompt.GetComponent<CanvasGroup>().alpha>.9f,"Card remains visible during inward shrink: "+field);
+                while(prompt.activeSelf)yield return null;
+                Check(motion.card.localScale==rest&&prompt.GetComponent<CanvasGroup>().alpha==1,"Dismissal restores prefab scale and alpha: "+field);
+                Check(Stock(4)==stock,"Animation does not mutate stock: "+field);
+            }
+            double finish=Now+1.2;while(Now<finish)yield return null;Time.timeScale=1;
+        }
         static IEnumerator Run()
         {
             step="startup";
             while((service=AdvertisementService.Instance)==null||(ui=UnityEngine.Object.FindAnyObjectByType<MobileUI>())==null||!ui.IsBuilt||(game=UnityEngine.Object.FindAnyObjectByType<GameManager>())==null||!game.IsReady)yield return null;
             Check(!service.Initialized&&!service.RequestsPermitted,"Editor simulated denial blocks SDK initialization");
             Check(service.ConsentStatus.Contains("EDITOR SIMULATION"),"Explicit isolated Editor consent status");
+            if(solverCloseOnly){var closing=VerifyCloseMotion();while(closing.MoveNext())yield return closing.Current;yield break;}
             while(service.FullScreenActive)yield return null;service.EditorSetConsent(true);
             while(!Ready(4))yield return null;
             Check(service.Initialized&&service.RequestsPermitted,"Real installed SDK initializes and preloads on Editor platform");
@@ -142,8 +169,16 @@ namespace FloodFill.ThreeD.Advertisements
                 var secondProgress=(Image)bindings.FindProperty("solverAdvertisementSecondProgress").objectReferenceValue;
                 Check(prompt.activeInHierarchy&&!service.FullScreenActive&&View()==null,"Solver button opens confirmation without starting an ad");
                 Check(Mathf.Approximately(progress.fillAmount,i>=1?1:0)&&secondProgress.fillAmount==0,"Prompt restores persisted watched-ad progress");
-                ui.CancelSolverAdvertisement();Check(!prompt.activeSelf&&Stock(4)==stock&&service.DailyTotal==total,"Back closes prompt without ad or transaction");
-                ui.WatchSolverAdvertisement();ui.ConfirmSolverAdvertisement();
+                if(solverMotionOnly)
+                {
+                    var motion=prompt.GetComponent<SolverAdvertisementPromptMotion>();Check(motion!=null&&motion.card.localScale.x<1,"Popup begins with pop-in scale");
+                    Time.timeScale=0;ui.CancelSolverAdvertisement();ui.CancelSolverAdvertisement();
+                    Check(motion.IsClosing&&prompt.activeSelf,"Back starts reverse animation and guards repeated taps");
+                    while(prompt.activeSelf)yield return null;
+                    Check(motion.card.localScale==Vector3.one,"Close restores authored card scale even at timeScale zero");Time.timeScale=1;
+                }
+                ui.CancelSolverAdvertisement();while(prompt.activeSelf)yield return null;Check(!prompt.activeSelf&&Stock(4)==stock&&service.DailyTotal==total,"Back closes prompt without ad or transaction");
+                ui.WatchSolverAdvertisement();ui.ConfirmSolverAdvertisement();while(!service.FullScreenActive)yield return null;
                 Check(service.FullScreenActive&&View()!=null,"Main Menu Solver opens SDK mock prefab");
                 double opened=Now;while(View()!=null&&!View().RewardEarned)yield return null;
                 Check(View()!=null&&Now-opened>=4.5,"Actual SDK countdown earns reward after playback");
@@ -157,15 +192,38 @@ namespace FloodFill.ThreeD.Advertisements
                 if(i==1)
                 {
                     PowerUpInventory.ResetCacheForVerification();Check(Stock(4)==stock+1&&congratulations.activeSelf,"Stock reloads from disk before OK is pressed");
+                    if(solverMotionOnly)
+                    {
+                        var motion=congratulations.GetComponent<SolverAdvertisementPromptMotion>();double settle=Now+.3;
+                        while(Now<settle)yield return null;
+                        Check(motion.card.localScale==Vector3.one,"Congratulations pop-in finishes at authored scale");
+                        Time.timeScale=0;double launched=Now;
+                        ui.AcknowledgeSolverAdvertisement();ui.AcknowledgeSolverAdvertisement();
+                        var flights=UnityEngine.Object.FindObjectsByType<Canvas>().Where(c=>c.name=="ClaimedRewardFlight").ToArray();
+                        Check(flights.Length==1&&motion.IsClosing,"Repeated OK creates one reward flight and one closing animation");
+                        var flight=flights[0];var flightRect=(RectTransform)flight.transform;
+                        var target=ui.GetComponentsInChildren<UIActionBinding>(true).Single(b=>b.action==UIAction.PromptAutoSolver).GetComponent<RectTransform>();
+                        var targetCanvas=target.GetComponentInParent<Canvas>().rootCanvas;
+                        var screen=RectTransformUtility.WorldToScreenPoint(targetCanvas.renderMode==RenderMode.ScreenSpaceOverlay?null:targetCanvas.worldCamera,target.position);
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(flightRect,screen,null,out var expected);
+                        var icon=flight.transform.Find("Reward6").GetComponent<RectTransform>();
+                        while(congratulations.activeSelf)yield return null;
+                        Check(Stock(4)==stock+1,"Closing reward popup and flight do not change saved stock");
+                        while(Now<launched+.95)yield return null;
+                        Check(icon!=null&&Vector2.Distance(icon.anchoredPosition,expected)<35,"Reward icon flies to inactive gameplay Solver button position");
+                        while(Now<launched+1.25)yield return null;
+                        Check(flight==null,"Reward flight cleans itself up with timeScale zero");Time.timeScale=1;
+                        yield break;
+                    }
                     if(solverRewardOnly)
                     {
                         File.WriteAllLines("/tmp/FloodSolverRewardColdFixture.txt",new[]{ProfilePaths.EditorTestRoot,Stock(4).ToString()});
                         yield break;
                     }
-                    ui.ExecuteAuthoredAction(UIAction.AcknowledgeSolverAdvertisement,0);
+                    ui.ExecuteAuthoredAction(UIAction.AcknowledgeSolverAdvertisement,0);while(congratulations.activeSelf)yield return null;
                     Check(!congratulations.activeSelf&&Stock(4)==stock+1,"OK only dismisses saved Solver reward");
                 }
-                else ui.CancelSolverAdvertisement();
+                else {ui.CancelSolverAdvertisement();while(prompt.activeSelf)yield return null;}
             }
             Check(!Ready(4)&&service.DailyCount(4)==2&&service.SolverProgress==0,"Solver daily cap and progress enforced by existing ledger");
             ui.StartSelectedLevel(0,0,1);while(game.IsLoading||!game.CanInteract)yield return null;

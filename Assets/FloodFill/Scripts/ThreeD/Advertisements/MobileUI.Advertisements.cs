@@ -1,4 +1,6 @@
 using TMPro;
+using System.Linq;
+using FloodFill.ThreeD.Economy;
 using UnityEngine;
 using UnityEngine.UI;
 namespace FloodFill.ThreeD
@@ -14,7 +16,7 @@ namespace FloodFill.ThreeD
         [SerializeField] TMP_Text solverAdvertisementWatched;
         [SerializeField] Button solverAdvertisementConfirm;
         int solverAdvertisementStartingStock;
-        bool solverAdvertisementRewardPresented;
+        bool solverAdvertisementRewardPresented,solverAdvertisementWaitingForAd;
         CanvasGroup advertisementInput;
         bool previousAdvertisementInput;
         private void InitializeAdvertisementsUI()
@@ -50,12 +52,19 @@ namespace FloodFill.ThreeD
                 if(solverAdvertisementSecondProgress!=null)solverAdvertisementSecondProgress.fillAmount=watched>=2?1:0;
                 if(solverAdvertisementWatched!=null)solverAdvertisementWatched.text=watched+" / "+required+" ads watched";
                 if(solverAdvertisementConfirm!=null)solverAdvertisementConfirm.interactable=!received&&ads!=null&&ads.RewardAvailable(4,out _);
+                bool returningFromAd=solverAdvertisementWaitingForAd&&ads!=null&&!ads.FullScreenActive;
+                if(returningFromAd)
+                {
+                    solverAdvertisementWaitingForAd=false;
+                    if(!received)solverAdvertisementConfirmation.GetComponent<Advertisements.SolverAdvertisementPromptMotion>()?.Open();
+                }
                 // The ledger has already saved the stock before this UI notification.
                 // Wait for the native ad to close, then show an acknowledgement only.
                 if(received&&ads!=null&&!ads.FullScreenActive&&!solverAdvertisementRewardPresented&&solverAdvertisementReward!=null)
                 {
                     solverAdvertisementRewardPresented=true;
-                    Show(solverAdvertisementReward);
+                    if(returningFromAd)Show(solverAdvertisementReward);
+                    else CloseSolverAdvertisementPrompt(solverAdvertisementConfirmation,()=>Show(solverAdvertisementReward));
                 }
             }
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
@@ -80,21 +89,45 @@ namespace FloodFill.ThreeD
         public void WatchSolverAdvertisement()
         {
             if(solverAdvertisementConfirmation==null||menu==null||!menu.activeInHierarchy||Tutorial.TutorialPolicy.Active||Advertisements.AdvertisementService.Instance?.FullScreenActive==true)return;
-            solverAdvertisementStartingStock=AutoSolverInventory.Count;solverAdvertisementRewardPresented=false;
+            solverAdvertisementStartingStock=AutoSolverInventory.Count;solverAdvertisementRewardPresented=false;solverAdvertisementWaitingForAd=false;
             Show(solverAdvertisementConfirmation);RefreshAdvertisementsUI();
         }
         public void ConfirmSolverAdvertisement()
         {
             if(solverAdvertisementConfirmation==null||!solverAdvertisementConfirmation.activeInHierarchy||AutoSolverInventory.Count>solverAdvertisementStartingStock)return;
-            Advertisements.AdvertisementService.Instance?.ShowRewarded(Advertisements.RewardPlacement.AutoSolver,this);
+            if(solverAdvertisementWaitingForAd)return;
+            CloseSolverAdvertisementPrompt(solverAdvertisementConfirmation,()=>{
+                var ads=Advertisements.AdvertisementService.Instance;
+                // Reserving the reward emits inventory changes before the ad owns full screen.
+                // Mark the return only after Show succeeds, so that is not mistaken for closure.
+                solverAdvertisementWaitingForAd=ads!=null&&ads.ShowRewarded(Advertisements.RewardPlacement.AutoSolver,this);
+                if(!solverAdvertisementWaitingForAd)
+                {
+                    solverAdvertisementWaitingForAd=false;
+                    solverAdvertisementConfirmation.GetComponent<Advertisements.SolverAdvertisementPromptMotion>()?.Open();
+                    RefreshAdvertisementsUI();
+                }
+            });
         }
         public void CancelSolverAdvertisement()
         {
-            if(solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)Show(menu);
+            if(solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)CloseSolverAdvertisementPrompt(solverAdvertisementConfirmation,()=>Show(menu));
         }
         public void AcknowledgeSolverAdvertisement()
         {
-            if(solverAdvertisementReward!=null&&solverAdvertisementReward.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)Show(menu);
+            if(solverAdvertisementReward==null||!solverAdvertisementReward.activeInHierarchy||Advertisements.AdvertisementService.Instance?.FullScreenActive==true)return;
+            var motion=solverAdvertisementReward.GetComponent<Advertisements.SolverAdvertisementPromptMotion>();
+            if(motion!=null&&motion.IsClosing)return;
+            var icon=solverAdvertisementReward.GetComponentsInChildren<Image>(true).FirstOrDefault(i=>i.name=="SolverIcon");
+            var target=gameplayAutoSolverButton!=null?(RectTransform)gameplayAutoSolverButton.transform:
+                hud.GetComponentsInChildren<UIActionBinding>(true).FirstOrDefault(b=>b.action==UIAction.PromptAutoSolver)?.transform as RectTransform;
+            RewardFlight.Play(this,RewardFlight.Capture(icon,6,"+1",target));
+            CloseSolverAdvertisementPrompt(solverAdvertisementReward,()=>Show(menu),icon);
+        }
+        static void CloseSolverAdvertisementPrompt(GameObject prompt,System.Action completed,Image flyingIcon=null)
+        {
+            var motion=prompt.GetComponent<Advertisements.SolverAdvertisementPromptMotion>();
+            if(motion!=null)motion.Close(completed,flyingIcon);else completed();
         }
         public void ResetSolverAdsCooldown()
         {

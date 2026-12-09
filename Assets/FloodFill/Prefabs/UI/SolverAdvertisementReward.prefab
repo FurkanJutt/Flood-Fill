@@ -297,6 +297,8 @@ GameObject:
   - component: {fileID: 3205420832109071831}
   - component: {fileID: 3437244689880295933}
   - component: {fileID: 8785291533801987013}
+  - component: {fileID: 7264822794798006536}
+  - component: {fileID: 1746587015240900503}
   m_Layer: 5
   m_Name: SolverAdvertisementReward
   m_TagString: Untagged
@@ -362,6 +364,33 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &7264822794798006536
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3359853399091406982}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &1746587015240900503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3359853399091406982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e4b4bb237948417ab316aabf368afc6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Advertisements.SolverAdvertisementPromptMotion
+  card: {fileID: 8735061300547242925}
+  openDuration: 0.24
+  closeDuration: 0.26
 --- !u!1 &3737219286511133924
 GameObject:
   m_ObjectHideFlags: 0

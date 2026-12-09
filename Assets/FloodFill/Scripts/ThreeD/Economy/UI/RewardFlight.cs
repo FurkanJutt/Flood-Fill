@@ -8,7 +8,7 @@ namespace FloodFill.ThreeD.Economy
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD.Economy", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodRewardFlight3D")]
     public static class RewardFlight
     {
-        public struct Item { public Sprite sprite; public string count; public Vector2 screen; public int kind; }
+        public struct Item { public Sprite sprite; public string count; public Vector2 screen; public int kind; public RectTransform target; }
         public static List<Item> Capture(EconomyRewardCard[] cards)
         {
             var items=new List<Item>();
@@ -18,6 +18,14 @@ namespace FloodFill.ThreeD.Economy
                 var canvas=card.GetComponentInParent<Canvas>().rootCanvas;
                 items.Add(new Item{sprite=card.icon.sprite,count=card.quantity.text,kind=card.Kind>=0?card.Kind:i%7,screen=RectTransformUtility.WorldToScreenPoint(canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera,card.icon.transform.position)});
             }
+            return items;
+        }
+        public static List<Item> Capture(Image icon,int kind,string count,RectTransform target)
+        {
+            var items=new List<Item>();if(icon==null||icon.sprite==null)return items;
+            var canvas=icon.GetComponentInParent<Canvas>().rootCanvas;
+            items.Add(new Item{sprite=icon.sprite,count=count,kind=kind,target=target,
+                screen=RectTransformUtility.WorldToScreenPoint(canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera,icon.transform.position)});
             return items;
         }
         public static void Play(MobileUI owner,List<Item> items)
@@ -35,8 +43,8 @@ namespace FloodFill.ThreeD.Economy
                 var image=go.GetComponent<Image>();image.sprite=item.sprite;image.preserveAspect=true;image.raycastTarget=false;
                 var r=(RectTransform)go.transform;r.sizeDelta=new Vector2(100,100);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,item.screen,null,out var start);r.anchoredPosition=start;r.localScale=Vector3.one*.6f;
-                var target=owner.EconomyCurrencyTarget(item.kind);Vector2 end;
-                if(item.kind<2&&target!=null)
+                var target=item.target!=null?item.target:owner.EconomyCurrencyTarget(item.kind);Vector2 end;
+                if(target!=null&&(item.kind<2||item.target!=null))
                 {
                     var targetCanvas=target.GetComponentInParent<Canvas>().rootCanvas;
                     var screen=RectTransformUtility.WorldToScreenPoint(targetCanvas.renderMode==RenderMode.ScreenSpaceOverlay?null:targetCanvas.worldCamera,target.position);

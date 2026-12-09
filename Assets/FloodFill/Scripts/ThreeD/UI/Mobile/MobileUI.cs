@@ -801,7 +801,7 @@ namespace FloodFill.ThreeD
             AudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
             if (target != setup && fruitDropdownMenu != null) fruitDropdownMenu.SetActive(false);
             HideAll(); target.SetActive(true); target.transform.SetAsLastSibling();
-            TouchInput.ShowFeedback(target.transform);
+            if(target.GetComponent<Advertisements.SolverAdvertisementPromptMotion>()==null)TouchInput.ShowFeedback(target.transform);
             if (target == menu)
             {
                 RefreshContinue();
