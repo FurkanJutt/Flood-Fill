@@ -697,7 +697,11 @@ namespace FloodFill.ThreeD
         {
             if(pause!=null&&pause.activeInHierarchy)AnimatePanelClose(pause,completed);else completed();
         }
-        private void Resume()=>LeavePause(()=>Show(hud));
+        private void Resume()
+        {
+            if(pause==null||!pause.activeInHierarchy||pause.GetComponent<PromptMotion>()?.IsClosing==true)return;
+            AudioManager.Instance?.PlayResumeFeedback();LeavePause(()=>Show(hud));
+        }
         private void Restart()
         {
             if(pauseRestartConfirmation!=null&&pauseRestartConfirmation.activeInHierarchy)return;

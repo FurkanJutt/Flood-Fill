@@ -109,6 +109,7 @@ namespace FloodFill.ThreeD.Audio
         private GameManager game;
         private AudioUIBinder ui;
         private bool ready,menuContext=true,paused,appSuspended,preview,stoppedByUser,resultHandled,levelHasStarted;
+        private bool resumeFeedbackPending;
         private AudioClip levelStartConfirmationClip;
         private bool resultPending,resultWon;
         private float resultAt;
@@ -164,14 +165,25 @@ namespace FloodFill.ThreeD.Audio
         {
             if(menuContext==value){OnGameChanged();return;}
             menuContext=value;preview=false;stoppedByUser=false;
-            if(value){CancelFlood();levelStartConfirmationClip=null;resultPending=false;duckTarget=1;paused=false;}
+            if(value){CancelFlood();levelStartConfirmationClip=null;resultPending=false;duckTarget=1;paused=false;resumeFeedbackPending=false;}
             OnGameChanged();ReevaluateMusic(true);
         }
         private void OnLevelReset()
-        {CancelFlood();resultPending=false;resultHandled=false;levelHasStarted=false;levelStartConfirmationClip=null;paused=false;duckTarget=1;preview=false;stoppedByUser=false;}
+        {CancelFlood();resultPending=false;resultHandled=false;levelHasStarted=false;levelStartConfirmationClip=null;paused=false;resumeFeedbackPending=false;duckTarget=1;preview=false;stoppedByUser=false;}
         private void OnRestart(){CancelFlood();PlaySound(Sound.Restart);}
         private void OnPause(bool value)
-        {if(paused==value)return;paused=value;PlaySound(value?Sound.Pause:Sound.Resume);}
+        {
+            if(paused==value)return;paused=value;
+            bool acknowledged=!value&&resumeFeedbackPending;resumeFeedbackPending=false;
+            if(!acknowledged)PlaySound(value?Sound.Pause:Sound.Resume);
+        }
+        public void PlayResumeFeedback()
+        {
+            if(!paused||resumeFeedbackPending)return;
+            // Acknowledge the press now; state restoration after the panel closes
+            // must not replay this cue, even when feedback is muted/rate-limited.
+            resumeFeedbackPending=true;PlaySound(Sound.Resume);
+        }
         private void OnPopup(bool value)=>PlaySound(value?Sound.PopupOpen:Sound.PopupClose);
         private void OnColorSelected()=>PlaySound(Sound.ColorSelected);
         private void OnResult(bool won)
