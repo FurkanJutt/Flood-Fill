@@ -9,6 +9,11 @@ namespace FloodFill.ThreeD
         [SerializeField] Button privacyOptionsButton,mainMenuSolverAd;
         [SerializeField] TMP_Text solverAdvertisementText,advertisementDiagnostics;
         [SerializeField] GameObject advertisementDeveloperPanel;
+        [SerializeField] GameObject solverAdvertisementConfirmation;
+        [SerializeField] Image solverAdvertisementProgress,solverAdvertisementSecondProgress;
+        [SerializeField] TMP_Text solverAdvertisementWatched;
+        [SerializeField] Button solverAdvertisementConfirm;
+        int solverAdvertisementStartingStock;
         CanvasGroup advertisementInput;
         bool previousAdvertisementInput;
         private void InitializeAdvertisementsUI()
@@ -35,6 +40,16 @@ namespace FloodFill.ThreeD
                 string state="Ad Unavailable";mainMenuSolverAd.interactable=ads!=null&&ads.RewardAvailable(4,out state)&&!Tutorial.TutorialPolicy.Active;
                 if(solverAdvertisementText!=null)solverAdvertisementText.text="2 ADS = 1 SOLVER · "+(ads?.SolverProgress??0)+"/"+(ads?.Configuration?.solverAdsPerStock??2)+"\n"+state;
             }
+            if(solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeSelf)
+            {
+                int required=ads?.Configuration?.solverAdsPerStock??2;
+                bool received=AutoSolverInventory.Count>solverAdvertisementStartingStock;
+                int watched=received?required:Mathf.Clamp(ads?.SolverProgress??0,0,required);
+                if(solverAdvertisementProgress!=null)solverAdvertisementProgress.fillAmount=watched>=1?1:0;
+                if(solverAdvertisementSecondProgress!=null)solverAdvertisementSecondProgress.fillAmount=watched>=2?1:0;
+                if(solverAdvertisementWatched!=null)solverAdvertisementWatched.text=watched+" / "+required+" ads watched";
+                if(solverAdvertisementConfirm!=null)solverAdvertisementConfirm.interactable=!received&&ads!=null&&ads.RewardAvailable(4,out _);
+            }
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
             // Existing development tools are intentionally unavailable in public builds.
             foreach(var button in GetComponentsInChildren<Button>(true))
@@ -52,9 +67,23 @@ namespace FloodFill.ThreeD
         }
         public bool AdvertisementResultPresented=>manager!=null&&manager.IsResultReady&&(victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating||results!=null&&results.activeInHierarchy);
         public bool AdvertisementRewardPopupOpen=>economyUI!=null&&economyUI.IsOpen;
-        public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==4?menu!=null&&menu.activeInHierarchy:PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
+        public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==4?(menu!=null&&menu.activeInHierarchy||solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy):PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
         public void OpenPrivacyOptions()=>Advertisements.AdvertisementService.Instance?.ShowPrivacyOptions(this);
-        public void WatchSolverAdvertisement()=>Advertisements.AdvertisementService.Instance?.ShowRewarded(Advertisements.RewardPlacement.AutoSolver,this);
+        public void WatchSolverAdvertisement()
+        {
+            if(solverAdvertisementConfirmation==null||menu==null||!menu.activeInHierarchy||Tutorial.TutorialPolicy.Active||Advertisements.AdvertisementService.Instance?.FullScreenActive==true)return;
+            solverAdvertisementStartingStock=AutoSolverInventory.Count;
+            Show(solverAdvertisementConfirmation);RefreshAdvertisementsUI();
+        }
+        public void ConfirmSolverAdvertisement()
+        {
+            if(solverAdvertisementConfirmation==null||!solverAdvertisementConfirmation.activeInHierarchy||AutoSolverInventory.Count>solverAdvertisementStartingStock)return;
+            Advertisements.AdvertisementService.Instance?.ShowRewarded(Advertisements.RewardPlacement.AutoSolver,this);
+        }
+        public void CancelSolverAdvertisement()
+        {
+            if(solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true)Show(menu);
+        }
         public void ReloadAdvertisements()=>Advertisements.AdvertisementService.Instance?.DeveloperReload();
         public void ResetAdvertisementCounters()=>Advertisements.AdvertisementService.Instance?.DeveloperResetCounters(false);
         public void ResetSolverAdvertisementProgress()=>Advertisements.AdvertisementService.Instance?.DeveloperResetCounters(true);

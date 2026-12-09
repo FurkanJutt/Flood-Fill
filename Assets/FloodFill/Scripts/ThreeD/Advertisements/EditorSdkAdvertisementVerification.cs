@@ -91,12 +91,21 @@ namespace FloodFill.ThreeD.Advertisements
             {
                 step="solver "+i;service.AdvanceVerification(31);while(!Ready(4))yield return null;
                 int stock=Stock(4),total=service.DailyTotal;ui.WatchSolverAdvertisement();
+                var bindings=new SerializedObject(ui);
+                var prompt=(GameObject)bindings.FindProperty("solverAdvertisementConfirmation").objectReferenceValue;
+                var progress=(Image)bindings.FindProperty("solverAdvertisementProgress").objectReferenceValue;
+                var secondProgress=(Image)bindings.FindProperty("solverAdvertisementSecondProgress").objectReferenceValue;
+                Check(prompt.activeInHierarchy&&!service.FullScreenActive&&View()==null,"Solver button opens confirmation without starting an ad");
+                Check(Mathf.Approximately(progress.fillAmount,i>=1?1:0)&&secondProgress.fillAmount==0,"Prompt restores persisted watched-ad progress");
+                ui.CancelSolverAdvertisement();Check(!prompt.activeSelf&&Stock(4)==stock&&service.DailyTotal==total,"Back closes prompt without ad or transaction");
+                ui.WatchSolverAdvertisement();ui.ConfirmSolverAdvertisement();
                 Check(service.FullScreenActive&&View()!=null,"Main Menu Solver opens SDK mock prefab");
                 double opened=Now;while(View()!=null&&!View().RewardEarned)yield return null;
                 Check(View()!=null&&Now-opened>=4.5,"Actual SDK countdown earns reward after playback");
                 yield return null;service.PumpVerification();
                 Check(service.DailyTotal==total+1&&Stock(4)==stock+(i==1?1:0),"Solver uses shared ledger and independent two-ad stock transaction");
-                Click(View().CloseButton);while(service.FullScreenActive)yield return null;
+                Check(progress.fillAmount==1&&Mathf.Approximately(secondProgress.fillAmount,i==1?1:0),"Prompt tracks earned progress including full bar when Solver received");
+                Click(View().CloseButton);while(service.FullScreenActive)yield return null;ui.CancelSolverAdvertisement();
             }
             Check(!Ready(4)&&service.DailyCount(4)==2&&service.SolverProgress==0,"Solver daily cap and progress enforced by existing ledger");
             ui.StartSelectedLevel(0,0,1);while(game.IsLoading||!game.CanInteract)yield return null;

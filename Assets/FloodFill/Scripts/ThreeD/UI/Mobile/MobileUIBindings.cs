@@ -41,6 +41,8 @@ namespace FloodFill.ThreeD
             switch (action)
             {
                 case UIAction.PrivacyOptions: OpenPrivacyOptions(); break;
+                case UIAction.ConfirmSolverAdvertisement: ConfirmSolverAdvertisement(); break;
+                case UIAction.CancelSolverAdvertisement: CancelSolverAdvertisement(); break;
                 case UIAction.WatchSolverAdvertisement: WatchSolverAdvertisement(); break;
                 case UIAction.ReloadAdvertisements: ReloadAdvertisements(); break;
                 case UIAction.ResetAdvertisementCounters: ResetAdvertisementCounters(); break;

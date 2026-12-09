@@ -793,8 +793,8 @@ namespace FloodFill.ThreeD
             if (settings != null && settings.activeSelf && target != settings) AudioManager.Instance?.SaveSettings();
             if (audioScreen != target)
             {
-                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == autoSolverConfirmation || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
-                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == autoSolverConfirmation || (victoryPopup != null && target == victoryPopup.gameObject);
+                bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == autoSolverConfirmation || audioScreen == solverAdvertisementConfirmation || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
+                bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == autoSolverConfirmation || target == solverAdvertisementConfirmation || (victoryPopup != null && target == victoryPopup.gameObject);
                 if (isPopup || wasPopup) AudioSignals.Popup(isPopup);
                 audioScreen = target;
             }
@@ -850,7 +850,7 @@ namespace FloodFill.ThreeD
             }
             BuildCubeCluster(menu.transform);
         }
-        private void HideAll() { if(autoSolverConfirmation!=null)autoSolverConfirmation.SetActive(false); if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
+        private void HideAll() { if(solverAdvertisementConfirmation!=null)solverAdvertisementConfirmation.SetActive(false); if(autoSolverConfirmation!=null)autoSolverConfirmation.SetActive(false); if (developmentTools != null) developmentTools.SetActive(false); if (achievementScreen != null) achievementScreen.gameObject.SetActive(false); if (victoryPopup != null) victoryPopup.gameObject.SetActive(false); if (homeConfirmation != null) homeConfirmation.SetActive(false); if (levelSelection != null) levelSelection.gameObject.SetActive(false); menu.SetActive(false); setup.SetActive(false); howTo.SetActive(false); settings.SetActive(false); hud.SetActive(false); pause.SetActive(false); results.SetActive(false); if (loading != null) loading.SetActive(false); }
 
 #if UNITY_EDITOR
         private void HideLegacyUI(Transform canvas)
