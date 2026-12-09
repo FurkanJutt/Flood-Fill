@@ -36,7 +36,7 @@ namespace FloodFill.EditorTools
                 if(Now>deadline)throw new Exception("Menu entrance verification timeout.");
                 if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();
                 if(routine.MoveNext())return;
-                File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","PASS: "+checks+" checks. Authored component coverage; Quit first; staggered bottom-up entrance; controls remain enabled; immediate navigation cancels/restores; replay and tween ownership; unscaled animation; authored layout/scale and inventory preserved; achievements, level grid and custom screen entries/rebinds verified.");
+                File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","PASS: "+checks+" checks. Authored component coverage; Quit first; staggered bottom-up entrance; controls remain enabled; immediate navigation cancels/restores; replay and tween ownership; unscaled animation; authored layout/scale and inventory preserved; achievements, level grid, custom screen entries/rebinds and whole Settings panel pop-in/out verified.");
                 EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
             }
             catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/FloodMainMenuEntranceVerification.txt","FAIL after "+checks+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
@@ -72,15 +72,26 @@ namespace FloodFill.EditorTools
             Time.timeScale=1;
             var serialized=new SerializedObject(ui);
             var custom=(GameObject)serialized.FindProperty("setup").objectReferenceValue;
+            var settings=(GameObject)serialized.FindProperty("settings").objectReferenceValue;
             var levels=(LevelSelection)serialized.FindProperty("levelSelection").objectReferenceValue;
             var achievements=(FloodFill.ThreeD.Achievements.AchievementScreen)serialized.FindProperty("achievementScreen").objectReferenceValue;
             var show=typeof(MobileUI).GetMethod("Show",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             foreach(var screen in new[]{achievements.gameObject,levels.gameObject,custom})
             {
-                System.Action open=()=>{if(screen==achievements.gameObject)ui.OpenAchievements();else if(screen==levels.gameObject)ui.OpenLevelSelection();else show.Invoke(ui,new object[]{custom});};
+                System.Action open=()=>{if(screen==achievements.gameObject)ui.OpenAchievements();else if(screen==levels.gameObject)ui.OpenLevelSelection();else if(screen==settings)ui.ExecuteAuthoredAction(UIAction.Settings,0);else show.Invoke(ui,new object[]{custom});};
                 Time.timeScale=0;open();var entrance=screen.GetComponent<ScreenEntrance>();
                 Check(entrance!=null&&entrance.IsAnimating&&entrance.elements.Length>0,"Screen starts shared entrance: "+screen.name);
-                if(screen==levels.gameObject)Check(levels.grid.GetComponentsInChildren<LevelButton>().All(t=>t.transform.localScale==Vector3.zero),"Active level tiles enter individually");
+                if(screen==levels.gameObject)
+                {
+                    var tiles=levels.grid.GetComponentsInChildren<LevelButton>();
+                    Check(entrance.rowGroup==levels.grid&&tiles.All(t=>t.transform.localScale==Vector3.zero),"Level grid uses row-based entrance");
+                    var ordered=tiles.OrderByDescending(t=>((RectTransform)t.transform).anchoredPosition.y).ThenBy(t=>((RectTransform)t.transform).anchoredPosition.x).ToArray();
+                    var tween=(Sequence)typeof(ScreenEntrance).GetField("animation",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(entrance);
+                    Check(tween.Duration()<entrance.popDuration+(entrance.elements.Length-1)*entrance.stagger,"Row batching makes the screen open faster than individual tile staggering");
+                    while(ordered[0].transform.localScale==Vector3.zero)yield return null;
+                    Check(ordered.Take(5).All(t=>t.transform.localScale==ordered[0].transform.localScale),"All five buttons in the first row pop in together");
+                    Check(ordered[0].transform.localScale.x>ordered[5].transform.localScale.x,"Second row starts after the first row");
+                }
                 if(screen==achievements.gameObject)Check(achievements.content.GetComponentsInChildren<FloodFill.ThreeD.Achievements.AchievementCard>().Any(c=>c.transform.localScale==Vector3.zero),"Visible pooled achievement cards enter individually");
                 var elements=(Transform[])entrance.elements.Clone();
                 ui.ExecuteAuthoredAction(UIAction.Menu,0);
@@ -93,10 +104,31 @@ namespace FloodFill.EditorTools
                 open();
                 if(screen==achievements.gameObject)achievements.Rebuild();
                 else if(screen==levels.gameObject)levels.SetPage(1);
+                else if(screen==settings)ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);
                 else typeof(MobileUI).GetMethod("RefreshChoices",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(ui,null);
                 Check(!entrance.IsAnimating&&elements.All(t=>t.localScale==rest[t]),"Rebinding screen content restores animated scales: "+screen.name);
                 ui.ExecuteAuthoredAction(UIAction.Menu,0);Time.timeScale=1;
             }
+            Time.timeScale=0;ui.ExecuteAuthoredAction(UIAction.Settings,0);
+            var panelMotion=settings.GetComponent<PromptMotion>();
+            Check(panelMotion!=null&&settings.GetComponent<ScreenEntrance>()==null&&panelMotion.card==settings.transform,"Settings uses whole-panel motion instead of staggered child entries");
+            var children=settings.GetComponentsInChildren<UnityEngine.UI.Selectable>(true);
+            var childScales=children.ToDictionary(t=>t,t=>t.transform.localScale);
+            Check(settings.transform.localScale.x<1,"Whole Settings panel begins pop-in together");
+            double opened=Now+.32;while(Now<opened)yield return null;
+            Check(settings.transform.localScale==Vector3.one&&children.All(t=>t.transform.localScale==childScales[t]),"Panel pop-in completes without scaling individual controls");
+            ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);
+            Check(settings.activeSelf&&panelMotion.IsClosing,"Settings Back runs pop-out before navigating");
+            double halfway=Now+panelMotion.closeDuration*.6;while(Now<halfway)yield return null;
+            Check(settings.activeSelf&&settings.transform.localScale.x<.8f&&settings.GetComponent<CanvasGroup>().alpha>.9f,"Whole panel visibly shrinks before fading");
+            while(settings.activeSelf)yield return null;
+            Check(menu.activeInHierarchy&&settings.transform.localScale==Vector3.one,"Panel close restores scale and returns to main menu");Time.timeScale=1;
+            ui.StartSelectedLevel(0,0,1);while(!game.CanInteract)yield return null;
+            ui.ExecuteAuthoredAction(UIAction.Pause,0);Time.timeScale=0;ui.ExecuteAuthoredAction(UIAction.Settings,0);
+            Check(settings.GetComponent<PromptMotion>()!=null&&settings.transform.localScale.x<1,"Whole Settings panel also animates when opened from pause");
+            ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);while(settings.activeSelf)yield return null;
+            var pause=(GameObject)serialized.FindProperty("pause").objectReferenceValue;
+            Check(pause.activeInHierarchy&&!settings.activeSelf&&!game.CanInteract,"Settings Back returns to paused gameplay without resuming it");Time.timeScale=1;
         }
     }
 }

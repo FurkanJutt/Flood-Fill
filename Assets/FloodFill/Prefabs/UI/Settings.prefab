@@ -687,6 +687,8 @@ GameObject:
   - component: {fileID: 2462355954373026043}
   - component: {fileID: 9207475415140370384}
   - component: {fileID: 1704189490888489575}
+  - component: {fileID: 183726084777046309}
+  - component: {fileID: 3548751759982934954}
   m_Layer: 5
   m_Name: Settings
   m_TagString: Untagged
@@ -752,6 +754,33 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &183726084777046309
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2171971712614026965}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &3548751759982934954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2171971712614026965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3a5ed56aee1b4b44af20d9e34e8da09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.PromptMotion
+  card: {fileID: 2462355954373026043}
+  openDuration: 0.24
+  closeDuration: 0.26
 --- !u!1 &2330635816657174167
 GameObject:
   m_ObjectHideFlags: 0

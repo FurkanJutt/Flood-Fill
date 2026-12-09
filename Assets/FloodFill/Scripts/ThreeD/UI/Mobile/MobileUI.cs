@@ -673,7 +673,13 @@ namespace FloodFill.ThreeD
             RefreshAudioControls();
             Show(settings);
         }
-        private void CloseSettings() { Show(settingsReturnScreen == pause ? pause : menu); }
+        private void CloseSettings()
+        {
+            if(settings==null||!settings.activeInHierarchy)return;
+            var destination=settingsReturnScreen==pause?pause:menu;
+            var motion=settings.GetComponent<PromptMotion>();
+            if(motion!=null)motion.Close(()=>Show(destination));else Show(destination);
+        }
         private void Resume() { manager.ResumeGame(); Show(hud); }
         private void Restart()
         {
@@ -803,7 +809,7 @@ namespace FloodFill.ThreeD
             AudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));
             if (target != setup && fruitDropdownMenu != null) fruitDropdownMenu.SetActive(false);
             HideAll(); target.SetActive(true); target.transform.SetAsLastSibling();
-            if(target.GetComponent<Advertisements.SolverAdvertisementPromptMotion>()==null)TouchInput.ShowFeedback(target.transform);
+            if(target.GetComponent<PromptMotion>()==null)TouchInput.ShowFeedback(target.transform);
             if (target == menu)
             {
                 RefreshContinue();

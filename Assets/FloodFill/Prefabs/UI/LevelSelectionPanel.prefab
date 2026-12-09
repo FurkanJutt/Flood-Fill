@@ -6884,6 +6884,7 @@ MonoBehaviour:
   stagger: 0.035
   topToBottom: 1
   collectOnOpen: 1
+  rowGroup: {fileID: 3544513691038218539}
 --- !u!1 &8901418534455683685
 GameObject:
   m_ObjectHideFlags: 0

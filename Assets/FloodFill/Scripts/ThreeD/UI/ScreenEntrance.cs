@@ -11,6 +11,8 @@ namespace FloodFill.ThreeD
         [Min(.01f)] public float popDuration=.24f;
         [Min(0)] public float stagger=.065f;
         public bool topToBottom,collectOnOpen;
+        [Tooltip("Direct children of this grid share an entrance slot for each row.")]
+        public RectTransform rowGroup;
         protected virtual bool QuitFirst=>false;
         struct Entry {public Transform target;public Vector3 scale;}
         readonly List<Entry> active=new List<Entry>();
@@ -26,13 +28,21 @@ namespace FloodFill.ThreeD
             targets=targets.Distinct().OrderBy(t=>QuitFirst&&IsQuit(t)?0:1).ThenBy(t=>topToBottom?-ScreenY(t):ScreenY(t)).ThenBy(ScreenX).ToList();
             animation=DOTween.Sequence().SetUpdate(true).SetLink(gameObject,LinkBehaviour.KillOnDisable);
             int index=0;
+            var rows=new Dictionary<int,int>();
             foreach(var target in targets)
             {
                 var entry=new Entry{target=target,scale=target.localScale};active.Add(entry);
                 target.localScale=Vector3.zero;
                 // Button press feedback kills tweens targeting its rectangle. Give the
                 // entrance its own owner, so taps never leave a button partly scaled.
-                animation.Insert(index++*stagger,target.DOScale(entry.scale,popDuration).SetEase(Ease.OutBack).SetTarget(this));
+                int slot;
+                if(rowGroup!=null&&target.parent==rowGroup&&target is RectTransform tile)
+                {
+                    int row=Mathf.RoundToInt(tile.anchoredPosition.y*100);
+                    if(!rows.TryGetValue(row,out slot)){slot=index++;rows.Add(row,slot);}
+                }
+                else slot=index++;
+                animation.Insert(slot*stagger,target.DOScale(entry.scale,popDuration).SetEase(Ease.OutBack).SetTarget(this));
             }
             animation.OnComplete(()=>{animation=null;Restore();});
         }
