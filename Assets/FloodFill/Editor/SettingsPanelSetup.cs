@@ -11,6 +11,26 @@ namespace FloodFill.EditorTools
     public static class SettingsPanelSetup
     {
         const string Folder="Assets/FloodFill/Prefabs/UI/";
+        public static void InstallPanDisclosureBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable authoring project required.");
+            var root=PrefabUtility.LoadPrefabContents(Folder+"Settings.prefab");
+            try{ConfigurePanDisclosure(root.GetComponent<SettingsPanel>());PrefabUtility.SaveAsPrefabAsset(root,Folder+"Settings.prefab");}
+            finally{PrefabUtility.UnloadPrefabContents(root);}
+            AssetDatabase.SaveAssets();EditorApplication.Exit(0);
+        }
+        static void ConfigurePanDisclosure(SettingsPanel view)
+        {
+            var row=view.cameraRows[3];var wrapper=(RectTransform)row.Find("PanSensitivityContent");
+            if(wrapper==null)
+            {
+                var children=row.Cast<Transform>().ToArray();
+                var obj=new GameObject("PanSensitivityContent",typeof(RectTransform),typeof(CanvasGroup));obj.layer=row.gameObject.layer;wrapper=(RectTransform)obj.transform;wrapper.SetParent(row,false);
+                wrapper.anchorMin=Vector2.zero;wrapper.anchorMax=Vector2.one;wrapper.sizeDelta=Vector2.zero;wrapper.pivot=row.pivot;
+                foreach(var child in children)child.SetParent(wrapper,false);
+            }
+            view.cameraPan=new SettingsPanel.AudioRow{row=view.cameraRows[2],sliderGroup=wrapper,toggle=view.panEnabled,collapseHeight=0};
+        }
         public static void InstallBatch()
         {
             if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new Exception("Disposable authoring project required.");
@@ -35,6 +55,7 @@ namespace FloodFill.EditorTools
                 view.panEnabled=panToggle.GetComponentInChildren<Toggle>(true);view.panEnabled.onValueChanged=new Toggle.ToggleEvent();Strip(panToggle);
                 var pan=CloneRow(master,view.cameraPage,"PanSensitivity",-145,"PAN SENSITIVITY",out view.pan,out view.panValue);
                 view.cameraRows=new[]{rotation,zoom,panToggle,pan};
+                ConfigurePanDisclosure(view);
                 Bind(camera.GetComponent<Button>(),UIAction.CameraOptions);Bind(dev.GetComponent<Button>(),UIAction.DevelopmentTools);
                 var motion=root.GetComponent<PromptMotion>();
                 motion.componentGroups=view.generalRows.Select(t=>new PromptMotion.ComponentGroup{label=t.name,elements=new Transform[]{t}}).ToArray();

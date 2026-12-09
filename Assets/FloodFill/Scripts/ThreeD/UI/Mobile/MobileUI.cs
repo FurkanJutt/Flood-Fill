@@ -697,7 +697,7 @@ namespace FloodFill.ThreeD
         {
             if(pause!=null&&pause.activeInHierarchy)AnimatePanelClose(pause,completed);else completed();
         }
-        private void Resume()=>LeavePause(()=>{manager.ResumeGame();Show(hud);});
+        private void Resume()=>LeavePause(()=>Show(hud));
         private void Restart()
         {
             if(pauseRestartConfirmation!=null&&pauseRestartConfirmation.activeInHierarchy)return;
@@ -829,7 +829,9 @@ namespace FloodFill.ThreeD
             {
                 bool wasPopup = audioScreen == developmentTools || audioScreen == setup || audioScreen == howTo || audioScreen == settings || audioScreen == pause || audioScreen == results || audioScreen == homeConfirmation || audioScreen == pauseRestartConfirmation || audioScreen == autoSolverConfirmation || audioScreen == solverAdvertisementConfirmation || audioScreen == solverAdvertisementReward || (victoryPopup != null && audioScreen == victoryPopup.gameObject);
                 bool isPopup = target == developmentTools || target == setup || target == howTo || target == settings || target == pause || target == results || target == homeConfirmation || target == pauseRestartConfirmation || target == autoSolverConfirmation || target == solverAdvertisementConfirmation || target == solverAdvertisementReward || (victoryPopup != null && target == victoryPopup.gameObject);
-                if (isPopup || wasPopup) AudioSignals.Popup(isPopup);
+                // Returning from Pause uses the dedicated Resume cue, without an
+                // additional generic popup-close sound for the same transition.
+                if ((isPopup || wasPopup) && !(audioScreen == pause && target == hud)) AudioSignals.Popup(isPopup);
                 audioScreen = target;
             }
             AudioSignals.Menu(target != hud && target != pause && target != results && (victoryPopup == null || target != victoryPopup.gameObject) && target != homeConfirmation && target != pauseRestartConfirmation && target != autoSolverConfirmation && !((target == settings || target == developmentTools) && settingsReturnScreen == pause));

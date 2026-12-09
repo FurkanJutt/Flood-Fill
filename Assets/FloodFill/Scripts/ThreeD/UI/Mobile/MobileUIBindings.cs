@@ -17,7 +17,8 @@ namespace FloodFill.ThreeD
                 foreach (var binding in GetComponentsInChildren<UIActionBinding>(true))
                 {
                     var control = binding.GetComponent<Selectable>();
-                    if (control != null) audio.BindControl(control, binding.audioLabel, binding.action == UIAction.SfxEnabled || binding.action == UIAction.Color);
+                    // Resume has its own state-change cue after the pause panel closes.
+                    if (control != null) audio.BindControl(control, binding.audioLabel, binding.action == UIAction.SfxEnabled || binding.action == UIAction.Color || binding.action == UIAction.Resume);
                 }
                 RefreshAudioControls();
             }

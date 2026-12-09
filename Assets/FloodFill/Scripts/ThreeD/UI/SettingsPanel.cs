@@ -21,7 +21,7 @@ namespace FloodFill.ThreeD
         }
         public RectTransform generalPage,cameraPage;
         public RectTransform[] generalRows,cameraRows;
-        public AudioRow music,sound;
+        public AudioRow music,sound,cameraPan;
         public Slider rotation,zoom,pan;
         public Toggle panEnabled;
         public TMP_Text rotationValue,zoomValue,panValue;
@@ -43,12 +43,12 @@ namespace FloodFill.ThreeD
             if(initialized)return;initialized=true;
             foreach(var row in generalRows)positions[row]=row.anchoredPosition;
             foreach(var row in cameraRows)positions[row]=row.anchoredPosition;
-            foreach(var item in new[]{music,sound}){item.position=item.sliderGroup.localPosition;item.scale=item.sliderGroup.localScale;}
+            foreach(var item in new[]{music,sound,cameraPan})if(item?.sliderGroup!=null){item.position=item.sliderGroup.localPosition;item.scale=item.sliderGroup.localScale;}
             normalHeading=heading.text;preferences=CameraPreferences.Load();
             rotation.onValueChanged.AddListener(v=>ChangeCamera(0,v));zoom.onValueChanged.AddListener(v=>ChangeCamera(1,v));pan.onValueChanged.AddListener(v=>ChangeCamera(2,v));
             panEnabled.onValueChanged.AddListener(v=>{preferences.panEnabled=v;ApplyCamera();});
             rotation.SetValueWithoutNotify(preferences.rotation);zoom.SetValueWithoutNotify(preferences.zoom);pan.SetValueWithoutNotify(preferences.pan);panEnabled.SetIsOnWithoutNotify(preferences.panEnabled);
-            UpdateCameraLabels();
+            UpdateCameraLabels();SyncCameraPan(false);
         }
         void OnEnable()
         {
@@ -58,7 +58,7 @@ namespace FloodFill.ThreeD
         {
             Initialize();StopMotions();CameraPage=false;
             generalPage.gameObject.SetActive(true);cameraPage.gameObject.SetActive(false);heading.text=normalHeading;
-            ResetPositions();SyncAudio(false);UpdateCameraLabels();
+            ResetPositions();SyncAudio(false);UpdateCameraLabels();SyncCameraPan(false);
         }
         void AudioChanged()=>SyncAudio(true);
         public void SyncAudio(bool animate)
@@ -71,10 +71,11 @@ namespace FloodFill.ThreeD
         }
         void SetAudioRow(AudioRow item,bool visible,bool animate)
         {
-            if(animate&&item.visible==visible&&item.sliderGroup.gameObject.activeSelf==visible)return;
+            if(animate&&item.visible==visible&&(item.sliderGroup.gameObject.activeSelf==visible||item.motion!=null))return;
             item.motion?.Kill();item.motion=null;item.visible=visible;
             var group=item.sliderGroup.GetComponent<CanvasGroup>();group.interactable=visible;group.blocksRaycasts=visible;
             Vector3 origin=item.sliderGroup.parent.InverseTransformPoint(item.toggle.transform.TransformPoint(((RectTransform)item.toggle.transform).rect.center));
+            origin.x=item.position.x;origin.z=item.position.z;
             if(!animate)
             {
                 item.sliderGroup.localPosition=item.position;item.sliderGroup.localScale=item.scale;group.alpha=1;item.sliderGroup.gameObject.SetActive(visible);return;
@@ -82,7 +83,7 @@ namespace FloodFill.ThreeD
             if(visible&&!item.sliderGroup.gameObject.activeSelf)
             {item.sliderGroup.localPosition=origin;item.sliderGroup.localScale=item.scale*.03f;group.alpha=0;item.sliderGroup.gameObject.SetActive(true);}
             item.motion=DOTween.Sequence().SetUpdate(true)
-                .Join(item.sliderGroup.DOLocalMove(visible?item.position:origin,slideDuration).SetEase(Ease.OutCubic))
+                .Join(item.sliderGroup.DOLocalMoveY(visible?item.position.y:origin.y,slideDuration).SetEase(Ease.OutCubic))
                 .Join(item.sliderGroup.DOScale(visible?item.scale:item.scale*.03f,slideDuration).SetEase(Ease.OutCubic))
                 .Join(group.DOFade(visible?1:0,slideDuration*.8f))
                 .OnComplete(()=>{item.motion=null;if(!visible)item.sliderGroup.gameObject.SetActive(false);item.sliderGroup.localPosition=item.position;item.sliderGroup.localScale=item.scale;group.alpha=1;});
@@ -112,6 +113,7 @@ namespace FloodFill.ThreeD
             GetComponent<PromptMotion>()?.FinishOpening();
             pageMotion?.Kill();pageMotion=null;
             SyncAudio(false);
+            SyncCameraPan(false);
             var outgoing=camera?generalRows:cameraRows;var incoming=camera?cameraRows:generalRows;
             var outgoingPage=camera?generalPage:cameraPage;var incomingPage=camera?cameraPage:generalPage;
             bool wasVisible=incomingPage.gameObject.activeSelf;CameraPage=camera;
@@ -132,8 +134,10 @@ namespace FloodFill.ThreeD
         {if(kind==0)preferences.rotation=value;else if(kind==1)preferences.zoom=value;else preferences.pan=value;ApplyCamera();}
         void ApplyCamera()
         {
-            dirty=true;preferences.Validate();if(cameraRig==null)cameraRig=UnityEngine.Object.FindAnyObjectByType<OrbitCameraController>();cameraRig?.ApplyUserSettings(preferences);UpdateCameraLabels();
+            dirty=true;preferences.Validate();if(cameraRig==null)cameraRig=UnityEngine.Object.FindAnyObjectByType<OrbitCameraController>();cameraRig?.ApplyUserSettings(preferences);UpdateCameraLabels();SyncCameraPan(CameraPage&&isActiveAndEnabled&&!IsTransitioning);
         }
+        void SyncCameraPan(bool animate)
+        {if(cameraPan?.sliderGroup!=null)SetAudioRow(cameraPan,preferences.panEnabled,animate);}
         void UpdateCameraLabels()
         {
             rotationValue.text=Mathf.RoundToInt(preferences.rotation*100)+"%";zoomValue.text=Mathf.RoundToInt(preferences.zoom*100)+"%";panValue.text=Mathf.RoundToInt(preferences.pan*100)+"%";
@@ -141,11 +145,11 @@ namespace FloodFill.ThreeD
             var ui=GetComponentInParent<MobileUI>();ui?.ExecuteCameraToggleVisual(panEnabled);
         }
         void ResetPositions(){foreach(var item in positions)item.Key.anchoredPosition=item.Value;SetPageInput(generalPage,true);SetPageInput(cameraPage,true);}
-        void StopMotions(){pageMotion?.Kill();pageMotion=null;foreach(var tween in layout.Values)tween?.Kill();layout.Clear();foreach(var item in new[]{music,sound}){item.motion?.Kill();item.motion=null;}}
+        void StopMotions(){pageMotion?.Kill();pageMotion=null;foreach(var tween in layout.Values)tween?.Kill();layout.Clear();foreach(var item in new[]{music,sound,cameraPan})if(item!=null){item.motion?.Kill();item.motion=null;}}
         void OnDisable()
         {
             if(!initialized)return;if(audioOwner!=null)audioOwner.SettingsChanged-=AudioChanged;audioOwner=null;StopMotions();ResetPositions();
-            foreach(var item in new[]{music,sound}){item.sliderGroup.localPosition=item.position;item.sliderGroup.localScale=item.scale;}
+            foreach(var item in new[]{music,sound,cameraPan})if(item?.sliderGroup!=null){item.sliderGroup.localPosition=item.position;item.sliderGroup.localScale=item.scale;}
             if(dirty){preferences.Save();dirty=false;}
         }
         void OnApplicationPause(bool paused){if(paused&&dirty){preferences.Save();dirty=false;}}

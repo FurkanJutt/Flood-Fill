@@ -197,7 +197,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 383.87, y: -509.02652}
+  m_AnchoredPosition: {x: 383.87, y: -510.712}
   m_SizeDelta: {x: 721.3269, y: 114.42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7272612982665278361
@@ -237,7 +237,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 6
+  m_PixelsPerUnitMultiplier: 5
 --- !u!114 &6304518270494285883
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -568,7 +568,7 @@ MonoBehaviour:
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 4
-  m_Spacing: 0
+  m_Spacing: 10
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 0
@@ -929,7 +929,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 383.87, y: -249.7998}
+  m_AnchoredPosition: {x: 383.87, y: -238.22745}
   m_SizeDelta: {x: 721.3269, y: 114.42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8502744797138414040
@@ -969,7 +969,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 6
+  m_PixelsPerUnitMultiplier: 5
 --- !u!114 &8501815941579686211
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1078,7 +1078,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 383.87, y: -379.41318}
+  m_AnchoredPosition: {x: 383.87, y: -374.4697}
   m_SizeDelta: {x: 721.3269, y: 114.42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1428421955076109804
@@ -1118,7 +1118,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 6
+  m_PixelsPerUnitMultiplier: 5
 --- !u!114 &4922966910679951457
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1355,8 +1355,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 383.87, y: -92.496574}
-  m_SizeDelta: {x: 767.74, y: 169.7998}
+  m_AnchoredPosition: {x: 383.87, y: -82.55315}
+  m_SizeDelta: {x: 749.5828, y: 153.284}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8400276123949254226
 CanvasRenderer:
@@ -1395,7 +1395,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 6
+  m_PixelsPerUnitMultiplier: 5
 --- !u!114 &793077338795067079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1800,6 +1800,7 @@ MonoBehaviour:
   - {fileID: 716258624496889631}
   - {fileID: 2225125656773027941}
   - {fileID: 1964026536184174394}
+  componentGroups: []
   buttonPopDuration: 0.16
   buttonStagger: 0.035
 --- !u!1 &7071210856406055029
