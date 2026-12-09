@@ -12,7 +12,7 @@ namespace FloodFill.ThreeD
 {
     public sealed partial class MobileUI
     {
-        public string EditorPreviewLabel(GameObject screen) => screen == setup ? "Custom Menu" : screen.name;
+        public string EditorPreviewLabel(GameObject screen) => screen == setup ? "Custom Menu" : screen == results ? "Out of Moves" : screen.name;
 
         public GameObject[] EditorScreens => new[] { developmentTools, achievementScreen != null ? achievementScreen.gameObject : null, menu, setup, howTo, settings, hud, pause, results, loading, homeConfirmation, victoryPopup != null ? victoryPopup.gameObject : null, levelSelection != null ? levelSelection.gameObject : null }.Where(screen => screen != null).OrderBy(screen => screen.transform.GetSiblingIndex()).ToArray();
 

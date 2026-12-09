@@ -779,6 +779,12 @@ namespace FloodFill.ThreeD
             {
                 if(!manager.IsResultReady)return;
                 bool won = manager.State == GameManager.GameState.Won;
+                if(!won&&results.GetComponent<OutOfMovesPopup>() is OutOfMovesPopup lostPopup)
+                {
+                    lostPopup.Present(manager);
+                    if(!results.activeSelf)Show(results);
+                    return;
+                }
                 if (won && victoryPopup != null)
                 {
                     victoryPopup.Present(manager);
