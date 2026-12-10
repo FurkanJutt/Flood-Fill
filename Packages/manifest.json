@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "com.google.ads.mobile": "11.7.0",
+    "com.google.play.games": "2.3.0",
     "com.unity.2d.animation": "15.1.0",
     "com.unity.2d.aseprite": "5.0.3",
     "com.unity.2d.psdimporter": "14.0.3",
