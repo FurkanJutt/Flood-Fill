@@ -1,0 +1,109 @@
+FLOOD FILL — SAVED GAMES TIMEOUT INVESTIGATION AND TARGETED CORRECTIONS
+
+Outcome and confidence
+The investigation confirmed two lifecycle defects in the managed orchestration and an unsafe diagnostic action. These are corrected. Native task lifetime, exception reporting and IL2CPP callback preservation have also been hardened. The exact cause of the supplied physical Android failure is NOT confirmed: there is no new physical device trace available here. This delivery must not be read as a confirmed successful Android cloud upload.
+The existing cloud architecture, snapshot format, owner IDs, slot, save files, economy, ad behavior, signing and Google Play configuration are preserved.
+
+1. Confirmed findings
+A. A request could be marked busy before its timer was initialized. Previously StartCoroutine returned after the coroutine's first yield, while operationStarted was assigned only when that coroutine resumed. Update could inspect the previous/default timestamp during this interval. Starting a request later in app uptime, or retrying after a long gap, could therefore expire a request before its own timer was armed.
+B. The pending-account branch ran before the normal Busy guard and did not have its own Busy check. On adjacent frames it could start another SwitchAccount coroutine before the first resumed, replacing the shared coroutine handle/timestamp. The new active-operation guard reproduced this as an overlapping-operation exception during the account-isolation regression. The branch now requires !Busy, and the central operation starter rejects duplicate starts without replacing the current handle or deadline. Final tests require zero unhandled Unity errors/exceptions.
+C. Inspect Cloud Metadata previously called RequestSynchronization. That was not read-only and could proceed to upload. It now calls a separate metadata-only provider capability; it never opens, creates, commits, replaces or deletes a snapshot.
+D. Native Task/listener references were only temporary registration locals in the custom code. There was no managed retained-request collection or explicit cancellation lifecycle. The SDK itself also uses short registration scopes, so this is not proof that garbage collection caused the physical failure. The custom bridge now explicitly retains its Task and proxy until completion/cancellation and handles late/duplicate callbacks safely.
+E. Native failures lost their details: unsuccessful Tasks were turned into generic errors and Java type/message/API status were discarded. Native failures now retain sanitized actionable diagnostics; a genuine missing callback is reported as a measured stage timeout.
+
+2. What the supplied physical evidence proves
+Authentication completed and local capture reached Checking. Local snapshot size was available, but serialized/compressed upload sizes stayed zero. Encoding happens after remote discovery/read/validation in this implementation. The failed attempt therefore did not reach encoding/commit; it stopped during the initial remote-read pipeline or its validation before upload.
+The prior logs cannot distinguish VerifyNativeIdentity, FetchRemoteMetadata, OpenSnapshot, ReadSnapshot or subsequent remote validation. Repeated native player-profile retrieval alone does not establish that the managed OnComplete callback ran, that metadata was fetched, or that Saved Games permission/transport succeeded. No exact native failing API or status can honestly be named from the supplied logs.
+
+3. Forty seconds versus the observed 2–4 seconds
+The checked-in CloudSaveConfiguration.asset still contains requestTimeout: 40 and startupDiscoveryTimeout: 8. No milliseconds conversion was found. The old network path used unscaled Unity realtime rather than Time.time or timeScale. Startup discovery did not explicitly cancel the synchronization coroutine.
+However, the old clock began before local flush/capture/validation; Checking was logged afterward. Measuring Checking -> RetryLater did not measure the entire old operation. Local work could have consumed part of that shared forty-second budget. The timing initialization and overlapping-operation defects also made the shared timestamp unsafe. Without the old operation's actual start/elapsed trace and the configuration in that APK, neither clock skew nor an actual two-second timeout can be asserted as the physical root cause.
+Correction: a Stopwatch-based monotonic operation clock is armed before the coroutine can yield. Request stages have separate start timestamps under the same active operation; entering a new stage receives the configured forty-second request budget. Repeated registration/completion messages in the SAME stage do not refresh its deadline. Local capture/validation cannot silently consume the next native identity/metadata/read request's budget. Total operation duration and current request duration are both reported. A multi-request operation may legitimately take more than forty seconds in total while each individual request remains bounded.
+Startup discovery uses its own separate monotonic deadline. Releasing its tutorial gate never cancels the background synchronization. The forty-second configuration was not increased.
+
+4. Identity investigation
+The installed authentication adapter returns PlayGamesPlatform.Instance.GetUserId(). PlayGamesPlatform delegates to AndroidClient.GetUserId(), which returns its cached mUser.id. During authentication AndroidClient converts the current native Player using AndroidJavaConverter.ToPlayer(), which obtains that value by calling Player.getPlayerId().
+The custom fresh verification calls PlayersClient.getCurrentPlayer(true), unwraps AnnotatedData<Player> and reads the SAME Player.getPlayerId() field from the SAME PlayGames API/account context. This overload and annotation behavior match the installed SDK's own GetFriendsListVisibility implementation and Google's API reference.
+The native internal primaryPlayerId/perAppPlayerId/DataBroker logs describe internal identities. They must not be compared to the app's owner ID or converted by removing prefixes. No numeric/g/a_ conversion or ownership migration was introduced. Exact, nonempty Player.getPlayerId values must match. A mismatch still blocks cloud changes and asks for relaunch to refresh the SDK's cached identity. Existing local ownership is unchanged.
+Evidence in installed source:
+- GooglePlayGames/Runtime/GooglePlayGamesAuthentication.cs: AndroidAuthentication.PlayerId
+- Package Runtime/Scripts/ISocialPlatform/PlayGamesPlatform.cs: GetUserId
+- Package Runtime/Scripts/Platforms/Android/AndroidClient.cs: SignInOnResult, GetUserId, GetFriendsListVisibility
+- Package Runtime/Scripts/Platforms/Android/AndroidJavaConverter.cs: ToPlayer
+Official API references:
+https://developers.google.com/android/reference/com/google/android/gms/games/PlayersClient
+https://developers.google.com/android/reference/com/google/android/gms/games/SnapshotsClient
+https://developers.google.com/android/reference/com/google/android/gms/games/AnnotatedData
+
+5. Native bridge correction
+Supported Saved Games OpenWithManualConflictResolution, ReadBinaryData and CommitUpdate APIs remain in use. Custom JNI remains limited to fresh current-player verification and SnapshotsClient.load(true), because the installed C# metadata wrapper does not expose AnnotatedData.isStale. Failed/stale discovery is NEVER treated as an empty cloud slot.
+Native requests now retain AndroidJavaObject Task and AndroidJavaProxy references in an owned request collection. Android OnComplete callbacks enqueue processing onto the Unity main thread. A generation-aware exactly-once gate rejects duplicate, canceled and stale callbacks. Tasks and callback/result wrappers are disposed; SnapshotMetadataBuffer.release is called even when stale metadata is rejected. Cancellation releases the retained Task wrapper and makes its callback inert. Because Google Tasks exposes no listener removal/cancellation API, the lightweight proxy remains retained until its native callback arrives; that late callback cleans up without executing a result body. The collection is bounded at sixteen unfinished native requests. If the platform never completes that many requests, new requests fail safely and ask for relaunch rather than growing memory without bound or allowing Java to call a collected proxy.
+The bridge follows the installed SDK's client/activity/method signatures. It uses currentActivity and the existing PlayGames clients, without adding dependencies, Activities or a second SDK initializer. These asynchronous API calls follow the SDK's existing call pattern; no blocking Tasks.await or Android UI prompt was added.
+Native unsuccessful Tasks distinguish cancellation/failure, inspect getException(), record Java class and message, and obtain ApiException.getStatusCode() when available. Java callbacks have explicit Preserve attributes; link.xml retains the provider for IL2CPP. No new Java plugin or external dependency was installed.
+These are code-level and compilation results. Actual Java invocation, native callback lifetime under Android GC and managed stripping still require a physical IL2CPP build test.
+
+6. Structured logging
+Detailed logs are compiled for UNITY_EDITOR or DEVELOPMENT_BUILD and honor the existing diagnosticLogging configuration. Ordinary production logging remains minimal. No raw player data, email, tokens or full player IDs are deliberately logged. Java exception text is sanitized/redacted and bounded before it is included.
+Every operation has a numeric operation ID, current stage, monotonic start, configured timeout, total elapsed duration and current request duration. Stages include ValidateLocalSnapshot, VerifyNativeIdentity, FetchRemoteMetadata, OpenSnapshot, ReadSnapshot, ValidateRemoteSnapshot, SerializeSnapshot, CommitSnapshot, ConfirmRemoteCommit and InspectCloudMetadata.
+Events report initiation, retained listener registration, native callback completion, Task success/failure, SDK status, native exception type/message/API code, identity Match/Mismatch/Unconfirmed, fresh/stale metadata, slot discovery, local validation, encoding start/end and sizes, commit start/callback, exact read-back confirmation, failure reason and retry delay.
+Example shape (not a physical success claim):
+[CloudSave] Op=3 Stage=FetchRemoteMetadata elapsed=1.000s requestElapsed=1.000s timeout=1.000s ...
+The one-second example is an isolated missing-callback test fixture. Runtime configuration remains forty seconds.
+
+7. Development Tools and UI
+Cloud Save Diagnostics now additionally displays operation ID/current stage, last failed stage, configured timeout, current/last request duration, total operation duration, SDK status, native exception type/message, identity result, metadata freshness/result, local validation result and next retry delay. Existing technical ownership/snapshot fields remain in the development panel.
+The diagnostics text is inside an authored scroll viewport so additional fields remain accessible. It reuses the existing text/font/panel/buttons and introduces no generated artwork. Player-facing Cloud Save/Restore/Conflict layouts and editable sprite references are unchanged.
+Validate Local Save uses only existing local checkpoint/capture/validation and does not authenticate, query cloud or change network retry state. Inspect Cloud Metadata calls only fresh identity + fresh metadata discovery. Neither diagnostic action grants rewards or writes a remote snapshot.
+
+8. Preserved safeguards
+Local-first commits, unchanged save schemas and slot, ownership checks, exact whole-profile comparison, explicit restore/conflict confirmation, stale metadata rejection, staging/atomic activation, recovery backups, original reward transaction receipts, schema/hash validation, dirty-state persistence and fresh post-upload read-back confirmation remain intact. No cloud save was overwritten or deleted to test connectivity. Tests use isolated disposable profiles.
+
+9. Files changed for this follow-up
+Modified:
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveService.cs: operation lifecycle, monotonic stage deadlines, diagnostics, read-only inspection and independent local validation.
+- Assets/FloodFill/CloudSave/Runtime/GooglePlaySavedGamesProvider.cs: retained native requests, callback gate/main-thread dispatch, precise failure/status/freshness/identity events and metadata-only inspection.
+- Assets/FloodFill/CloudSave/Verification/CloudSaveVerification.cs: timeout/callback/privacy/inspection regressions and unhandled-error detection.
+- Assets/FloodFill/CloudSave/Editor/CloudSaveSetup.cs: Editor-authored diagnostics scroll viewport upgrade.
+- Assets/FloodFill/CloudSave/Prefabs/CloudSaveUI.prefab: scrollable technical diagnostics using existing assets.
+Created:
+- Assets/FloodFill/CloudSave/Runtime/CloudOperationDiagnostics.cs and .meta: monotonic timing, structured diagnostic state, redaction, exact identity comparison and callback gate.
+- Assets/FloodFill/CloudSave/link.xml and .meta: provider preservation for managed stripping.
+- Documents/Google_Play_Games_Cloud_Timeout_Investigation.txt (this report).
+CloudSaveConfiguration.asset remains forty seconds. GooglePlayGamesManager, snapshot codec/storage, ownership IDs and gameplay rules were inspected and did not require changes in this follow-up. Existing user scene edits were left intact.
+
+10. Automated validation
+Final executed results are recorded below. Native API success/failure tests use controlled managed fixtures and the production callback gate, not an Android Java VM. They do not establish that a device can reach Google Saved Games.
+Tests cover independent monotonic request deadlines; delayed/duplicate/canceled/stale callbacks; a missing callback at timeScale zero; startup gate release while background sync remains active; underlying native-error preservation; redaction and exact identity comparison; no remote writes from metadata inspection; stale discovery rejection; original first-backup/confirmation, conflicts, account isolation, atomic restore, local preservation and real saved session Continue.
+
+11. Physical retest needed to establish the remaining root cause
+Build a signed Android DEVELOPMENT_BUILD with the existing diagnosticLogging toggle enabled. Use the existing authorized tester account and existing save; do not reset progress. The normal APK's account/auth/signing configuration remains unchanged.
+Open Development Tools > Cloud Save Diagnostics, inspect the reported configured timeout, and press Sync Now once from Cloud Save. Capture one complete operation, beginning with Operation started, not just Checking. A useful logcat filter is:
+adb logcat -v threadtime | rg '\[CloudSave\]|\[PlayGamesAuth\]'
+This is an instruction for a machine with adb, not a command run here.
+Read the sequence:
+- VerifyNativeIdentity initiated but no listener registration: client/method/registration threw; inspect the recorded Java exception.
+- Listener registered but no completion before forty request seconds: native callback/task stall; inspect retained-proxy/IL2CPP/device SDK behavior.
+- Native callback failed: use the reported ApiException code/message instead of labeling it a generic timeout.
+- Identity Mismatch: compare app Player.getPlayerId context through the APIs; do not use internal log prefixes. Relaunch to refresh SDK identity.
+- Metadata Stale/Request failed: preserve local and cloud state; do not create a new slot.
+- Fresh absent slot: normal synchronization may create the first backup only through the existing race/empty/read-back checks.
+- Existing slot: OpenSnapshot, ReadSnapshot and ValidateRemoteSnapshot must complete before serialization.
+- Commit callback Success alone is insufficient. ConfirmRemoteCommit must validate the exact uploaded snapshot before Last upload is recorded.
+Repeat with no internet, reconnection, timeScale-zero menus, foreground/background, normal SDK errors, and a release IL2CPP build after the development trace succeeds. Verify delayed callbacks cannot duplicate writes, rewards or baseline acceptance. The previous full Android checklist remains applicable.
+
+12. Limitations / unresolved issue
+No physical Android device, adb or Android build support module was available here. No new signed APK, live Google Saved Games call or actual successful upload was performed. SDK JNI/IL2CPP runtime transport, cached identity refresh and native conflict-task lifetimes remain device acceptance items. The supplied physical failure's exact native operation/error remains unresolved until the new trace is collected. The confirmed managed bugs and unsafe inspection action are fixed; it would be inaccurate to claim that the particular Android cloud failure is definitively solved without that retest.
+
+13. Final executed test results
+Unity Editor 6000.5.8f1, disposable /tmp project and isolated profile fixtures:
+- 83 cloud assertions passed, including the new timing, timeScale-zero, startup independence, overlapping-operation rejection, callback gate, error/redaction, read-only metadata inspection and original cloud persistence/restore/conflict/account/session checks.
+- 13 splash/startup restore assertions passed, including no unhandled Unity errors/exceptions, pending reward preservation and exactly-once claims.
+- 28 existing Google Play Games authentication assertions passed.
+- 37 existing More Moves rewarded-ad/gameplay assertions passed.
+- 37 existing Settings assertions passed.
+Total: 198 passed assertions. The two cloud suites also fail if an unhandled Unity error/exception is logged. The expected simulated native error and deliberate cloud-listener warning are fixtures, not device failures.
+The missing-callback integration fixture reported FetchRemoteMetadata at a measured 1.000-second request deadline with Time.timeScale zero, while preserving local progress and dirty state. Pure-clock assertions verified the forty-second boundary and independent subsequent-request budget without a forty-second blocking wait. Startup discovery released its own gate while the request remained active. Metadata inspection made zero snapshot read/write calls in its controlled provider; local validation made zero network calls.
+Android provider code compiled against the installed Google.Play.Games assembly with UNITY_ANDROID and no UNITY_EDITOR. Unsupported-platform provider code compiled without an SDK reference. No compile errors or warnings were produced by these final isolated provider compilations. Unity Editor also compiled the runtime and authored diagnostics prefab successfully.
+These tests are controlled managed simulations plus conditional compilation. They do not test Android JNI callback delivery, actual ApiException contents, Google Saved Games permission/network transport, Java GC, native account identity or IL2CPP behavior on a physical device. No physical-device or successful-upload claim is made.
+
+Final integration check: diagnostics viewport spacing was authored in Unity and copied back with its existing sprite references. Its scroll region ends above Sync Now, and development actions remain clear of Back. Final Unity compilation and Android/unsupported provider compilations passed; git diff whitespace checks passed. Existing user scene edits were preserved.

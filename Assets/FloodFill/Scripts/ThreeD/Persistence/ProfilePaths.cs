@@ -9,7 +9,8 @@ namespace FloodFill.ThreeD
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "FloodFill.ThreeD", sourceAssembly: "Assembly-CSharp", sourceClassName: "FloodProfilePaths3D")]
     public static class ProfilePaths
     {
-        public static string PersistentPath
+        public static string PersistentPath=>FloodFill.CloudSave.CloudProfileStorage.ResolvePath(DevicePath);
+        public static string DevicePath
         {
             get
             {
@@ -19,7 +20,8 @@ namespace FloodFill.ThreeD
                 return Application.persistentDataPath;
             }
         }
-        public static string Key(string key)
+        public static string Key(string key)=>FloodFill.CloudSave.CloudProfileStorage.PreferenceKey(UnroutedKey(key),key);
+        public static string UnroutedKey(string key)
         {
 #if UNITY_EDITOR
             var root=EditorTestRoot;

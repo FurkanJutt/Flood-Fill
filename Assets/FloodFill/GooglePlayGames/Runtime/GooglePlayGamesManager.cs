@@ -29,6 +29,7 @@ namespace FloodFill.PlatformServices
         public string LastDiagnostic { get; private set; } = "Not started";
         public event Action<GooglePlayGamesAuthenticationState> AuthenticationStateChanged;
         public event Action<bool> AuthenticationCompleted;
+        public event Action PlayerIdentityChanged;
 
         IGooglePlayGamesAuthentication platform;
         bool initialized, startupAttempted, nativeRequestPending, timedOut, stopping;
@@ -134,12 +135,26 @@ namespace FloodFill.PlatformServices
             NotifyCompleted(false);
         }
 
-        void OnApplicationFocus(bool focused)
+        void OnApplicationFocus(bool focused){if(focused)RefreshAuthenticatedIdentity();}
+        public void RefreshAfterConnectivityReturns()
         {
-            // Check an existing identity only; never reauthenticate or open UI on focus.
-            if (!focused || !initialized || nativeRequestPending || !IsAuthenticated || stopping) return;
-            try { if (!platform.IsAuthenticated) FinishWithoutRequest(GooglePlayGamesAuthenticationState.Failed, "Platform authentication is no longer available; manual retry is available."); }
-            catch (Exception) { FinishWithoutRequest(GooglePlayGamesAuthenticationState.Unavailable, "Unable to check current platform authentication; gameplay continues."); }
+            if(stopping||nativeRequestPending)return;
+            if(IsAuthenticated){RefreshAuthenticatedIdentity();return;}
+            // Only a connectivity/unavailable preflight may retry automatically. A
+            // cancellation or an SDK sign-in failure still requires an explicit retry.
+            if(State==GooglePlayGamesAuthenticationState.Offline||State==GooglePlayGamesAuthenticationState.Unavailable)Authenticate(false);
+        }
+        public void RefreshAuthenticatedIdentity()
+        {
+            if(!initialized||nativeRequestPending||!IsAuthenticated||stopping)return;
+            try
+            {
+                if(!platform.IsAuthenticated){FinishWithoutRequest(GooglePlayGamesAuthenticationState.Failed,"Platform authentication is no longer available; manual retry is available.");return;}
+                string id=platform.PlayerId;
+                if(string.IsNullOrEmpty(id)){FinishWithoutRequest(GooglePlayGamesAuthenticationState.Failed,"Platform player identity is unavailable.");return;}
+                if(id!=PlayerId){PlayerId=id;DisplayName=platform.DisplayName??string.Empty;Log("Authenticated account changed.");PlayerIdentityChanged?.Invoke();}
+            }
+            catch(Exception){FinishWithoutRequest(GooglePlayGamesAuthenticationState.Unavailable,"Unable to check current platform authentication; gameplay continues.");}
         }
 
         void FinishWithoutRequest(GooglePlayGamesAuthenticationState state, string diagnostic)
@@ -166,7 +181,7 @@ namespace FloodFill.PlatformServices
         void OnDestroy()
         {
             if (Instance != this) return;
-            stopping = true; request++; AuthenticationStateChanged = null; AuthenticationCompleted = null; Instance = null;
+            stopping = true; request++; AuthenticationStateChanged = null; AuthenticationCompleted = null; PlayerIdentityChanged=null; Instance = null;
         }
 
 #if UNITY_EDITOR

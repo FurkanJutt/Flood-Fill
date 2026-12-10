@@ -17,6 +17,7 @@ namespace FloodFill.ThreeD.Advertisements
         public string LastError {get;private set;}
         public bool Initialized {get;private set;}
         public bool FullScreenActive {get;private set;}
+        public bool CloudRewardTransactionPending=>FullScreenActive||pendingEarns.Count>0||AdvertisementLedger.Data?.transactions?.Any(t=>!t.closed&&!t.delivered)==true;
         public bool RequestsPermitted=>!stopping&&configuration!=null&&configuration.mode!=AdvertisementMode.Disabled&&Supported&&consent!=null&&consent.CanRequest;
         public bool PrivacyOptionsRequired=>!stopping&&Supported&&consent!=null&&consent.PrivacyRequired;
         public string ConsentStatus=>stopping?"Stopped":Supported?consent?.Status??"Not requested":"Unsupported platform";

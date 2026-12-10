@@ -40,6 +40,7 @@ namespace FloodFill.ThreeD.Tutorial
         {
             if(game==null)game=FindAnyObjectByType<GameManager>();if(ui==null)ui=GetComponentInParent<MobileUI>();
             while(game==null||!game.IsReady||ui==null||!ui.IsBuilt)yield return null;
+            yield return FloodFill.CloudSave.CloudSaveService.WaitForStartupDiscovery();
             var profile=TutorialStartup.Profile;
             if(profile==null)
             {

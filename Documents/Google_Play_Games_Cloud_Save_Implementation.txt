@@ -1,0 +1,188 @@
+FLOOD FILL — GOOGLE PLAY GAMES CLOUD SAVE IMPLEMENTATION
+
+Scope and delivery
+Local-first Google Play Games Saved Games backup, restore, whole-profile conflict resolution, account isolation, Settings integration, Development Tools diagnostics and isolated Inspector popup previews. The existing GooglePlayGamesManager and installed OpenUPM SDK 2.3.0 are reused. No additional SDK, dependency manager or backend was installed. No package ID, signing setting, build profile, advertisement unit, reward amount, price, achievement catalog, level generator or scoring rule was changed.
+
+1. Existing persistence authorities
+PowerUpInventory.Store is the transaction authority for inventory, independent Auto Solver stock, the complete economy, pending/claimed reward snapshots, level reward receipts, rewarded-ad ledgers, tutorial profile and a pending-session write-ahead record. SessionPersistence atomically commits complete unfinished sessions and acknowledges inventory revisions. LevelProgression owns the 1,200-entry PlayerPrefs catalog, best stars, goals, scores and unlocks. Immutable numbered-level JSON files own original seeds, boards, goals, generator versions and winning witnesses. AchievementPersistence owns achievement statistics, tiers and completion receipts. Existing local recovery and migration code remains authoritative.
+
+2. Cloud architecture
+CloudSaveService orchestrates one operation at a time. ICloudSaveProvider separates storage from game persistence. GooglePlaySavedGamesProvider wraps the installed SDK and existing Android Java clients. CloudSnapshotCodec captures and validates one complete snapshot. CloudProfileStorage manages generation staging, atomic profile-pointer replacement, ownership indexes, synchronization metadata and bounded recovery backups. CloudSaveUI displays authored existing-asset panels. GameManager and MobileUI partial classes add checkpoints and safe-point integration without replacing gameplay systems.
+
+3. Slot, format, size and security boundary
+The single stable slot is floodfill_player_save. The established identifier is locked in the editor menu and validated before synchronization. Cloud schema version is 1. Binary framing uses FFCS, format version, compression flag and declared expanded length, followed by UTF-8 JSON, optionally GZip compressed. SHA-256 checks the complete snapshot and deterministic payload. Headers contain owner ID, installation ID, save ID, snapshot ID, parent/ancestry, revision, application version and UTC timestamps. The summary is checked against authoritative payload data.
+Google documents a 3 MB Saved Games binary-data limit; this implementation conservatively caps the entire framed blob at 3,000,000 bytes, with a configurable expanded allocation cap of 32,000,000 bytes. Oversized data is rejected intact; it is never truncated. See https://developer.android.com/games/pgs/savedgames and https://developer.android.com/games/pgs/unity/saved-games .
+Checksums detect corruption. They are not anti-cheat or server-authoritative economy protection. The SDK continues to manage authentication credentials; no tokens are serialized or logged by cloud saving.
+
+4. Exact synchronized file whitelist
+- power-up-inventory-v1.json
+- flood-fill-achievements-v1.json
+- flood-fill-3d-session-v1.json, when present
+- numbered-levels-v1/{mode}_{difficulty}_{level}.json, restricted to modes 0–2, difficulties 0–3 and numbered levels 1–100.
+The primary valid recovered authority is serialized; .bak and .tmp copies are recovery artifacts, not additional independent cloud authorities.
+
+Exact synchronized PlayerPrefs whitelist (original logical key names)
+- FloodFill3D.LevelCatalog.v1
+- FloodFill3D.CampaignLevel
+- FloodFill3D.CampaignRandomSizeLevel
+- FloodFill3D.CampaignRandomSizeIndex
+- FloodFill3D.AutoSolverCount.v1 (existing compatibility key)
+- FloodFill3D.FreshOnboardingAfterReset.v1
+- FloodFill.Notifications.PendingMessages.v1
+A derived, validated completed-achievement ID list supplies the popup count without confusing completed tiers with completed achievements. It does not replace achievement progression or the catalog.
+
+Included content
+Numbered completions/unlocks; mode/difficulty/custom unlocks; stars, best moves, goals and high scores; persistent seeds, board and goal definitions, hashes and versions; wallet initialization and balances; existing level/achievement reward eligibility, pending chosen random rewards, claimed receipts and economy history; all four regular power-ups and independent Auto Solver stock with existing development-origin accounting; advertisement daily/per-placement/shared counters, dates, partial solver-ad progress and receipts; onboarding profile and session tutorial state; complete unfinished session, board, score, move allowance, goals, power-up/solver state, Undo, rewarded extra-move usage and saved camera pose associated with that session. This is one consistent snapshot, never separate per-system uploads.
+
+Excluded content
+Audio/music/effects volumes and toggles; graphics, resolution, performance/FPS and other device preferences; camera sensitivity/pan preferences; setup UI selections; development-tool controls; editor session state; solver search/summary caches; SDK tokens and temporary ads/callbacks; generated textures/assets; app configuration, cloud configuration and installation-only identifiers; crash/temporary files. Session camera pose is retained only as part of the resumable board state; persistent camera preferences remain device-local. No full persistent-directory or PlayerPrefs enumeration is used.
+
+5. Local compatibility and migration
+An existing installation with no cloud pointer continues reading its original paths and preference keys as the legacy generation. It is not copied into default values or reset. The first authenticated account binds this guest profile durably. Existing inventory migrations (including Undo/Color Merge and advertisement field evolution), catalog migration and session recovery still run locally before capture. Cloud validation requires the resulting current supported local schemas. There was no older deployed cloud schema in this project; unknown future cloud schemas are preserved and rejected with an update message, rather than guessed at or partially merged.
+Only the existing current level-definition/generator version is supported. A saved invalid definition is not regenerated. An incompatible active session can be quarantined while valid progression/inventory are restored; the original complete snapshot is retained in a recovery backup.
+
+6. Startup and offline behavior
+A persistent authored CloudSaveService prefab starts alongside the existing authentication prefab. Gameplay always reads local data. Authentication and discovery do not delay splash playback. Mandatory tutorial routing waits at most eight seconds for initial cloud discovery, then proceeds locally if discovery is unavailable. A discovered restore/conflict choice waits for the player's decision. A cloud response arriving after local onboarding begins is deferred to a safe UI point; it does not replace a live tutorial or puzzle.
+Starting balances/headers alone are not considered meaningful progress. A fresh/reinstalled device with a cloud save receives Restore Progress, not an automatic upload of starting data. Meaningful unsynchronized guest progress versus a different cloud save produces a choice. Unsupported platforms continue local-only persistence and expose the Android availability message.
+No internet, stale metadata, a failed request or unavailable services are never treated as proof of cloud absence. Offline progress and dirty state stay local and durable. Connectivity/focus/manual sync can retry. Automatic authentication retries are limited to connectivity/unavailable preflight states; canceled/failed sign-in still requires explicit retry.
+
+7. Triggers, coalescing and retries
+Successful existing local saves notify the cloud layer only after commit. Progression, economy/inventory, achievements, tutorials, notification queues and session writes mark dirty state. Normal changes debounce for five seconds, with a 15-second minimum normal upload interval. Session-only activity coalesces to a 60-second checkpoint instead of uploading on every move. Pause/background checkpoints locally; focus/resume/connectivity trigger pending inspection. Settings Sync Now and development actions use the same ownership/conflict path.
+One synchronization/profile reload is active at a time. Callback generation plus account identity guards ignore stale callbacks. Local edits during capture cause recapture; edits during upload remain dirty for a later pass. Repeated unchanged synchronization does not write a new backup. Retries use unscaled time, exponential backoff starting at five seconds, capped at 300 seconds, with jitter and six automatic attempts. Manual sync or a meaningful reconnect can rearm retry. Request timeout defaults to 40 seconds. There are no blocking network waits on the gameplay thread.
+
+8. Freshness and installed SDK issue discovered
+The installed SDK documents that ReadNetworkOnly can fall back to cached data. Its C# FetchAllSavedGames wrapper drops the native AnnotatedData.isStale flag. Merely selecting ReadNetworkOnly was therefore insufficient to safely establish that a cloud save does not exist.
+The provider uses the SDK's existing Android SnapshotsClient.load(true), explicitly rejects stale metadata and verifies fresh native player identity. It then uses the supported OpenWithManualConflictResolution, ReadBinaryData and CommitUpdate APIs. Initial creation rechecks absence and verifies that the opened slot is empty. Upload is reported successful only after a fresh read confirms the exact committed snapshot ID/content hash. Cached or queued offline success does not mark the local backup synchronized prematurely.
+
+9. Comparison and conflict resolution
+Decisions use content hashes, a shared baseline and ancestry, rather than device clock, revision alone or the largest balance. Identical data needs no replacement. Unchanged local data can accept a validated descendant; local changes against an unchanged baseline can upload. Divergent branches, missing ancestry or suspicious completion regression require choice. No wallets, inventories, ad counters, stars or achievement ledgers are independently summed or max-merged.
+SDK-level conflicts preserve both validated candidates. Equal/ancestor SDK candidates can be resolved by ancestry; divergent candidates are displayed for explicit choice. No native conflict resolver is held in UI state. After selection the provider reopens and checks both candidate hashes before choosing metadata. Cloud/application comparison still applies afterward. A changed remote or changed local confirmation requires a refreshed decision.
+Decide Later/Not Now preserves both branches and suspends automatic overwrite; pending remote bytes and flags survive restart. Sync Now cannot bypass that pending decision. Choices are applied only outside active puzzle interaction, ads, unresolved reward transactions, solver playback, loading and mandatory tutorial steps.
+
+10. Atomic restore, backups and runtime refresh
+Downloaded bytes must pass framing/size, schema, ownership, checksum, whitelist, uniqueness, economy/inventory, catalog and immutable-definition witness validation. Before replacement, complete local and selected remote recovery snapshots are retained (default three per owner); a raw bounded explicit-whitelist backup is available if local data cannot be parsed. Replacement files and scoped prefs are fully staged in an inactive generation. Only a flushed atomic active.json pointer selects the complete new generation. Termination before pointer commit leaves the previous profile active; termination after commit selects a complete staged profile.
+Inventory/session caches, progression, achievement runtime and tutorial startup routing refresh, then FloodFill3DDemo reloads once using Single mode. The previous manager is detached first so its destruction cannot save the old board into the new profile. A synchronous activation/refresh failure rolls the pointer back and refreshes the previous generation. If rollback storage itself fails, generations remain preserved and the user is told to restart. No storage implementation can promise recovery from physical disk failure.
+Restoration does not call gameplay completion events. Restored profiles skip historical achievement import/reward synthesis at startup; existing pending snapshots and receipts are loaded rather than rerolled. Existing economy claim/receipt guards remain the only reward authority. Repeated restore/sync does not award currency or power-ups.
+
+11. Account isolation
+Profiles bind to stable Play Games player IDs, never display names. Switching an observed authenticated identity suspends old operations, waits for a safe point, archives the old profile and activates that account's existing generation or independent first-install profile. Each account has its own wallet, stock, progression and tutorial routing. Returning opens its archived data. Late old-account callbacks cannot commit into the new profile. The original legacy directory is preserved.
+Important SDK limitation: the installed SDK caches its C# player identity. If Android's native player identity changes while the SDK still reports the old ID, the provider fails closed and asks the user to close/reopen the application. It does not guess ownership or use an unsupported sign-out API. Live cached-ID account switching must be validated on physical devices; relaunch provides a fresh SDK session.
+
+12. UI and Editor integration
+Settings now includes CLOUD SAVE, opening a dedicated panel with connection/display name, simple sync status, last sync, automatic-backup state, dirty/pending decision and Sync Now, Retry Sign-in and Review Saved Progress actions. Detailed failures and IDs remain in development diagnostics.
+Restore Progress displays real downloaded levels, stars, completed achievement count, saved date and currency sprites/balances. Save Conflict displays selectable This Device and Cloud Save summaries, with an additional cloud-version action for an SDK pair. Replacing progress requires a confirmation. Not Now/Decide Later preserve the backup.
+Existing Development Tools adds CLOUD SAVE DIAGNOSTICS. Diagnostics include SDK/auth/owner/slot/schema/IDs/revision/sizes/state/baseline/remote/timestamps/error/retry/pending flags, Validate Local Save, Inspect Cloud Metadata, Export Recovery Backup and isolated Restore/Conflict previews. Production builds hide/reject diagnostics actions. UI uses existing modal pause/input handling and PromptMotion animations.
+MobileUI Inspector preview buttons, before the final notification preview:
+- Preview Cloud Save Panel
+- Preview Restore Progress Popup
+- Preview Save Conflict Popup
+- Preview Cloud Save Confirmation Popup
+Previews work in edit mode and Editor Play Mode, use isolated sample values, disable synchronization/replacement controls and never mutate the player profile. Close normally to exit a preview.
+Configuration: Tools > Flood Fill > Cloud Save Menu, using the existing spaced Flood Fill menu. All serialized configuration lives in the CloudSave folder. Scene objects need no manual setup: the Canvas references the authored CloudSaveUI prefab, while the service boots from its Resources prefab.
+The existing Data > Reset All now clears the device root and local cloud generations/routing consistently; it remains edit-mode-only and does not delete remote Google Play backups. Its confirmation explicitly explains that remote backups are preserved. No cloud deletion/reset action was added.
+
+13. Authored assets reused
+HomeConfirmation.prefab supplies the existing dark modal/card, font and cyan/dark button sprites. CurrencyBalance.prefab supplies the existing coin/diamond image artwork, with independent summary text rather than a live-wallet controller. AchievementCard's UIState selected sprite supplies save-selection highlighting. PromptMotion supplies existing popup/backdrop animation. All sprite references remain editable. No production Texture2D, Sprite.Create, procedural UI artwork or downloaded assets were introduced. The rendering verification creates temporary screenshots only; these are not game assets.
+
+14. Validation results and remaining physical testing
+Final automated results are recorded below. All destructive verification uses isolated profiles in a disposable /tmp Unity project, never the user's existing player progress.
+No physical Android device was available in this execution environment. Real Saved Games transport, Play Console permissions, cross-device conflicts, JNI callback behavior, Android lifecycle and IL2CPP/linking remain physical acceptance tests. The Android branch was separately C#-compiled against the installed SDK; that is not an APK build or a successful service login. Android build support/adb are not installed here. No game build was published or uploaded.
+See Google_Play_Games_Cloud_Save_Android_Checklist.txt for the complete physical test matrix.
+
+15. Operational limitations and assumptions
+- Saved Games is a client backup service, not a server-authoritative economy or anti-cheat backend. Choosing an older complete branch can intentionally roll progress back; independent counters are never merged to conceal that choice.
+- SDK cloud concurrency cannot be implemented as a custom server compare-and-swap. Native SDK conflicts and fresh post-write confirmation are used, with later divergence presented for explicit resolution.
+- The SDK exposes no cancellation/disposal method for a manually opened unresolved conflict. Stale callbacks are ignored; explicit decisions reopen and revalidate. Native task lifetime and repeated conflict cancellation require physical-device verification.
+- Connectivity detection is advisory. Fresh native responses, not the reachability flag, authorize cloud writes.
+- Current schemas are supported; unknown future schema/level-generator data stays preserved and blocks destructive synchronization.
+- Default size caps and desktop timing measurements are not evidence of Android performance. Very large accumulated level definitions can hit the 3 MB cap; local data remains intact and the previous cloud backup remains untouched.
+- Per-account archives are retained for each observed account; bounded generation/backups apply within those archives. Original legacy files are not automatically deleted.
+- Device settings remain outside cloud ownership routing. Local Reset All intentionally removes them as before.
+- Existing progression imported from older pre-cloud game versions follows the existing local migrations before cloud capture; no arbitrary old cloud format is invented.
+- Remaining delivery acceptance is physical Android testing, not an assertion that transport or a signed build passed here.
+
+16. Final execution evidence
+Unity 6000.5.8f1 compiled the tested source and authored prefabs successfully. There were no C# compilation errors in the final verification runs.
+- Cloud core: 58 passed checks. Corruption/schema/ownership/limits/whitelist/receipt rejection, baseline decisions, upload races, failed reads, explicit restore/conflict, SDK conflict pairs, profile isolation, stale callbacks, preview isolation, rollback, actual immutable numbered board and active session/Continue preservation.
+- Splash/restore startup: 12 passed checks. Existing remote save before mandatory tutorial, no fresh-default upload, explicit restore, retained wallet/tutorial, frozen pending reward and original exactly-once claims, local transaction safety if a cloud listener throws, repeated-sync idempotence.
+- Existing authentication: 28 passed checks. Editor exclusion, offline/failure/cancellation, duplicate requests, timeouts/callbacks, identity/events, splash transition and singleton persistence.
+- Existing More Moves rewarded-ad flow: 37 passed checks. Success/cancel/failure/duplicates, exact +5 continuation, saved state, once-per-attempt and ledger compatibility.
+- Existing Settings panel: 37 passed checks. Updated authored row count plus Cloud Save binding, audio toggles/sliders, compact layout, camera options, persistence and pause return.
+- Existing Reset All: 25 passed checks. Added active cloud-generation reset case, local routing/cache reset, complete local cleanup and first-launch tutorial behavior.
+Total: 197 passed assertions. Controlled provider fixtures were used for cloud/auth/ad tests. They are not production network tests.
+- Android conditional cloud provider C# compilation: passed against the installed Google.Play.Games assembly.
+- Android authentication branch C# compilation: passed.
+- Unsupported-platform authentication branch C# compilation: passed.
+- Four authored panel previews rendered and visually inspected: Cloud Save, Restore Progress, Save Conflict and replacement confirmation. Existing sprites, currency icons, selectable summaries, button placement and readable text were verified in desktop portrait rendering.
+The settings regression initially expected seven rows; it was updated to require the new eighth Cloud Save row and valid binding, then all 37 checks passed. No gameplay logic was altered to satisfy it.
+Measured representative test snapshot: 418,298 serialized bytes, 6,427 compressed bytes, 23.68 ms encode. Service snapshot: 418,309 serialized bytes, 6,428 compressed bytes, 15.25 ms encode. File reads, validation/hashing and compression run in worker tasks; Unity preferences, authority snapshots and lifecycle operations stay on the main thread. These are desktop measurements of a fixture profile, not maximum-game or mobile-frame benchmarks.
+One deliberately injected listener exception produced the expected warning and confirmed that the local economy transaction remained committed. The ad stress regression emitted non-fatal existing DOTween capacity-growth warnings. No unhandled runtime exception was observed in the final successful cloud verification logs.
+No signed APK, physical native Saved Games request, cross-device restore or iOS build was executed. Those remain the acceptance checklist, not hidden passing claims.
+
+17. Created files and assets
+- Assets/FloodFill/CloudSave.meta
+- Assets/FloodFill/CloudSave/Editor/CloudSavePreviewRendering.cs
+- Assets/FloodFill/CloudSave/Editor/CloudSavePreviewRendering.cs.meta
+- Assets/FloodFill/CloudSave/Editor/CloudSaveSetup.cs
+- Assets/FloodFill/CloudSave/Editor/CloudSaveSetup.cs.meta
+- Assets/FloodFill/CloudSave/Editor.meta
+- Assets/FloodFill/CloudSave/Prefabs/CloudSaveUI.prefab
+- Assets/FloodFill/CloudSave/Prefabs/CloudSaveUI.prefab.meta
+- Assets/FloodFill/CloudSave/Prefabs.meta
+- Assets/FloodFill/CloudSave/Resources/CloudSaveConfiguration.asset
+- Assets/FloodFill/CloudSave/Resources/CloudSaveConfiguration.asset.meta
+- Assets/FloodFill/CloudSave/Resources/CloudSaveService.prefab
+- Assets/FloodFill/CloudSave/Resources/CloudSaveService.prefab.meta
+- Assets/FloodFill/CloudSave/Resources.meta
+- Assets/FloodFill/CloudSave/Runtime/CloudProfileStorage.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudProfileStorage.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveModels.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveModels.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveService.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveService.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveUI.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveUI.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/CloudSnapshotCodec.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSnapshotCodec.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/GameManager.CloudSave.cs
+- Assets/FloodFill/CloudSave/Runtime/GameManager.CloudSave.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/GooglePlaySavedGamesProvider.cs
+- Assets/FloodFill/CloudSave/Runtime/GooglePlaySavedGamesProvider.cs.meta
+- Assets/FloodFill/CloudSave/Runtime/MobileUI.CloudSave.cs
+- Assets/FloodFill/CloudSave/Runtime/MobileUI.CloudSave.cs.meta
+- Assets/FloodFill/CloudSave/Runtime.meta
+- Assets/FloodFill/CloudSave/Verification/CloudSaveVerification.cs
+- Assets/FloodFill/CloudSave/Verification/CloudSaveVerification.cs.meta
+- Assets/FloodFill/CloudSave/Verification.meta
+- Documents/Google_Play_Games_Cloud_Save_Implementation.txt
+- Documents/Google_Play_Games_Cloud_Save_Android_Checklist.txt
+
+18. Modified existing files
+- Assets/FloodFill/Editor/DataMenu.cs
+- Assets/FloodFill/Editor/DataResetVerification.cs
+- Assets/FloodFill/Editor/SettingsPanelVerification.cs
+- Assets/FloodFill/Editor/UILayoutApply.cs
+- Assets/FloodFill/Editor/UIPrefabSetup.cs
+- Assets/FloodFill/GooglePlayGames/Runtime/GooglePlayGamesManager.cs
+- Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+- Assets/FloodFill/Prefabs/UI/Settings.prefab
+- Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/AchievementPersistence.cs
+- Assets/FloodFill/Scripts/ThreeD/Achievements/Runtime/AchievementService.cs
+- Assets/FloodFill/Scripts/ThreeD/Achievements/UI/AchievementNotifications.cs
+- Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementService.cs
+- Assets/FloodFill/Scripts/ThreeD/Camera/CameraPreferences.cs
+- Assets/FloodFill/Scripts/ThreeD/Gameplay/GameManager.cs
+- Assets/FloodFill/Scripts/ThreeD/Goals/NumberedLevelPersistence.cs
+- Assets/FloodFill/Scripts/ThreeD/Persistence/ProfilePaths.cs
+- Assets/FloodFill/Scripts/ThreeD/Persistence/SessionPersistence.cs
+- Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpInventory.cs
+- Assets/FloodFill/Scripts/ThreeD/Progression/LevelProgression.cs
+- Assets/FloodFill/Scripts/ThreeD/Tutorial/TutorialManager.cs
+- Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.cs
+- Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUIBindings.cs
+- Assets/FloodFill/Scripts/ThreeD/UI/UIActionBinding.cs
+
+Prefab changes specifically: FloodFillCanvas gains a nested CloudSaveUI instance and a Development Tools diagnostics entry; Settings gains the Cloud Save row, its existing grouped animation wiring and room for the row. New CloudSaveUI contains all four authored modal panels. New CloudSaveService prefab references the configuration asset. Neither scene nor Build Profiles required modification.
+
+19. Requirements pending external verification
+The requested code/UI/configuration integration is implemented. Production readiness still depends on the physical Android acceptance matrix, native SDK conflict lifetime/identity behavior and real-device performance. Unsupported future formats are intentionally rejected rather than repaired speculatively. The installed SDK offers no safe live sign-out/reset API, so a native/cached identity mismatch requires application relaunch. No unsafe workaround, cloud deletion, invented migration, native achievement synchronization or production publishing was attempted.

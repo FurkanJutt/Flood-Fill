@@ -35,7 +35,7 @@ namespace FloodFill.ThreeD.Achievements
         [System.Serializable] private sealed class PendingMessages {public List<string> messages=new List<string>();}
         private PendingMessages pendingMessages;
         private static string PendingMessagesKey=>ProfilePaths.Key("FloodFill.Notifications.PendingMessages.v1");
-        private void SaveMessages(){PlayerPrefs.SetString(PendingMessagesKey,JsonUtility.ToJson(pendingMessages));PlayerPrefs.Save();}
+        private void SaveMessages(){PlayerPrefs.SetString(PendingMessagesKey,JsonUtility.ToJson(pendingMessages));PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();}
         private void LoadMessages()
         {
             if(pendingMessages!=null)return;

@@ -125,6 +125,7 @@ namespace FloodFill.EditorTools
                         {
                             Undo.RecordObject(overlay.rewardPopup,"Preview UI Screen");overlay.rewardPopup.SetActive(false);
                         }
+                        ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true)?.Close();
                         SceneView.RepaintAll();
                     }
                 var economy=ui.GetComponentInChildren<EconomyUI>(true);
@@ -146,6 +147,15 @@ namespace FloodFill.EditorTools
                         EditorUtility.SetDirty(economy.rewardPopup);SceneView.RepaintAll();
                     }
                 }
+            }
+            EditorGUILayout.Space(8);
+            var cloud=ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true);
+            using(new EditorGUI.DisabledScope(cloud==null))
+            {
+                if(GUILayout.Button("Preview Cloud Save Panel"))ui.PreviewCloudSavePanel();
+                if(GUILayout.Button("Preview Restore Progress Popup"))ui.PreviewCloudRestorePopup();
+                if(GUILayout.Button("Preview Save Conflict Popup"))ui.PreviewCloudConflictPopup();
+                if(GUILayout.Button("Preview Cloud Save Confirmation Popup"))ui.PreviewCloudConfirmationPopup();
             }
             EditorGUILayout.Space(16);
             var notification = ui.GetComponentInChildren<AchievementNotifications>(true);

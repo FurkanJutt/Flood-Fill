@@ -21,7 +21,7 @@ namespace FloodFill.ThreeD
         public static event Action Changed;
         public static event Action<string> MessageRequested;
         public static void Notify(string message)=>MessageRequested?.Invoke(message);
-        private static void Save(){PlayerPrefs.SetString(Key,JsonUtility.ToJson(data));PlayerPrefs.Save();}
+        private static void Save(){PlayerPrefs.SetString(Key,JsonUtility.ToJson(data));PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();}
         #if UNITY_EDITOR
         public static void ClearProfileCache(){data=null;completedCounts=null;nextLevels=null;}
 #endif
@@ -84,7 +84,7 @@ namespace FloodFill.ThreeD
         public static void NoticeShown(string id)
         {var seen=new System.Collections.Generic.List<string>(Data.shownNotices??Array.Empty<string>());if(seen.Contains(id))return;seen.Add(id);Data.shownNotices=seen.ToArray();Save();}
 #if UNITY_EDITOR
-        public static void ResetForDevelopment(){PlayerPrefs.DeleteKey(Key);PlayerPrefs.Save();Reload();}
+        public static void ResetForDevelopment(){PlayerPrefs.DeleteKey(Key);PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();Reload();}
 #endif
         private static Catalog Data
         {
@@ -195,7 +195,7 @@ namespace FloodFill.ThreeD
             var newlyEarned=new System.Collections.Generic.List<string>();
             for(int i=0;i<goals.Length;i++)if(earned[i]&&!ids.Contains(goals[i].id)){ids.Add(goals[i].id);newlyEarned.Add(goals[i].id);}
             result.earnedGoalIds=ids.ToArray();result.bestCompletionSeconds=result.hasCompletionTime?Math.Min(result.bestCompletionSeconds,seconds):seconds;result.hasCompletionTime=true;
-            Data.levels[index]=result;PlayerPrefs.SetString(Key,JsonUtility.ToJson(Data));PlayerPrefs.Save();
+            Data.levels[index]=result;PlayerPrefs.SetString(Key,JsonUtility.ToJson(Data));PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();
             foreach(string id in newlyEarned)SecondaryGoalEarned?.Invoke(mode,difficulty,level,id);
         }
         public static int Stars(SessionSaveData saved)=>Stars(saved,false);

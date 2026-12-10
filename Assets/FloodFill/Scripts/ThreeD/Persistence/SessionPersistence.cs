@@ -143,6 +143,7 @@ namespace FloodFill.ThreeD
                 if(File.Exists(SavePath))File.Replace(temporaryPath,SavePath,SavePath+".bak");else File.Move(temporaryPath,SavePath);
                 PowerUps.PowerUpInventory.Acknowledge(data.powerUpRevision);
                 Economy.EconomyService.RecoverCheckpoint(data); Achievements.AchievementService.RecoverCheckpoint(data); Tutorial.TutorialRecovery.Checkpoint(data);
+                FloodFill.CloudSave.CloudPersistenceEvents.Notify(true);
                 return true;
             }
             catch (Exception exception)
@@ -163,6 +164,7 @@ namespace FloodFill.ThreeD
                 }
 
                 if(File.Exists(SavePath+".bak"))File.Delete(SavePath+".bak");
+                FloodFill.CloudSave.CloudPersistenceEvents.Notify(true);
                 string temporaryPath = SavePath + ".tmp";
                 if (File.Exists(temporaryPath))
                 {

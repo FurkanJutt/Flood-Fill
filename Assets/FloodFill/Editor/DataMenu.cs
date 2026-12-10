@@ -17,7 +17,7 @@ namespace FloodFill.EditorTools
         {
             if (!CanReset()) return;
             if (!EditorUtility.DisplayDialog("Reset all game data?",
-                    "Clear all progression, achievements, rewards, currency, inventory, settings, Continue data, generated level caches, backups, and solver history for this Editor install? This cannot be undone.",
+                    "Clear all progression, achievements, rewards, currency, inventory, settings, Continue data, generated level caches, backups, and solver history for this Editor install? This cannot be undone. Google Play cloud backups are preserved and can be offered for restore on Android.",
                     "Reset All", "Cancel")) return;
             try
             {
@@ -42,9 +42,10 @@ namespace FloodFill.EditorTools
             if (!CanReset()) throw new InvalidOperationException("Stop Play Mode before resetting game data.");
             // Closing the solver first lets its final writes finish before deleting its history.
             foreach (var window in Resources.FindObjectsOfTypeAll<AutoSolverWindow>()) window.Close();
-            string directory = Path.GetFullPath(ProfilePaths.PersistentPath);
+            string directory = Path.GetFullPath(ProfilePaths.DevicePath);
             if (Directory.Exists(directory)) Directory.Delete(directory, true);
             Directory.CreateDirectory(directory);
+            FloodFill.CloudSave.CloudProfileStorage.ForgetRoutingAfterLocalReset();
             AutoSolverSummaryStore.ResetSharedHistory();
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();

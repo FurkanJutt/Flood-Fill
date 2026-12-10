@@ -36,7 +36,10 @@ namespace FloodFill.EditorTools
                 {string path=Path.Combine(profile,file);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,"old data");}
                 AutoSolverSummaryStore.Shared.Data.attempts.Add(new AutoSolverAttempt{id="reset fixture",outcome="Won"});AutoSolverSummaryStore.Shared.Save();
                 File.WriteAllText(AutoSolverSummaryStore.Shared.FilePath+".bak","old summary");File.WriteAllText(AutoSolverSummaryStore.Shared.FilePath+".tmp","old summary");
+                var cloudGeneration=FloodFill.CloudSave.CloudProfileStorage.Stage(new FloodFill.CloudSave.CloudSnapshot(),new FloodFill.CloudSave.CloudSyncMetadata(),false);
+                FloodFill.CloudSave.CloudProfileStorage.Activate(cloudGeneration);
                 DataMenu.ResetActiveProfile();
+                Check(FloodFill.CloudSave.CloudProfileStorage.DirectoryId=="legacy","Reset clears cloud profile routing and all local account generations while preserving remote backups");
                 Check(!Directory.EnumerateFileSystemEntries(profile).Any(),"All profile saves, corrupt copies, backups, and generated levels removed");
                 Check(!PlayerPrefs.HasKey("reset-sentinel")&&!PlayerPrefs.HasKey("FloodFill3D.ShowCurrentBlock"),"Player preferences reset");
                 Check(LevelProgression.Get(0,0,1).completed==false&&Enumerable.Range(0,3).All(m=>Enumerable.Range(0,4).All(d=>Enumerable.Range(1,100).All(l=>!LevelProgression.Get(m,d,l).completed))),"All 1200 completion records reset");

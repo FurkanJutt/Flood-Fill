@@ -29,6 +29,8 @@ namespace FloodFill.ThreeD.PowerUps
         private static PowerUpSettings settings;
         public static event Action Changed;
         public static string LastError {get;private set;}
+        internal static bool CloudCheckpointDurable{get{Ensure();return writable&&Settings.saveInventory&&LastError==null;}}
+        public static void ReloadCloudCache(){data=null;loadedPath=null;writable=true;LastError=null;}
         public static string StorePath=>Path.Combine(ProfilePaths.PersistentPath,"power-up-inventory-v1.json");
         public static long Revision {get{Ensure();return data.revision;}}
         private static PowerUpSettings Settings
@@ -93,6 +95,7 @@ namespace FloodFill.ThreeD.PowerUps
                     byte[] bytes=System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(data));stream.Write(bytes,0,bytes.Length);stream.Flush(true);
                 }
                 if(File.Exists(StorePath))File.Replace(temporary,StorePath,StorePath+".bak");else File.Move(temporary,StorePath);
+                FloodFill.CloudSave.CloudPersistenceEvents.Notify();
                 LastError=null;return true;
             }
             catch(Exception e){LastError="Power-up save failed: "+e.Message;Debug.LogWarning(LastError);return false;}

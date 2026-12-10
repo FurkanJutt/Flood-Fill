@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b733c2dad57a4d44ac9e2ea8741d5ce, type: 3}
+  m_Name: CloudSaveConfiguration
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.CloudSave.CloudSaveConfiguration
+  cloudSavingEnabled: 1
+  automaticSynchronization: 1
+  compression: 1
+  diagnosticLogging: 1
+  primarySlot: floodfill_player_save
+  debounceSeconds: 5
+  minimumUploadInterval: 15
+  sessionCheckpointInterval: 60
+  startupDiscoveryTimeout: 8
+  requestTimeout: 40
+  initialRetrySeconds: 5
+  maximumRetrySeconds: 300
+  maximumAutomaticRetries: 6
+  maximumCloudBytes: 3000000
+  maximumExpandedBytes: 32000000
+  retainedBackups: 3

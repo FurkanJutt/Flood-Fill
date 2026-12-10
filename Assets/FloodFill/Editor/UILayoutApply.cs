@@ -155,6 +155,7 @@ namespace FloodFill.EditorTools
             {
                 var notification=ui.GetComponentInChildren<AchievementNotifications>(true);
                 var screens=new List<GameObject>(ui.EditorScreens);
+                var cloud=ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true);if(cloud!=null)screens.AddRange(cloud.PreviewScreens);
                 if(notification!=null&&notification.panel!=null){screens.Add(notification.panel.gameObject);previewGroup=notification.panel;}
                 foreach(var screen in screens)
                 {

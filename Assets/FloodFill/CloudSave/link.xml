@@ -1,0 +1,6 @@
+<linker>
+  <assembly fullname="Assembly-CSharp">
+    <!-- Provider exists on every platform; its Java callback also has explicit Preserve attributes. -->
+    <type fullname="FloodFill.CloudSave.GooglePlaySavedGamesProvider" preserve="all" />
+  </assembly>
+</linker>

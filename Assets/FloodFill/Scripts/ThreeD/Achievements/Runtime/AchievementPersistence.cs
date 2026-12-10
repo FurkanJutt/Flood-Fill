@@ -8,6 +8,7 @@ namespace FloodFill.ThreeD.Achievements
         public string Path {get;}
         public bool Writable {get;private set;}=true;
         public string LastError {get;private set;}
+        public string DurableJson {get;private set;}
         public AchievementPersistence(string path){Path=path;}
         public AchievementSaveData Load()
         {
@@ -18,7 +19,7 @@ namespace FloodFill.ThreeD.Achievements
                 try
                 {
                     var data=JsonUtility.FromJson<AchievementSaveData>(File.ReadAllText(path));
-                    if(data!=null&&data.version==1&&data.tiers!=null&&data.levels!=null&&data.receipts!=null&&data.activeDays!=null){Normalize(data);return data;}
+                    if(data!=null&&data.version==1&&data.tiers!=null&&data.levels!=null&&data.receipts!=null&&data.activeDays!=null){Normalize(data);DurableJson=JsonUtility.ToJson(data);return data;}
                 }
                 catch(Exception e){LastError=e.Message;}
             }
@@ -45,9 +46,9 @@ namespace FloodFill.ThreeD.Achievements
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));string temp=Path+".tmp";
-                File.WriteAllText(temp,JsonUtility.ToJson(data));
+                string json=JsonUtility.ToJson(data);File.WriteAllText(temp,json);
                 if(File.Exists(Path))File.Replace(temp,Path,Path+".bak");else File.Move(temp,Path);
-                LastError=null;return true;
+                DurableJson=json;LastError=null;FloodFill.CloudSave.CloudPersistenceEvents.Notify();return true;
             }
             catch(Exception e){LastError=e.Message;Debug.LogWarning("Achievement save failed: "+e.Message);return false;}
         }

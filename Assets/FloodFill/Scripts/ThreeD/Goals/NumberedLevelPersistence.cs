@@ -17,6 +17,23 @@ namespace FloodFill.ThreeD
         #if UNITY_EDITOR
         public static void ClearNumberedDefinitionCache(){Levels.Clear();LevelOrder.Clear();}
 #endif
+        public static void ReloadCloudCache(){Levels.Clear();LevelOrder.Clear();}
+        public static bool ValidateCloudDefinition(string name,string json,out string error)
+        {
+            error=null;
+            try
+            {
+                var definition=JsonUtility.FromJson<NumberedLevelDefinition>(json);
+                if(definition?.snapshot!=null)definition.board=definition.snapshot.Unpack();
+                if(definition==null||definition.version!=1||definition.generatorVersion!=1||definition.goalGeneratorVersion!=1||name!="numbered-levels-v1/"+LevelId(definition.mode,definition.difficulty,definition.level)+".json"||definition.id!=LevelId(definition.mode,definition.difficulty,definition.level)||definition.board?.voxels==null||definition.palette?.Length!=6||definition.goals==null||definition.goals.Length>3||!MatchesBoardHash(definition.board,definition.boardHash)||definition.moveBudget<1||definition.moveBudget>1000000)throw new InvalidDataException("Unsupported or invalid persistent level definition; no level was regenerated.");
+                if(!RegionGraph.TryBuild(definition.Snapshot(),out var graph))throw new InvalidDataException("Invalid persistent board.");
+                var trace=SecondaryGoalGenerator.Trace(graph,definition.witnessRegions,definition.witnessColors,definition.moveBudget,2048);
+                if(definition.initialCaptured!=trace.initialCaptured||definition.regionCount!=graph.RegionCount||definition.moveBudget<definition.witnessColors.Length)throw new InvalidDataException("Invalid saved winning witness.");
+                foreach(var goal in definition.goals)if(goal==null||!SecondaryGoalGenerator.Demonstrated(goal,trace))throw new InvalidDataException("Invalid persistent goal witness.");
+                return true;
+            }
+            catch(Exception exception){error=exception.Message;return false;}
+        }
         private static void Cache(string path,NumberedLevelDefinition definition)
         {
             if(!Levels.ContainsKey(path)){while(Levels.Count>=8)Levels.Remove(LevelOrder.Dequeue());LevelOrder.Enqueue(path);}
@@ -75,7 +92,7 @@ namespace FloodFill.ThreeD
                 if(File.Exists(path))throw new IOException("A saved definition already exists.");
                 Directory.CreateDirectory(Path.GetDirectoryName(path));string temporary=path+".tmp";
                 definition.boardHash=BoardHash(definition.board);definition.snapshot=CompactInitialBoard.Pack(definition.board);
-                File.WriteAllText(temporary,JsonUtility.ToJson(definition));File.Move(temporary,path);Cache(path,definition);return true;
+                File.WriteAllText(temporary,JsonUtility.ToJson(definition));File.Move(temporary,path);Cache(path,definition);FloodFill.CloudSave.CloudPersistenceEvents.Notify();return true;
             }
             catch(Exception e){error="The level could not be saved: "+e.Message;return false;}
         }

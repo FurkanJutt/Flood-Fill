@@ -265,7 +265,7 @@ namespace FloodFill.ThreeD
                 savedIndex = Random.Range(0, LegacyCampaignSizeCount);
                 PlayerPrefs.SetInt(ProfilePaths.Key(CampaignRandomSizeLevelKey), CampaignLevel);
                 PlayerPrefs.SetInt(ProfilePaths.Key(CampaignRandomSizeIndexKey), savedIndex);
-                PlayerPrefs.Save();
+                PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();
             }
             return savedIndex;
         }
@@ -275,7 +275,7 @@ namespace FloodFill.ThreeD
             if (!isCampaignGame || CampaignLevel > activeCampaignLevel) return;
             CampaignLevel = activeCampaignLevel + 1;
             PlayerPrefs.SetInt(ProfilePaths.Key(CampaignLevelKey), CampaignLevel);
-            PlayerPrefs.Save();
+            PlayerPrefs.Save();FloodFill.CloudSave.CloudPersistenceEvents.Notify();
         }
 
         public void PauseGame()

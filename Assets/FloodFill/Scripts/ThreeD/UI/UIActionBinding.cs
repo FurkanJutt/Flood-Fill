@@ -14,7 +14,7 @@ namespace FloodFill.ThreeD
         Home, ConfirmHome, CancelHome, SettingsBack,
         PromptSavedLevelRestart, ConfirmSavedLevelRestart, CancelSavedLevelRestart, Achievements,
         PromptAutoSolver, ConfirmAutoSolver, CancelAutoSolver, ConfirmColorMerge, CancelColorMerge,
-        PrivacyOptions, WatchSolverAdvertisement, ReloadAdvertisements, ResetAdvertisementCounters, ResetSolverAdvertisementProgress, ResetInterstitialCounter, ResetConsentForTesting, TestRewardedAdvertisement, TestInterstitialAdvertisement, ConfirmSolverAdvertisement, CancelSolverAdvertisement, AcknowledgeSolverAdvertisement, ResetSolverAdsCooldown, ConfirmPauseRestart, CancelPauseRestart, CameraOptions, DevelopmentTools, WatchMoreMovesAdvertisement
+        PrivacyOptions, WatchSolverAdvertisement, ReloadAdvertisements, ResetAdvertisementCounters, ResetSolverAdvertisementProgress, ResetInterstitialCounter, ResetConsentForTesting, TestRewardedAdvertisement, TestInterstitialAdvertisement, ConfirmSolverAdvertisement, CancelSolverAdvertisement, AcknowledgeSolverAdvertisement, ResetSolverAdsCooldown, ConfirmPauseRestart, CancelPauseRestart, CameraOptions, DevelopmentTools, WatchMoreMovesAdvertisement, CloudSave, CloudDiagnostics
     }
 
     /// <summary>Persistent prefab event target. References survive renaming and reparenting.</summary>

@@ -32,6 +32,7 @@ namespace FloodFill.ThreeD.Achievements
             if(state?.context==Tutorial.TutorialContext.Onboarding||state?.context==Tutorial.TutorialContext.Practice)return false;
             return Tutorial.TutorialStartup.Profile?.completed!=false;
         }
+        public bool CloudCheckpointDurable=>!dirty&&Persistence?.Writable==true;
         public bool Ready=>Engine!=null&&Persistence!=null&&Persistence.Writable&&settings!=null&&settings.enableAchievementSystem;
         private bool dirty,important,applicationPaused,applicationQuitting;
         private readonly Dictionary<string,int> durableSequences=new Dictionary<string,int>();
@@ -59,14 +60,19 @@ namespace FloodFill.ThreeD.Achievements
                 Engine=new AchievementEngine(settings.database.Load(),stored);
                 foreach(var r in Engine.Data.receipts)durableSequences[r.attemptId]=r.sequence;
                 Engine.Dirty+=OnDirty;Engine.Unlocked+=u=>{if(settings.debugLogging)Debug.Log("Achievement unlocked: "+u.definition.id+" / "+u.tier.id);Economy.EconomyService.TierCompleted(this,u.definition,u.tier);Unlocked?.Invoke(u);};Engine.Changed+=id=>Changed?.Invoke(id);
-                if(AllowsTracking()&&settings.enableRetroactiveInitialization&&Persistence.Writable)Engine.Import(ReadHistoricalRecords());
-                Engine.RefreshDerived();
-                RestoreTestingLevelResults();
-                Economy.EconomyService.ReconcileAchievements(this);
+                if(!FloodFill.CloudSave.CloudProfileStorage.IsRestored&&AllowsTracking()&&settings.enableRetroactiveInitialization&&Persistence.Writable)Engine.Import(ReadHistoricalRecords());
+                if(!FloodFill.CloudSave.CloudProfileStorage.IsRestored)
+                {
+                    Engine.RefreshDerived();RestoreTestingLevelResults();Economy.EconomyService.ReconcileAchievements(this);
+                }
                 if(needsHeader)OnDirty(true);
                 Flush();
             }
             catch(Exception e){Debug.LogError("Achievement catalog could not be initialized: "+e.Message);Engine=null;}
+        }
+        public void ReloadCloudProfile()
+        {
+            dirty=important=false;durableSequences.Clear();changedAttempts.Clear();Engine=null;Persistence=null;Awake();Changed?.Invoke(null);
         }
         [Serializable]private sealed class HistoricalSnapshot {public int width,height,depth;public string voxels;}
         [Serializable]private sealed class HistoricalDefinition

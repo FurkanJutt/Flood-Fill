@@ -1,0 +1,85 @@
+FLOOD FILL — CLOUD SAVE PHYSICAL ANDROID ACCEPTANCE CHECKLIST
+
+Status: NOT RUN HERE. Use signed APKs, authorized Play Games tester accounts and disposable test progress. Test mode is independent of Development Build. Do not clear a real player's data to run destructive tests. Preserve both devices' local exports and confirm cloud-backup success before reinstalling.
+Configuration remains app 781641102820, package com.uplgamz.FloodFill3D, existing signing/OAuth, Saved Games enabled. Use logcat CloudSave and PlayGamesAuth diagnostics without sharing tokens or player IDs publicly.
+
+A. First backup and Settings
+[ ] Existing signed Android APK authenticates as the intended tester.
+[ ] Existing pre-cloud local progress, stars, goals, scores, wallet, inventory, pending rewards and tutorial state remain unchanged.
+[ ] A fresh confirmed-empty cloud slot receives one coherent backup after local transactions are durable.
+[ ] Cloud Save panel shows correct account display name/status and last successful sync.
+[ ] Sync Now performs a fresh read; unchanged repeated Sync Now does not create uploads/rewards.
+[ ] Complete a post-tutorial level and confirm stars, goals, best moves/scores and reward receipts back up together.
+[ ] Purchase, consume and claim rewards; confirm saved balances and stock after restart.
+[ ] Data > Reset All in the Editor affects only the local install and does not delete a Google Play backup.
+
+B. Offline and connectivity
+[ ] Launch in airplane mode. Splash, main menu, Continue and mandatory tutorial remain usable.
+[ ] Complete levels; earn/spend currency; use regular power-ups, Undo and solver offline.
+[ ] Close and reopen offline. Local progress and pending dirty state persist.
+[ ] Reconnect and confirm pending progress synchronizes without sign-in prompt loops.
+[ ] Cancel sign-in or fail it; gameplay continues, and retries require the explicit sign-in action.
+[ ] Simulate stale cached metadata. It must not be treated as confirmation of remote absence.
+[ ] Disable connection during metadata read, binary read, commit and confirmation read. Local data and previous cloud state remain recoverable; retry backs off.
+
+C. Reinstall and second device
+[ ] Make and confirm a cloud backup, export the test local backup, then reinstall or clear data on the TEST install only.
+[ ] Authenticate promptly: Restore Progress appears before tutorial interaction; values come from actual remote data.
+[ ] Select Not Now. Play locally; restart. Cloud backup is retained and the decision can be reopened.
+[ ] Restore with confirmation. Check all modes/difficulties, 1,200 catalog records, seeds, original board geometry, goal definitions, stars, best legitimate scores and unlocks.
+[ ] Wallet balances and every regular power-up/Auto Solver quantity match exactly.
+[ ] Completed/hidden achievement state and pending/claimed tier rewards match exactly.
+[ ] A preselected random pending reward keeps the same contents after restoration and changed random-weight configuration.
+[ ] Claim it once, repeat claim/reopen/restart. No second grant occurs.
+[ ] Tutorial-in-progress resumes its current lesson/step; completed tutorial does not restart.
+[ ] Unfinished numbered/custom session resumes its board, remaining moves, score, goal progress, Undo, assisted state and solver interruption handling consistently with inventory.
+[ ] Extra rewarded moves remain usable only once per original attempt after Continue/restore.
+[ ] Repeat restore/sync of identical data. No completion/reward events replay.
+[ ] Repeat on a SECOND authorized Android device.
+[ ] Delay authentication/network beyond startup timeout. Tutorial/offline startup proceeds; late restore waits for a safe point.
+
+D. Application and SDK conflicts
+[ ] Back up Device A. Restore on Device B. Progress offline independently on A and B, then reconnect both.
+[ ] Divergent data produces Save Conflict, even with equal revision counts or clock skew.
+[ ] Both summaries show actual levels/stars/achievements/currencies/date, and selected state is clear.
+[ ] Choose Keep Device Save with confirmation. Remote complete profile is replaced; old remote snapshot remains in a local recovery backup.
+[ ] Repeat with Keep Cloud Save. Local complete profile is replaced; old local snapshot remains in a recovery backup.
+[ ] Choose Decide Later and restart. Pending decision persists; Sync Now cannot silently bypass it.
+[ ] Change local progress before confirming an already displayed choice; the choice must be revalidated.
+[ ] Change the other device's cloud state before confirming; a stale selection must not overwrite it unnoticed.
+[ ] Produce a native Saved Games SDK conflict. Both candidates remain available; selecting a version reopens and validates hashes before SDK resolution.
+[ ] Repeat conflict open/cancel/retry and backgrounding; inspect native callback/resource behavior.
+[ ] Neither choice combines wallets, stock, ad counters or claimed receipts from different branches.
+
+E. Account ownership
+[ ] Test with TWO authorized accounts. Account B must never receive A's wallet, stock, tutorial progress or achievements.
+[ ] Preserve unsynchronized A progress, switch account, and confirm B's existing profile or independent fresh profile opens at a safe point.
+[ ] Switch back to A and confirm exact archived progress.
+[ ] Change Android Play Games account while running. If the SDK identity is cached, cloud must suspend and ask for restart, rather than upload under the wrong owner. Relaunch and verify fresh identity.
+[ ] Complete an old callback after account change; it cannot mutate the new profile or baseline.
+[ ] A downloaded snapshot with mismatched owner is rejected, even if SDK authentication succeeds.
+
+F. Corruption, size and atomic recovery (isolated fixtures only)
+[ ] Empty/corrupt compressed data, bad checksum, unknown schema, oversized framed blob and decompression bomb are rejected. Existing cloud/local data stay preserved.
+[ ] Invalid stock/wallet, duplicate transaction receipts, invalid catalog, path traversal and altered numbered-board witness are rejected.
+[ ] Incompatible session is quarantined; valid progression/economy survives, with the original snapshot retained.
+[ ] Corrupt local data does not trigger an upload of initialized defaults; a valid remote may be offered for explicit recovery.
+[ ] Kill the test app during capture, commit, confirmation read, generation staging, pointer activation and runtime scene refresh. Relaunch finds a complete old/new profile, never mixed authorities.
+[ ] Inject repeated SDK callbacks and new local economy transactions during upload. New changes remain dirty and each receipt is honored once.
+[ ] Fill the test profile to a realistic late-game size; record expanded/compressed sizes, background serialization time and device-frame profiling. Over-limit save fails without truncation or deletion.
+[ ] Retained backup/generation counts remain bounded; active/account-referenced generations are never pruned.
+
+G. Existing gameplay/UI and platforms
+[ ] Tutorials and tutorial reward restrictions still work.
+[ ] Normal versus testing solver stars/goals/achievement rules remain unchanged.
+[ ] Color Merge, Smart Hint, Color Blast, Undo and independent solver use/refund behavior remains unchanged.
+[ ] Rewarded ads (all regular placements, solver and More Moves), UMP and interstitials still work. No restore/conflict prompt appears over an active ad or unresolved reward transaction.
+[ ] No destructive restore happens during puzzle interaction, solver playback or mandatory tutorial steps.
+[ ] Settings audio sliders/toggles, camera options and compact layout work, including return to paused gameplay.
+[ ] Development diagnostics are available in Editor/development builds and absent to normal production players.
+[ ] Four new MobileUI Inspector previews work in edit/play mode and cannot write real player data.
+[ ] Phone/tall-phone/tablet portrait layouts show all popup buttons, selectable summaries, currency icons and modal backdrop correctly; Back and popup animations remain responsive.
+[ ] Build with normal signed Android release settings and managed stripping/IL2CPP. Check JNI proxies and Saved Games callbacks on device.
+[ ] Unsupported Editor/macOS/Windows/iOS builds compile and keep local-only saves. No Android-to-iOS cloud synchronization is claimed.
+
+Record APK version/hash, account aliases (not credentials), device/OS, expanded/compressed bytes, test IDs, results and logs. Production readiness requires these physical tests; desktop fake-provider assertions alone do not prove native Saved Games behavior.
