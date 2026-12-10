@@ -30,7 +30,7 @@ namespace FloodFill.EditorTools
         }
         static void Tick()
         {
-            try{if(Now>deadline)throw new Exception("Settings test timeout");if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();if(Advance())return;File.WriteAllText("/tmp/SettingsPanelVerification.txt","PASS: "+checks+" checks: saved audio controls, responsive collapse, rapid toggle reversal, fixed Back, staggered two-way camera navigation, live camera preferences, persistence and pause return.");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);}
+            try{if(Now>deadline)throw new Exception("Settings test timeout");if(!Application.isPlaying)return;EditorApplication.QueuePlayerLoopUpdate();if(Advance())return;File.WriteAllText("/tmp/SettingsPanelVerification.txt","PASS: "+checks+" checks: saved audio controls, responsive collapse, rapid toggle reversal, fixed Back, staggered Sound/Camera/Cloud navigation, integrated cloud actions, live camera preferences, persistence and pause return.");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);}
             catch(Exception e){Debug.LogException(e);File.WriteAllText("/tmp/SettingsPanelVerification.txt","FAIL after "+checks+": "+e);EditorApplication.update-=Tick;EditorApplication.Exit(1);}
         }
         static bool Advance()
@@ -53,12 +53,17 @@ namespace FloodFill.EditorTools
             var panel=ui.GetComponentInChildren<SettingsPanel>(true);var authoredScales=panel.generalRows.ToDictionary(t=>t,t=>t.localScale);
             ui.ExecuteAuthoredAction(UIAction.Settings,0);
             Check(panel!=null&&panel.isActiveAndEnabled,"Updated Settings prefab is configured in the actual game scene");
-            Check(panel.generalRows.Length==8&&panel.cameraRows.Length==4,"All authored settings, Cloud Save and four camera options are wired");
+            Check(panel.generalRows.Length==6&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main, Sound, Camera and Cloud pages contain their authored settings groups");
             Check(ActionButton(panel.transform,UIAction.CameraOptions)!=null&&ActionButton(panel.transform,UIAction.DevelopmentTools)!=null&&ActionButton(panel.transform,UIAction.CloudSave)!=null,"New Camera Options and Development Tools buttons have valid bindings");
             var back=ActionButton(panel.transform,UIAction.SettingsBack).GetComponent<RectTransform>();var backPosition=back.anchoredPosition;
             yield return Wait(.9f);
             Check(panel.generalRows.All(t=>t.localScale==authoredScales[t]),"All updated setting components finish their grouped entrance at authored scales");
-            float sfxY=panel.sound.row.anchoredPosition.y;float cameraY=panel.generalRows[4].anchoredPosition.y;
+            var cameraButton=ActionButton(panel.transform,UIAction.CameraOptions);
+            Check(ActionButton(panel.transform,UIAction.SoundSettings).GetComponent<Image>().sprite==cameraButton.GetComponent<Image>().sprite&&ActionButton(panel.transform,UIAction.CloudSave).GetComponent<Image>().sprite==cameraButton.GetComponent<Image>().sprite,"Sound and Cloud navigation reuse the Camera button sprite");
+            ActionButton(panel.transform,UIAction.SoundSettings).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.CurrentPage==SettingsPanel.Page.Sound&&panel.soundPage.gameObject.activeSelf&&!panel.generalPage.gameObject.activeSelf&&!panel.cameraPage.gameObject.activeSelf&&!panel.cloudPage.gameObject.activeSelf,"Sound opens as its own sliding page without leaving another settings page visible");
+            Check(panel.soundRows.All(r=>Mathf.Abs(r.anchoredPosition.x)<.01f)&&back.anchoredPosition==backPosition,"All sound components finish their staggered slide while Back remains fixed");
+            float sfxY=panel.sound.row.anchoredPosition.y;float cameraY=panel.generalRows[2].anchoredPosition.y;
             float musicX=panel.music.sliderGroup.localPosition.x,soundX=panel.sound.sliderGroup.localPosition.x;
             panel.music.toggle.isOn=false;yield return Wait(.08f);
             Check(Mathf.Approximately(panel.music.sliderGroup.localPosition.x,musicX),"Music slider keeps its X position during hide animation");
@@ -66,7 +71,7 @@ namespace FloodFill.EditorTools
             Check(!audio.enableMusic&&!panel.music.sliderGroup.gameObject.activeSelf,"Music toggle disables audio and hides its volume component");
             Check(Mathf.Abs(panel.sound.row.anchoredPosition.y-sfxY-panel.music.collapseHeight)<.01f,"Sound toggle moves up to close the hidden music-slider space");
             panel.sound.toggle.isOn=false;yield return Wait(.35f);
-            Check(!panel.sound.sliderGroup.gameObject.activeSelf&&Mathf.Abs(panel.generalRows[4].anchoredPosition.y-cameraY-panel.music.collapseHeight-panel.sound.collapseHeight)<.01f,"Both disabled volume components compact following settings");
+            Check(!panel.sound.sliderGroup.gameObject.activeSelf&&Mathf.Abs(panel.generalRows[2].anchoredPosition.y-cameraY)<.01f,"Sound slider collapse does not move the main navigation page");
             panel.sound.toggle.isOn=true;yield return Wait(.08f);
             Check(Mathf.Approximately(panel.sound.sliderGroup.localPosition.x,soundX),"Sound effects reveal vertically without horizontal drift");
             panel.sound.toggle.isOn=false;yield return Wait(.3f);
@@ -79,6 +84,8 @@ namespace FloodFill.EditorTools
             Check(panel.music.sliderGroup.localScale==Vector3.one&&Mathf.Abs(audio.musicVolume-.37f)<.001f,"Reveal restores the slider and preserves its previous volume");
             panel.music.toggle.isOn=false;panel.music.toggle.isOn=true;panel.music.toggle.isOn=false;panel.music.toggle.isOn=true;yield return Wait(.35f);
             Check(panel.music.sliderGroup.gameObject.activeSelf&&panel.music.sliderGroup.localScale==Vector3.one,"Rapid toggle reversal completes in the latest requested state");
+            ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.CurrentPage==SettingsPanel.Page.General&&!panel.soundPage.gameObject.activeSelf,"Back reverses Sound page navigation without closing Settings");
             ActionButton(panel.transform,UIAction.CameraOptions).onClick.Invoke();yield return Wait(.15f);
             Check(panel.CameraPage&&panel.IsTransitioning&&back.anchoredPosition==backPosition,"Camera button starts page transition while Back stays fixed");
             yield return Wait(.9f);
@@ -119,10 +126,20 @@ namespace FloodFill.EditorTools
             Check(back.anchoredPosition==backPosition,"Back remains fixed after both page transitions");
             ActionButton(panel.transform,UIAction.CameraOptions).onClick.Invoke();ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(1);
             Check(!panel.CameraPage&&!panel.IsTransitioning&&panel.generalPage.gameObject.activeSelf,"Back reverses an interrupted camera transition safely");
+            ActionButton(panel.transform,UIAction.CloudSave).onClick.Invoke();yield return Wait(.9f);
+            var cloudPage=panel.cloudPage.GetComponent<FloodFill.CloudSave.CloudSettingsPage>();
+            Check(panel.CurrentPage==SettingsPanel.Page.Cloud&&panel.cloudPage.gameObject.activeSelf&&!panel.generalPage.gameObject.activeSelf&&panel.cloudRows.Where(r=>r.gameObject.activeSelf).All(r=>Mathf.Abs(r.anchoredPosition.x)<.01f),"Cloud settings and actions slide in together on their own page");
+            Check(cloudPage.status.text.Contains("Google Play Games")&&cloudPage.sync.onClick.GetPersistentTarget(0)==cloudPage&&cloudPage.retry.onClick.GetPersistentTarget(0)==cloudPage,"Cloud status refresh and existing sync/sign-in actions are wired to the integrated page");
+            Check(Mathf.Abs(((RectTransform)cloudPage.review.transform).anchoredPosition.x)<.01f,"Initially hidden cloud actions retain their on-screen position for later activation");
+            Check(!ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true).settingsPanel.activeSelf&&back.anchoredPosition==backPosition,"Cloud navigation uses the Settings page and keeps the shared Back button fixed");
+            ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.CurrentPage==SettingsPanel.Page.General&&!panel.cloudPage.gameObject.activeSelf,"Back reverses the Cloud page slide without closing Settings");
+            ActionButton(panel.transform,UIAction.CloudSave).onClick.Invoke();ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.generalPage.gameObject.activeSelf&&!panel.cloudPage.gameObject.activeSelf&&!panel.soundPage.gameObject.activeSelf&&!panel.IsTransitioning,"Rapid Cloud navigation and Back leave only the requested page visible");
             ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.5f);
             var saved=CameraPreferences.Load();Check(!panel.gameObject.activeSelf&&saved.rotation==2&&Mathf.Approximately(saved.zoom,1.8f)&&!saved.panEnabled,"Closing Settings persists camera preferences");
             ui.ExecuteAuthoredAction(UIAction.Settings,0);yield return Wait(.9f);
-            Check(!panel.CameraPage&&panel.music.sliderGroup.gameObject.activeSelf&&!panel.sound.sliderGroup.gameObject.activeSelf,"Reopening Settings restores saved audio visibility on the general page");
+            Check(!panel.CameraPage&&panel.music.sliderGroup.gameObject.activeSelf&&!panel.sound.sliderGroup.gameObject.activeSelf,"Reopening Settings starts at General and preserves audio slider visibility within Sound");
             panel.gameObject.GetComponent<PromptMotion>().Open();ui.ExecuteAuthoredAction(UIAction.CameraOptions,0);yield return Wait(1);
             Check(panel.cameraRows.All(t=>t.localScale==Vector3.one)&&back.localScale.x>.99f,"Opening camera options during entrance never leaves controls scaled down");
             Check(!panel.cameraPan.sliderGroup.gameObject.activeSelf,"Saved pan-off preference keeps sensitivity hidden after reopening camera options");

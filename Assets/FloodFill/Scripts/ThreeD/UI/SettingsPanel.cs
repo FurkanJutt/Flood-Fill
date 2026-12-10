@@ -19,13 +19,14 @@ namespace FloodFill.ThreeD
             [NonSerialized] public bool visible;
             [NonSerialized] public Sequence motion;
         }
-        public RectTransform generalPage,cameraPage;
-        public RectTransform[] generalRows,cameraRows;
+        public enum Page {General,Sound,Camera,Cloud}
+        public RectTransform generalPage,cameraPage,soundPage,cloudPage;
+        public RectTransform[] generalRows,cameraRows,soundRows,cloudRows;
         public AudioRow music,sound,cameraPan;
         public Slider rotation,zoom,pan;
         public Toggle panEnabled;
         public TMP_Text rotationValue,zoomValue,panValue;
-        public TMP_Text heading;
+        public TMP_Text heading,description;
         [Min(.01f)] public float slideDuration=.2f,stagger=.035f;
         readonly Dictionary<RectTransform,Vector2> positions=new Dictionary<RectTransform,Vector2>();
         readonly Dictionary<RectTransform,Tween> layout=new Dictionary<RectTransform,Tween>();
@@ -35,14 +36,17 @@ namespace FloodFill.ThreeD
         OrbitCameraController cameraRig;
         bool initialized,dirty;
         string normalHeading;
-        public bool CameraPage {get;private set;}
+        public Page CurrentPage{get;private set;}
+        public bool CameraPage=>CurrentPage==Page.Camera;
+        RectTransform[] Pages=>new[]{generalPage,soundPage,cameraPage,cloudPage};
+        RectTransform Root(Page page)=>Pages[(int)page];
+        RectTransform[] Rows(Page page)=>page==Page.General?generalRows:page==Page.Sound?soundRows:page==Page.Camera?cameraRows:cloudRows;
         public bool IsTransitioning=>pageMotion!=null&&pageMotion.IsActive();
         void Awake()=>Initialize();
         void Initialize()
         {
             if(initialized)return;initialized=true;
-            foreach(var row in generalRows)positions[row]=row.anchoredPosition;
-            foreach(var row in cameraRows)positions[row]=row.anchoredPosition;
+            foreach(Page page in Enum.GetValues(typeof(Page)))foreach(var row in Rows(page)??Array.Empty<RectTransform>())positions[row]=row.anchoredPosition;
             foreach(var item in new[]{music,sound,cameraPan})if(item?.sliderGroup!=null){item.position=item.sliderGroup.localPosition;item.scale=item.sliderGroup.localScale;}
             normalHeading=heading.text;preferences=CameraPreferences.Load();
             rotation.onValueChanged.AddListener(v=>ChangeCamera(0,v));zoom.onValueChanged.AddListener(v=>ChangeCamera(1,v));pan.onValueChanged.AddListener(v=>ChangeCamera(2,v));
@@ -56,8 +60,8 @@ namespace FloodFill.ThreeD
         }
         public void PrepareOpen()
         {
-            Initialize();StopMotions();CameraPage=false;
-            generalPage.gameObject.SetActive(true);cameraPage.gameObject.SetActive(false);heading.text=normalHeading;
+            Initialize();StopMotions();CurrentPage=Page.General;
+            foreach(var page in Pages)if(page!=null)page.gameObject.SetActive(page==generalPage);heading.text=normalHeading;if(description!=null)description.text=PageDescription(Page.General);
             ResetPositions();SyncAudio(false);UpdateCameraLabels();SyncCameraPan(false);
         }
         void AudioChanged()=>SyncAudio(true);
@@ -65,9 +69,9 @@ namespace FloodFill.ThreeD
         {
             Initialize();var audio=AudioManager.Instance;if(audio==null)return;
             bool changed=music.visible!=audio.enableMusic||sound.visible!=audio.enableSoundEffects;
-            SetAudioRow(music,audio.enableMusic,animate&&isActiveAndEnabled&&!CameraPage);
-            SetAudioRow(sound,audio.enableSoundEffects,animate&&isActiveAndEnabled&&!CameraPage);
-            if(changed||!animate)LayoutRows(animate&&isActiveAndEnabled&&!CameraPage);
+            SetAudioRow(music,audio.enableMusic,animate&&isActiveAndEnabled&&CurrentPage==Page.Sound&&!IsTransitioning);
+            SetAudioRow(sound,audio.enableSoundEffects,animate&&isActiveAndEnabled&&CurrentPage==Page.Sound&&!IsTransitioning);
+            if(changed||!animate)LayoutRows(animate&&isActiveAndEnabled&&CurrentPage==Page.Sound&&!IsTransitioning);
         }
         void SetAudioRow(AudioRow item,bool visible,bool animate)
         {
@@ -91,7 +95,7 @@ namespace FloodFill.ThreeD
         void LayoutRows(bool animate)
         {
             float removed=0;
-            foreach(var row in generalRows)
+            foreach(var row in soundRows??generalRows)
             {
                 if(layout.TryGetValue(row,out var old))old?.Kill();
                 float y=positions[row].y+removed;
@@ -101,35 +105,44 @@ namespace FloodFill.ThreeD
                 if(row==sound.row&&!sound.visible)removed+=sound.collapseHeight;
             }
         }
-        public void OpenCamera()=>SwitchPage(true);
+        public static string PageDescription(Page page)=>page==Page.Sound?"Adjust master, music and sound effects volume.":page==Page.Cloud?"Back up and synchronize your progress with Google Play Games.":page==Page.Camera?"Adjust rotation, zoom and pan controls.":"Choose your sound, camera and cloud preferences.";
+        public void PreviewPage(Page page)
+        {
+            if(Application.isPlaying){SwitchPage(page);return;}
+            foreach(var root in Pages)if(root!=null)root.gameObject.SetActive(root==Root(page));
+        }
+        public void OpenCamera()=>SwitchPage(Page.Camera);
+        public void OpenSound()=>SwitchPage(Page.Sound);
+        public void OpenCloud()=>SwitchPage(Page.Cloud);
         public bool Back()
         {
-            if(CameraPage){SwitchPage(false);return true;}
+            if(CurrentPage!=Page.General){SwitchPage(Page.General);return true;}
             return IsTransitioning;
         }
-        void SwitchPage(bool camera)
+        void SwitchPage(Page target)
         {
-            Initialize();if(CameraPage==camera&&!IsTransitioning)return;
+            Initialize();if(CurrentPage==target)return;
+            var incomingPage=Root(target);if(incomingPage==null)return;
             GetComponent<PromptMotion>()?.FinishOpening();
-            pageMotion?.Kill();pageMotion=null;
-            SyncAudio(false);
-            SyncCameraPan(false);
-            var outgoing=camera?generalRows:cameraRows;var incoming=camera?cameraRows:generalRows;
-            var outgoingPage=camera?generalPage:cameraPage;var incomingPage=camera?cameraPage:generalPage;
-            bool wasVisible=incomingPage.gameObject.activeSelf;CameraPage=camera;
+            pageMotion?.Kill();pageMotion=null;SyncAudio(false);SyncCameraPan(false);
+            var outgoing=Rows(CurrentPage);var incoming=Rows(target);var outgoingPage=Root(CurrentPage);
+            foreach(var page in Pages)if(page!=null){SetPageInput(page,false);if(page!=outgoingPage&&page!=incomingPage)page.gameObject.SetActive(false);}
+            bool wasVisible=incomingPage.gameObject.activeSelf;CurrentPage=target;
             float width=((RectTransform)generalPage.parent).rect.width+100;
-            float direction=camera?1:-1;
+            float direction=target==Page.General?-1:1;
             if(!wasVisible)foreach(var row in incoming){var p=row.anchoredPosition;p.x=positions[row].x+direction*width;row.anchoredPosition=p;}
-            incomingPage.gameObject.SetActive(true);SetPageInput(generalPage,false);SetPageInput(cameraPage,false);
+            incomingPage.gameObject.SetActive(true);
+            foreach(var row in incoming)if(!row.gameObject.activeSelf){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}
             pageMotion=DOTween.Sequence().SetUpdate(true);
             int slot=0;foreach(var row in outgoing)if(row.gameObject.activeSelf)pageMotion.Insert(slot++*stagger,row.DOAnchorPosX(positions[row].x-direction*width,slideDuration).SetEase(Ease.InCubic));
             float start=slot==0?0:(slot-1)*stagger+slideDuration;
             pageMotion.InsertCallback(start,()=>outgoingPage.gameObject.SetActive(false));
             slot=0;foreach(var row in incoming)if(row.gameObject.activeSelf)pageMotion.Insert(start+slot++*stagger,row.DOAnchorPosX(positions[row].x,slideDuration).SetEase(Ease.OutCubic));
-            heading.text=camera?"CAMERA OPTIONS":normalHeading;
-            pageMotion.OnComplete(()=>{pageMotion=null;SetPageInput(incomingPage,true);foreach(var row in outgoing){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}});
+            if(description!=null)description.text=PageDescription(target);
+            heading.text=target==Page.Camera?"CAMERA OPTIONS":target==Page.Sound?"SOUND SETTINGS":target==Page.Cloud?"CLOUD SETTINGS":normalHeading;
+            pageMotion.OnComplete(()=>{pageMotion=null;SetPageInput(incomingPage,true);foreach(var row in incoming){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}foreach(var row in outgoing){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}});
         }
-        static void SetPageInput(RectTransform page,bool active){var group=page.GetComponent<CanvasGroup>();group.interactable=active;group.blocksRaycasts=active;}
+        static void SetPageInput(RectTransform page,bool active){if(page==null)return;var group=page.GetComponent<CanvasGroup>();group.interactable=active;group.blocksRaycasts=active;}
         void ChangeCamera(int kind,float value)
         {if(kind==0)preferences.rotation=value;else if(kind==1)preferences.zoom=value;else preferences.pan=value;ApplyCamera();}
         void ApplyCamera()
@@ -144,7 +157,7 @@ namespace FloodFill.ThreeD
             pan.interactable=preferences.panEnabled;
             var ui=GetComponentInParent<MobileUI>();ui?.ExecuteCameraToggleVisual(panEnabled);
         }
-        void ResetPositions(){foreach(var item in positions)item.Key.anchoredPosition=item.Value;SetPageInput(generalPage,true);SetPageInput(cameraPage,true);}
+        void ResetPositions(){foreach(var item in positions)item.Key.anchoredPosition=item.Value;foreach(var page in Pages)SetPageInput(page,true);}
         void StopMotions(){pageMotion?.Kill();pageMotion=null;foreach(var tween in layout.Values)tween?.Kill();layout.Clear();foreach(var item in new[]{music,sound,cameraPan})if(item!=null){item.motion?.Kill();item.motion=null;}}
         void OnDisable()
         {

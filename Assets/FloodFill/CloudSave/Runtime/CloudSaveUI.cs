@@ -73,8 +73,7 @@ namespace FloodFill.CloudSave
             try
             {
                 var auth=GooglePlayGamesManager.Instance;var meta=service.Metadata;
-                settingsStatus.text="Google Play Games: "+(auth?.IsAuthenticated==true?"Connected":"Not connected")+"\n"+(auth?.IsAuthenticated==true?auth.DisplayName+"\n":"")+PlayerStatus(service)+
-                    "\nLast sync: "+DateLabel(LatestUtc(meta?.lastUploadUtc,meta?.lastDownloadUtc))+"\nAutomatic backup: "+(service.Configuration?.automaticSynchronization==true?"On":"Off")+"\nChanges waiting: "+(meta?.dirty==true?"Yes":"No")+"\nDecision required: "+(service.PendingDecision?"Yes":"No");
+                settingsStatus.text=SettingsSummary(service);
                 deviceButton.interactable=!service.Busy&&service.Local!=null;cloudButton.interactable=cycleButton.interactable=!service.Busy;
                 foreach(var button in settingsPanel.GetComponentsInChildren<Button>(true))if(button.name=="Close")button.interactable=service.State!=CloudSyncState.SwitchingProfile;
                 syncButton.interactable=!service.Busy&&service.Available;retryButton.interactable=auth?.CanManuallyAuthenticate==true;
@@ -103,6 +102,13 @@ namespace FloodFill.CloudSave
         }
         static void SetCurrencies(CloudSummary summary,TMP_Text coins,TMP_Text diamonds)
         {if(coins!=null)coins.text=(summary?.coins??0).ToString("N0");if(diamonds!=null)diamonds.text=(summary?.diamonds??0).ToString("N0");}
+        public static string SettingsSummary(CloudSaveService service)
+        {
+            if(service==null)return "Progress is saved on this device. Cloud backup is currently unavailable.";
+            var auth=GooglePlayGamesManager.Instance;var meta=service.Metadata;
+            return "Google Play Games: "+(auth?.IsAuthenticated==true?"Connected":"Not connected")+"\n"+(auth?.IsAuthenticated==true?auth.DisplayName+"\n":"")+PlayerStatus(service)+
+                    "\nLast sync: "+DateLabel(LatestUtc(meta?.lastUploadUtc,meta?.lastDownloadUtc))+"\nAutomatic backup: "+(service.Configuration?.automaticSynchronization==true?"On":"Off")+"\nChanges waiting: "+(meta?.dirty==true?"Yes":"No")+"\nDecision required: "+(service.PendingDecision?"Yes":"No");
+        }
         static string LatestUtc(string a,string b)
         {DateTime.TryParse(a,out var first);DateTime.TryParse(b,out var second);return first>=second?a:b;}
         static string PlayerStatus(CloudSaveService service)

@@ -155,6 +155,8 @@ namespace FloodFill.EditorTools
             {
                 var notification=ui.GetComponentInChildren<AchievementNotifications>(true);
                 var screens=new List<GameObject>(ui.EditorScreens);
+                var settings=ui.GetComponentInChildren<SettingsPanel>(true);
+                if(settings!=null)screens.AddRange(new[]{settings.generalPage,settings.soundPage,settings.cameraPage,settings.cloudPage}.Where(page=>page!=null).Select(page=>page.gameObject));
                 var cloud=ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true);if(cloud!=null)screens.AddRange(cloud.PreviewScreens);
                 if(notification!=null&&notification.panel!=null){screens.Add(notification.panel.gameObject);previewGroup=notification.panel;}
                 foreach(var screen in screens)

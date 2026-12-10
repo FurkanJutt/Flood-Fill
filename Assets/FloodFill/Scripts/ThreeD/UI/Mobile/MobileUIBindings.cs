@@ -45,6 +45,7 @@ namespace FloodFill.ThreeD
                 case UIAction.CloudSave: OpenCloudSave(); break;
                 case UIAction.CloudDiagnostics: OpenCloudDiagnostics(); break;
                 case UIAction.PrivacyOptions: OpenPrivacyOptions(); break;
+                case UIAction.SoundSettings: settings.GetComponent<SettingsPanel>()?.OpenSound(); break;
                 case UIAction.CameraOptions: settings.GetComponent<SettingsPanel>()?.OpenCamera(); break;
                 case UIAction.DevelopmentTools: OpenDevelopmentTools(); break;
                 case UIAction.ResetSolverAdsCooldown: ResetSolverAdsCooldown(); break;

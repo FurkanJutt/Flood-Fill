@@ -20,6 +20,7 @@ namespace FloodFill.EditorTools
             try
             {
                 canvas.GetComponent<MobileUI>().BuildDevelopmentToolsForEditor();
+                DevelopmentToolsScrollSetup.Configure(canvas.transform.Find("SafeArea/DevelopmentTools").gameObject);
                 PrefabUtility.SaveAsPrefabAsset(canvas,UIPrefabSetup.CanvasPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(canvas); }
