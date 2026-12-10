@@ -61,7 +61,7 @@ namespace FloodFill.CloudSave
     }
     public sealed class CloudReadResult
     {
-        public string error;public bool exists;public byte[] data,conflictData;public object handle;
+        public string error;public bool exists,empty;public byte[] data,conflictData;public object handle;
         public bool HasConflict=>conflictData!=null;
     }
     public interface ICloudSaveProvider

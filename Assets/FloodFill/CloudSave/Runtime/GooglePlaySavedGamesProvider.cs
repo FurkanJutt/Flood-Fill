@@ -87,7 +87,9 @@ namespace FloodFill.CloudSave
                         if(operation!=generation)return;
                         Trace("ReadSnapshot","SDK callback completed",read.ToString());
                         if(read!=SavedGameRequestStatus.Success){completed("Saved Games creation verification read: "+read);return;}
-                        if(bytes!=null&&bytes.Length>0){completed("Cloud save is no longer empty; rediscovery required.");return;}
+                        var checkedRead=OpenedContents(true,bytes,metadata,true,metadata.Description);
+                        if(checkedRead.error!=null){completed(checkedRead.error);return;}
+                        if(!checkedRead.empty){completed("Cloud save is no longer empty; rediscovery required.");return;}
                         commit(metadata);
                     });
                 });
@@ -95,6 +97,23 @@ namespace FloodFill.CloudSave
 #else
             completed("Google Play Saved Games is unavailable on this platform.");
 #endif
+        }
+        // SDK 2.3.0 AndroidJavaConverter constructs a UTC epoch without DateTimeKind.Utc.
+        // An Unspecified value here is UTC, not the device's local wall clock.
+        internal static long SdkUnixMilliseconds(DateTime value)
+        {
+            if(value.Kind==DateTimeKind.Unspecified)value=DateTime.SpecifyKind(value,DateTimeKind.Utc);
+            return new DateTimeOffset(value.ToUniversalTime()).ToUnixTimeMilliseconds();
+        }
+        internal static bool MetadataMatches(long nativeMilliseconds,string nativeDescription,DateTime sdkTimestamp,string sdkDescription)
+            =>nativeMilliseconds==SdkUnixMilliseconds(sdkTimestamp)&&string.Equals(nativeDescription??"",sdkDescription??"",StringComparison.Ordinal);
+        internal static CloudReadResult OpenedContents(bool readSucceeded,byte[] data,object handle,bool metadataMatches,string description)
+        {
+            if(!readSucceeded)return new CloudReadResult{error="Saved Games binary read failed; remote state is unknown."};
+            if(data==null)return new CloudReadResult{error="Saved Games returned no binary data; remote state is unknown."};
+            if(!metadataMatches)return new CloudReadResult{error="Cloud metadata changed during read; retrying discovery is required."};
+            if(data.Length==0&&!string.IsNullOrEmpty(description))return new CloudReadResult{error="Cloud snapshot data is empty but its metadata describes existing content. Backup preserved."};
+            return new CloudReadResult{exists=true,empty=data.Length==0,data=data,handle=handle};
         }
 #if UNITY_ANDROID && !UNITY_EDITOR
         sealed class FreshMetadata {public bool exists;public string description;public long modified;}
@@ -266,13 +285,16 @@ namespace FloodFill.CloudSave
                 if(operation!=generation)return;
                 Trace("OpenSnapshot","SDK callback completed",status.ToString());
                 if(status!=SavedGameRequestStatus.Success){completed(new CloudReadResult{error="Saved Games open: "+status});return;}
-                long modified=new DateTimeOffset(metadata.LastModifiedTimestamp.ToUniversalTime()).ToUnixTimeMilliseconds();
-                if(string.IsNullOrEmpty(choice)&&(modified!=fresh.modified||metadata.Description!=fresh.description)){completed(new CloudReadResult{error="Cloud metadata changed during read; retrying discovery is required."});return;}
+                DateTime sdkTimestamp=metadata.LastModifiedTimestamp;string description=metadata.Description;
+                bool matches=!string.IsNullOrEmpty(choice)||MetadataMatches(fresh.modified,fresh.description,sdkTimestamp,description);
+                Trace("OpenSnapshot","Metadata comparison: nativeMs="+fresh.modified+" sdkUtcMs="+SdkUnixMilliseconds(sdkTimestamp)+" sdkKind="+sdkTimestamp.Kind+" descriptionEqual="+string.Equals(fresh.description??"",description??"",StringComparison.Ordinal)+" match="+matches);
+                // Read the opened snapshot before classifying empty/data/error. A changed timestamp
+                // still prevents writes, while an SDK representation difference no longer does.
                 Trace("ReadSnapshot","SDK read initiated");
                 PlayGamesPlatform.Instance.SavedGame.ReadBinaryData(metadata,(read,data)=>{
                     if(operation!=generation)return;
                     Trace("ReadSnapshot","SDK callback completed",read.ToString());
-                    completed(read==SavedGameRequestStatus.Success?new CloudReadResult{exists=true,data=data,handle=metadata}:new CloudReadResult{error="Saved Games read: "+read});
+                    completed(read==SavedGameRequestStatus.Success?OpenedContents(true,data,metadata,matches,description):new CloudReadResult{error="Saved Games read: "+read});
                 });
             });
         }

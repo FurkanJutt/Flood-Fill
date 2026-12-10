@@ -1,0 +1,41 @@
+GOOGLE PLAY GAMES — METADATA REJECTION FIX
+
+Faulty condition and confirmed cause
+GooglePlaySavedGamesProvider.Open rejected a successful SDK open when:
+    modified != fresh.modified || metadata.Description != fresh.description
+The faulty modified value came from:
+    new DateTimeOffset(metadata.LastModifiedTimestamp.ToUniversalTime()).ToUnixTimeMilliseconds()
+Installed SDK 2.3.0's AndroidSnapshotMetadata.LastModifiedTimestamp calls AndroidJavaConverter.ToDateTime. That converter constructs new DateTime(1970,1,1,0,0,0,0).AddMilliseconds(timestamp), preserving DateTimeKind.Unspecified. The milliseconds are Unix UTC, but ToUniversalTime treats Unspecified as the device's local time and applies its timezone offset. The mismatching field is the converted timestamp, not seconds-versus-milliseconds or played time.
+
+Exact reproduction values
+For UTC 2026-12-11 00:00:00 and a UTC+5 device:
+- Native getLastModifiedTimestamp: 1796947200000 ms.
+- SDK DateTime: 2026-12-11 00:00:00, Kind=Unspecified.
+- Old local-to-UTC conversion: 1796929200000 ms.
+- Incorrect difference: 18,000,000 ms (five hours).
+- Corrected SDK conversion: 1796947200000 ms, exactly matching native metadata.
+These are regression-fixture values, not invented measurements from the Android device. The supplied device report did not include its raw timestamp values. Source inspection and the regression establish the faulty conversion; physical retesting remains necessary to confirm that synchronization now completes on that device.
+
+Implemented correction
+Unspecified SDK timestamps are explicitly marked UTC before conversion. UTC and Local kinds retain their normal behavior. Both APIs still compare exact Unix milliseconds; a real one-millisecond change remains a rejection. Descriptions are read from the same native getDescription method and compared ordinally, with null and empty string normalized as equivalent blank metadata. Nonempty description changes remain protected. Played time is a millisecond-derived TimeSpan in the SDK and was never part of this rejection condition.
+The SDK open/read/manual-conflict workflow is retained. Binary contents are read before classification. Valid nonempty contents still undergo the existing schema, hash, ownership and complete-snapshot validation in CloudSaveService before upload/restore decisions. Actual metadata changes still prevent writes and require rediscovery. Explicit SDK conflict selection still validates candidate hashes; no comparison/conflict safeguard was blindly disabled.
+
+Empty versus corrupt/failed reads
+A successful zero-byte read with blank metadata description is explicitly marked as an empty slot. It can receive a first backup only with an opened handle, no error/conflict, and no remembered remote snapshot/baseline or pending restore/conflict decision. Its handle is retained for the normal commit and exact read-back confirmation.
+Null data and failed reads are unknown/error states, never empty progress. Empty data with a description indicating previous content is rejected. A previously backed-up slot unexpectedly becoming empty is also rejected. Nonempty corrupt data reaches validation and cannot be overwritten as a first save. The creation race check uses the same classification.
+The empty flag is only an internal provider result; the cloud slot and serialized save schema have not changed.
+
+Files changed
+- Assets/FloodFill/CloudSave/Runtime/GooglePlaySavedGamesProvider.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveService.cs
+- Assets/FloodFill/CloudSave/Runtime/CloudSaveModels.cs
+- Assets/FloodFill/CloudSave/Verification/CloudSaveVerification.cs
+- Documents/Google_Play_Games_Cloud_Metadata_Fix.txt (this report)
+No authentication, SDK package, credentials, signing, player data, gameplay, economy, ads or UI design was changed.
+
+Verification
+97 cloud assertions passed in isolated Unity fixtures, with no unhandled Unity errors/exceptions. These include the exact UTC+5 rejection reproduction, UTC/Local/Unspecified representations, null/blank descriptions, genuine timestamp/description changes, unchanged repeated reads, failed/null reads, corrupted data preservation, unexpected empty-slot protection, a fresh empty-slot full backup/commit/read-back confirmation, repeated-sync idempotence and existing divergent/SDK conflict, account-isolation, atomic-restore and session tests.
+The existing splash/startup restore and exactly-once reward suite also passed all 13 assertions (110 assertions across both suites). Android provider compilation against the installed SDK passed. Unsupported-platform compilation without an SDK reference passed. Neither compile produced errors or warnings. Unity Editor compilation also passed.
+
+Remaining physical verification
+On the existing signed Android installation and account, sync without resetting data. Verify OpenSnapshot now proceeds to ReadSnapshot, then validation. An unchanged backup should report Up to date; legitimate local changes should serialize/commit and finish exact read-back confirmation before Last upload updates. Check on UTC+5 and another timezone, and retain the two-device conflict test. Native identity/freshness/owner checks remain required. No physical upload or Android JNI execution was performed here.

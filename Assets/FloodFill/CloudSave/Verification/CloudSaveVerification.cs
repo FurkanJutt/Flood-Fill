@@ -36,7 +36,7 @@ namespace FloodFill.EditorTools
         }
         sealed class Provider:ICloudSaveProvider,ICloudMetadataInspector
         {
-            public readonly Dictionary<string,byte[]> data=new Dictionary<string,byte[]>();public bool Supported=>true;public int reads,writes,inspections;public bool duplicateRead;public string inspectionError;public bool delayCommit,delayRead;public readonly List<Action> pendingReads=new List<Action>();public int resolutions;public readonly Dictionary<string,byte[]> conflicts=new Dictionary<string,byte[]>();public Action releaseCommit;public string nextError;public Auth auth;
+            public readonly Dictionary<string,byte[]> data=new Dictionary<string,byte[]>();public bool Supported=>true;public int reads,writes,inspections;public bool sdkMetadata;public long nativeMilliseconds;public DateTime sdkDate;public string nativeDescription="",sdkDescription="";public bool duplicateRead;public string inspectionError;public bool delayCommit,delayRead;public readonly List<Action> pendingReads=new List<Action>();public int resolutions;public readonly Dictionary<string,byte[]> conflicts=new Dictionary<string,byte[]>();public Action releaseCommit;public string nextError;public Auth auth;
             public void Cancel(){}
             public void Inspect(string slot,Action<CloudMetadataResult> done)
             {inspections++;done(new CloudMetadataResult{error=inspectionError,exists=data.ContainsKey(auth.id),freshness=inspectionError==null?"Fresh":"Unconfirmed"});}
@@ -54,6 +54,7 @@ namespace FloodFill.EditorTools
                         {bytes=expected[0]==a?bytes:other;data[owner]=bytes;conflicts.Remove(owner);resolutions++;other=null;}
                     }
                     var result=new CloudReadResult{exists=bytes!=null,data=bytes,conflictData=other,handle=bytes==null?null:GooglePlaySavedGamesProvider.ByteHash(bytes)};
+                    if(sdkMetadata&&bytes!=null&&other==null)result=GooglePlaySavedGamesProvider.OpenedContents(true,bytes,result.handle,GooglePlaySavedGamesProvider.MetadataMatches(nativeMilliseconds,nativeDescription,sdkDate,sdkDescription),sdkDescription);
                     done(result);if(duplicateRead)done(result);
                 };
                 if(delayRead)pendingReads.Add(respond);else respond();
@@ -169,6 +170,49 @@ namespace FloodFill.EditorTools
             var safe=CloudOperationDiagnostics.Safe("email=test@example.com playerId=123456789012 token=secret-value a_account_test_123456789");
             Check(!safe.Contains("test@example.com")&&!safe.Contains("123456789012")&&!safe.Contains("secret-value")&&!safe.Contains("a_account_test_123456789"),"Structured diagnostic redaction removes addresses, credentials and full player IDs");
         }
+        static IEnumerator MetadataChecks(CloudSaveService service,Provider provider)
+        {
+            var utc=new DateTime(2026,12,11,0,0,0,DateTimeKind.Utc);
+            long native=new DateTimeOffset(utc).ToUnixTimeMilliseconds();
+            var sdk=DateTime.SpecifyKind(utc,DateTimeKind.Unspecified); // Exact installed SDK epoch behavior.
+            var plusFive=TimeZoneInfo.CreateCustomTimeZone("Isolated UTC+5",TimeSpan.FromHours(5),"UTC+5","UTC+5");
+            long old=new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(sdk,plusFive)).ToUnixTimeMilliseconds();
+            Check(native-old==18000000,"Old comparison reproduces the exact five-hour rejection on a UTC+5 device for an unchanged SDK timestamp");
+            Check(GooglePlaySavedGamesProvider.SdkUnixMilliseconds(sdk)==native&&GooglePlaySavedGamesProvider.MetadataMatches(native,null,sdk,""),"SDK Unspecified Unix-epoch time normalizes as UTC; null/empty descriptions are equivalent");
+            Check(GooglePlaySavedGamesProvider.SdkUnixMilliseconds(utc)==native&&GooglePlaySavedGamesProvider.SdkUnixMilliseconds(utc.ToLocalTime())==native,"UTC and Local DateTime kinds retain correct Unix millisecond units and precision");
+            Check(!GooglePlaySavedGamesProvider.MetadataMatches(native+1,"same",sdk,"same")&&!GooglePlaySavedGamesProvider.MetadataMatches(native,"old",sdk,"new"),"A genuine one-millisecond change or nonempty description change remains protected");
+            Check(GooglePlaySavedGamesProvider.OpenedContents(false,Array.Empty<byte>(),new object(),true,"").error!=null&&GooglePlaySavedGamesProvider.OpenedContents(true,null,new object(),true,"").error!=null,"Failed/null binary reads are not classified as empty snapshots");
+            var empty=GooglePlaySavedGamesProvider.OpenedContents(true,Array.Empty<byte>(),new object(),true,"");
+            Check(empty.exists&&empty.empty&&CloudSaveService.CanInitializeEmpty(empty,new CloudSyncMetadata(),false),"Successfully read fresh empty slot allows a first backup without pretending existing valid progress is absent");
+            Check(!CloudSaveService.CanInitializeEmpty(empty,new CloudSyncMetadata{baselineId="previous"},false)&&!CloudSaveService.CanInitializeEmpty(empty,new CloudSyncMetadata(),true),"Known previous progress or a pending conflict blocks replacement of an unexpectedly empty slot");
+            Check(GooglePlaySavedGamesProvider.OpenedContents(true,Array.Empty<byte>(),new object(),true,"Flood Fill snapshot previous").error!=null,"Empty bytes with metadata describing prior progress remain an error");
+
+            int writes=provider.writes;long coins=EconomyService.Coins;byte[] original=provider.data[provider.auth.id];
+            provider.sdkMetadata=true;provider.nativeMilliseconds=native;provider.sdkDate=sdk;
+            provider.nativeDescription=provider.sdkDescription="same metadata";
+            service.RequestSynchronization();yield return Idle(service);
+            service.RequestSynchronization();yield return Idle(service);
+            Check(provider.writes==writes&&!service.Metadata.dirty&&service.State==CloudSyncState.UpToDate,"Unchanged SDK metadata repeatedly proceeds through binary reading, validation and normal comparison without rejection or upload");
+            provider.nativeMilliseconds++;
+            service.RequestSynchronization();yield return Idle(service);
+            Check(provider.writes==writes&&service.Metadata.lastError.Contains("metadata changed"),"Actual native/opened metadata race rejects the read and preserves the remote save");
+            provider.nativeMilliseconds=native;provider.data[provider.auth.id]=new byte[]{1,2,3};
+            service.RequestSynchronization();yield return Idle(service);
+            Check(provider.writes==writes&&EconomyService.Coins==coins&&service.Metadata.dirty,"Corrupted nonempty opened data reaches validation and cannot be overwritten as an empty first save");
+            provider.data[provider.auth.id]=original;service.RequestSynchronization();yield return Idle(service);
+            provider.nativeDescription=provider.sdkDescription="";provider.data[provider.auth.id]=Array.Empty<byte>();
+            service.RequestSynchronization();yield return Idle(service);
+            Check(provider.writes==writes&&service.Metadata.lastError.Contains("unexpectedly empty"),"A previously backed-up slot becoming empty is never blindly reinitialized");
+            // New isolated remote-slot fixture, with no remembered cloud history. Never real player data.
+            service.Metadata.remoteId=service.Metadata.baselineId=service.Metadata.baselineHash=null;
+            service.RequestSynchronization();yield return Idle(service);
+            var confirmed=CloudSnapshotCodec.Decode(provider.data[provider.auth.id],provider.auth.id,32000000,3000000);
+            Check(provider.writes==writes+1&&!service.Metadata.dirty&&confirmed.snapshotId==service.Metadata.baselineId&&service.Metadata.lastUploadUtc!=null,"Fresh empty-slot first backup completes commit and exact read-back confirmation through the full service workflow");
+            service.RequestSynchronization();yield return Idle(service);
+            Check(provider.writes==writes+1&&EconomyService.Coins==coins,"Repeated reads of that initialized slot do not upload again or duplicate currency");
+            measurements.Add("Metadata fixture: nativeMs="+native+"; old UTC+5 conversion="+old+"; correctedSdkMs="+GooglePlaySavedGamesProvider.SdkUnixMilliseconds(sdk)+"; delta="+(native-old)+" ms.");
+            provider.sdkMetadata=false;
+        }
         static IEnumerator TimeoutAndInspectionChecks(CloudSaveService service,Provider provider)
         {
             var config=service.Configuration;float timeout=config.requestTimeout,startup=config.startupDiscoveryTimeout;float scaled=Time.timeScale;
@@ -247,6 +291,7 @@ namespace FloodFill.EditorTools
             Check(provider.writes==1&&!service.Metadata.dirty&&provider.data.ContainsKey(authProvider.id),"First backup occurs only after confirmed remote absence and confirmed upload");
             int writes=provider.writes;service.RequestSynchronization();yield return Idle(service);Check(provider.writes==writes,"Sync Now does not upload unchanged snapshots");
             yield return TimeoutAndInspectionChecks(service,provider);
+            yield return MetadataChecks(service,provider);
             ChangeLocal(11);provider.delayCommit=true;service.RequestSynchronization();while(provider.releaseCommit==null)yield return null;
             ChangeLocal(7);provider.releaseCommit();provider.releaseCommit=null;yield return Idle(service);
             Check(service.Metadata.dirty,"Changes made during an upload remain dirty after the older snapshot completes");

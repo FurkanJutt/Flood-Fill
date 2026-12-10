@@ -173,6 +173,8 @@ namespace FloodFill.CloudSave
         {
             if(stopping||token!=generation)return false;auth?.RefreshAuthenticatedIdentity();return token==generation&&Owner==owner&&Metadata?.ownerId==owner;
         }
+        internal static bool CanInitializeEmpty(CloudReadResult read,CloudSyncMetadata metadata,bool pending)
+            =>read.error==null&&read.exists&&read.empty&&read.data!=null&&read.data.Length==0&&read.handle!=null&&!read.HasConflict&&!pending&&string.IsNullOrEmpty(metadata.remoteId)&&string.IsNullOrEmpty(metadata.baselineId);
         IEnumerator Synchronize()
         {
             // Yield first so StartCoroutine assigns the operation handle before synchronous fake/SDK callbacks.
@@ -209,6 +211,12 @@ namespace FloodFill.CloudSave
             while(read==null){if(!Current(token,owner))yield break;yield return null;}
             if(!Current(token,owner))yield break;
             if(read.error!=null){Fail(read.error,read.error.StartsWith("Play Games account changed",StringComparison.Ordinal));Finish();yield break;}
+            if(read.empty)
+            {
+                if(!CanInitializeEmpty(read,Metadata,PendingDecision)){Fail("An existing cloud backup is unexpectedly empty or unreadable. It will not be replaced.",true);Finish();yield break;}
+                // Confirmed fresh empty slot, not existing progress. Retain its opened handle.
+                read.exists=false;
+            }
             if(serial!=dirtySerial)
             {
                 yield return CaptureAsync((snapshot,error)=>{local=snapshot;captureError=error;});
