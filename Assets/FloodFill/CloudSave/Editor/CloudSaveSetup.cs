@@ -133,6 +133,44 @@ namespace FloodFill.EditorTools
             }
             finally{PrefabUtility.UnloadPrefabContents(root);}
         }
+        static string Overrides(CloudSaveUI view)
+        {
+            var mods=PrefabUtility.GetPropertyModifications(view.gameObject)??Array.Empty<PropertyModification>();
+            return string.Join("\n",mods.Select(m=>(m.target!=null?GlobalObjectId.GetGlobalObjectIdSlow(m.target).ToString():"null")+"|"+m.propertyPath+"|"+m.value+"|"+(m.objectReference!=null?GlobalObjectId.GetGlobalObjectIdSlow(m.objectReference).ToString():"null")).OrderBy(x=>x,StringComparer.Ordinal));
+        }
+        internal static CloudSaveUI EnsureCloudUI(Transform parent)
+        {
+            var views=parent.GetComponentsInChildren<CloudSaveUI>(true);
+            if(views.Length==0)return ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Prefabs/CloudSaveUI.prefab"),parent)).GetComponent<CloudSaveUI>();
+            var retained=views[0];string overrides=Overrides(retained);
+            // Preserve any distinct authored customization instead of deleting it speculatively.
+            foreach(var duplicate in views.Skip(1))
+                if(PrefabUtility.GetCorrespondingObjectFromSource(duplicate)!=PrefabUtility.GetCorrespondingObjectFromSource(retained)||Overrides(duplicate)!=overrides)
+                    throw new InvalidOperationException("Cloud Save UI copies contain different overrides. They were preserved for review.");
+            foreach(var duplicate in views.Skip(1))UnityEngine.Object.DestroyImmediate(duplicate.gameObject);
+            return retained;
+        }
+        public static void RepairCanvasBatch()
+        {
+            if(!Application.isBatchMode||!Application.dataPath.Contains("/tmp/"))throw new InvalidOperationException("Disposable authoring project required.");
+            string path=UI+"FloodFillCanvas.prefab";var root=PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var safe=root.transform.Find("SafeArea");int before=safe.GetComponentsInChildren<CloudSaveUI>(true).Length;
+                var retained=EnsureCloudUI(safe);
+                if(EnsureCloudUI(safe)!=retained||safe.GetComponentsInChildren<CloudSaveUI>(true).Length!=1)throw new InvalidOperationException("Repeated setup duplicated the cloud UI.");
+                string authoredName=retained.name;retained.name="RenamedCloudPanel";
+                if(EnsureCloudUI(safe)!=retained||safe.GetComponentsInChildren<CloudSaveUI>(true).Length!=1)throw new InvalidOperationException("Renaming duplicated the cloud UI.");
+                retained.name=authoredName;
+                foreach(var button in retained.GetComponentsInChildren<Button>(true))
+                    for(int i=0;i<button.onClick.GetPersistentEventCount();i++)
+                        if(button.onClick.GetPersistentTarget(i) is CloudSaveUI target&&target!=retained)throw new InvalidOperationException("Button references a removed duplicate.");
+                PrefabUtility.SaveAsPrefabAsset(root,path);
+                System.IO.File.WriteAllText("/tmp/CloudSaveUICleanup.txt","PASS: "+before+" copies reduced to one; repeated setup and renamed-object setup retain the same instance; button callbacks target the retained controller.");
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
+            AssetDatabase.SaveAssets();EditorApplication.Exit(0);
+        }
         static void InstallCanvas()
         {
             var root=PrefabUtility.LoadPrefabContents(UI+"FloodFillCanvas.prefab");
@@ -140,7 +178,7 @@ namespace FloodFill.EditorTools
             {
                 var ui=root.GetComponent<MobileUI>();var settings=root.GetComponentInChildren<SettingsPanel>(true);
                 settings.GetComponent<PromptMotion>().componentGroups=settings.generalRows.Select(row=>new PromptMotion.ComponentGroup{label=row.name,elements=new Transform[]{row}}).ToArray();
-                var safe=root.transform.Find("SafeArea");if(safe.Find("CloudSaveRoot")==null)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Prefabs/CloudSaveUI.prefab"),safe);
+                var safe=root.transform.Find("SafeArea");EnsureCloudUI(safe);
                 var serialized=new SerializedObject(ui);var dev=(GameObject)serialized.FindProperty("developmentTools").objectReferenceValue;
                 if(dev!=null&&dev.transform.Find("CloudDiagnosticsEntry")==null)
                 {

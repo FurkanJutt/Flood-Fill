@@ -254,7 +254,7 @@ namespace FloodFill.EditorTools
         {
             MobileUI ui;GameManager game;while((ui=Object.FindAnyObjectByType<MobileUI>())==null||!ui.IsBuilt||(game=Object.FindAnyObjectByType<GameManager>())==null||!game.IsReady)yield return null;
             var service=CloudSaveService.Instance;Check(service!=null&&service.State==CloudSyncState.Unsupported,"Unsupported Editor keeps normal local persistence and does not request Saved Games");
-            var cloud=ui.GetComponentInChildren<CloudSaveUI>(true);Check(cloud!=null,"Actual canvas contains the authored cloud UI prefab");
+            var cloud=ui.GetComponentInChildren<CloudSaveUI>(true);Check(cloud!=null&&ui.GetComponentsInChildren<CloudSaveUI>(true).Length==1,"Actual canvas contains exactly one authored cloud UI controller");
             Check(ui.GetComponentsInChildren<UIActionBinding>(true).Any(b=>b.action==UIAction.CloudSave)&&ui.GetComponentsInChildren<UIActionBinding>(true).Any(b=>b.action==UIAction.CloudDiagnostics),"Settings and Development Tools entries are wired in the actual canvas");
             Check(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FloodFill/CloudSave/Resources/CloudSaveService.prefab")!=null,"Cloud service is an authored persistent prefab");
             var auth=GooglePlayGamesManager.Instance;var authProvider=new Auth();auth.ConfigureVerification(authProvider);auth.AuthenticateOnStartup();var provider=new Provider{auth=authProvider};service.ConfigureVerification(provider,authProvider.id);
