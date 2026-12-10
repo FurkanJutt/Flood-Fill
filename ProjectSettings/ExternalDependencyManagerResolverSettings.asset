@@ -70,7 +70,7 @@ MonoBehaviour:
       value: 
   versionHandler:
     verboseLogging:
-      value: 0
+      value: 1
     enabled:
       value: 1
     cleanUpPromptEnabled:
