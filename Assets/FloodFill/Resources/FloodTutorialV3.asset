@@ -1,0 +1,289 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b5061978e624df2926fc77677472729, type: 3}
+  m_Name: FloodTutorialV3
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.ThreeD.Tutorial.TutorialConfiguration
+  definitionVersion: 3
+  reminderSeconds: 6
+  independentHintSeconds: 15
+  guidanceCooldown: 12
+  solverSuggestionSeconds: 45
+  handDuration: 0.7
+  transitionDuration: 0.18
+  lessons:
+  - level: 1
+    title: The basics
+    introduction: Make the entire connected board one color.
+    colors: 000000000100000002000000030000000000000001000000020000000300000000000000010000000200000003000000000000000100000002000000030000000000000001000000020000000300000000000000ffffffffffffffff0300000000000000ffffffffffffffff03000000000000000100000002000000030000000000000001000000020000000300000000000000ffffffffffffffff0300000000000000ffffffffffffffff030000000000000001000000020000000300000000000000010000000200000003000000000000000100000002000000030000000000000001000000020000000300000000000000010000000200000003000000
+    target: 60
+    color: 1
+    mergeColor: 2
+    witnessRegions: 000000000000000000000000
+    witnessColors: 010000000200000003000000
+    goals:
+    - id: tutorial.v1.1.moves
+      type: 0
+      target: 9
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.1.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 3
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.1.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 5
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  - level: 2
+    title: Color Blast
+    introduction: Color Blast changes a cube and its occupied face-neighbors to your
+      color. The hollow shell can have fewer than seven targets. Try one FREE demonstration.
+    colors: 010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff04000000010000000200000005000000040000000100000002000000050000000400000001000000ffffffffffffffff0400000001000000ffffffffffffffff040000000100000002000000050000000400000001000000020000000500000004000000010000000200000005000000040000000100000002000000050000000400000001000000020000000500000004000000
+    target: 61
+    color: 1
+    mergeColor: 5
+    witnessRegions: 000000000000000000000000
+    witnessColors: 020000000500000004000000
+    goals:
+    - id: tutorial.v1.2.moves
+      type: 0
+      target: 9
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.2.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 4
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.2.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 0
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  - level: 3
+    title: Smart Hint
+    introduction: Smart Hint recommends a useful next move. Your tutorial demonstration
+      is FREE and you play the move yourself.
+    colors: 020000000300000004000000050000000200000003000000040000000500000002000000030000000400000005000000020000000300000004000000050000000200000003000000040000000500000002000000ffffffffffffffff0500000002000000ffffffffffffffff05000000020000000300000004000000050000000200000003000000040000000500000002000000ffffffffffffffff0500000002000000ffffffffffffffff050000000200000003000000040000000500000002000000030000000400000005000000020000000300000004000000050000000200000003000000040000000500000002000000030000000400000005000000
+    target: 60
+    color: 3
+    mergeColor: 4
+    witnessRegions: 000000000000000000000000
+    witnessColors: 030000000400000005000000
+    goals:
+    - id: tutorial.v1.3.moves
+      type: 0
+      target: 9
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.3.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 5
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.3.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  - level: 4
+    title: Color Merge
+    introduction: Color Merge changes every block of one color across the entire
+      puzzle, including disconnected groups and hidden sides. Select a source, select
+      another existing destination color, then confirm. It uses no normal move, and
+      can be used once per attempt.
+    colors: 040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff02000000040000000500000004000000020000000400000005000000040000000200000004000000ffffffffffffffff0200000004000000ffffffffffffffff020000000400000005000000040000000200000004000000050000000400000002000000040000000500000004000000020000000400000005000000040000000200000004000000050000000400000002000000
+    target: 61
+    color: 4
+    mergeColor: 5
+    witnessRegions: 0100000000000000
+    witnessColors: 0400000002000000
+    goals:
+    - id: tutorial.v1.4.moves
+      type: 0
+      target: 8
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.4.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 2
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.4.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 3
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  - level: 5
+    title: Undo
+    introduction: Undo reverses your last eligible board action and returns its move.
+      We will make a safe move and undo it for FREE.
+    colors: 030000000400000000000000020000000300000004000000000000000200000003000000040000000000000002000000030000000400000000000000020000000300000004000000000000000200000003000000ffffffffffffffff0200000003000000ffffffffffffffff02000000030000000400000000000000020000000300000004000000000000000200000003000000ffffffffffffffff0200000003000000ffffffffffffffff020000000300000004000000000000000200000003000000040000000000000002000000030000000400000000000000020000000300000004000000000000000200000003000000040000000000000002000000
+    target: 60
+    color: 5
+    mergeColor: 0
+    witnessRegions: 000000000000000000000000
+    witnessColors: 040000000000000002000000
+    goals:
+    - id: tutorial.v1.5.moves
+      type: 0
+      target: 9
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.5.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 2
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.5.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  - level: 6
+    title: Auto Solver
+    introduction: 'Auto Solver can finish a board automatically when a validated
+      solution fits your remaining moves. It is optional: you can complete this lesson
+      yourself.'
+    colors: 050000000000000001000000040000000500000000000000010000000400000005000000000000000100000004000000050000000000000001000000040000000500000000000000010000000400000005000000ffffffffffffffff0400000005000000ffffffffffffffff04000000050000000000000001000000040000000500000000000000010000000400000005000000ffffffffffffffff0400000005000000ffffffffffffffff040000000500000000000000010000000400000005000000000000000100000004000000050000000000000001000000040000000500000000000000010000000400000005000000000000000100000004000000
+    target: 60
+    color: 0
+    mergeColor: 1
+    witnessRegions: 000000000000000000000000
+    witnessColors: 000000000100000004000000
+    goals:
+    - id: tutorial.v1.6.moves
+      type: 0
+      target: 9
+      deadline: 0
+      color: -1
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.6.color
+      type: 1
+      target: 0
+      deadline: 0
+      color: 4
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+    - id: tutorial.v1.6.paint
+      type: 6
+      target: 3
+      deadline: 0
+      color: 3
+      count: 0
+      seconds: 0
+      estimatedTiming: 0
+  steps:
+  - lesson: 6
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 6
+    id: solver-info
+    nextStep: 
+    instruction: Auto Solver is optional. Use it when you are stuck on any level.
+  - lesson: 5
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 5
+    id: intro
+    nextStep: 
+    instruction: Undo reverses your last eligible board action and returns its move.
+      We will make a safe move and undo it.
+  - lesson: 5
+    id: undo
+    nextStep: 
+    instruction: Press Undo. It returns the last action and move. It does not rewind
+      time or refund spent power-ups. Only one action is kept.
+  - lesson: 3
+    id: independent
+    nextStep: 
+    instruction: Your turn! Merge regions and finish the board.
+  - lesson: 3
+    id: hint-follow
+    nextStep: 
+    instruction: Choose the recommended color and tap the highlighted region.
+  - lesson: 3
+    id: hint
+    nextStep: 
+    instruction: Press Smart Hint for most optimal move recommendation.
+  - lesson: 3
+    id: intro
+    nextStep: 
+    instruction: Smart Hint recommends a useful next move.
+  - lesson: 1
+    id: reset-view
+    nextStep: 
+    instruction: "Double-tap anywhere to reset the board\u2019s position and zoom."
+  - lesson: 1
+    id: zoom
+    nextStep: 
+    instruction: Pinch to zoom.
+  - lesson: 1
+    id: pan
+    nextStep: 
+    instruction: Drag with two fingers to pan.
+  - lesson: 1
+    id: orbit
+    nextStep: 
+    instruction: Drag with one finger to rotate the board.

@@ -51,7 +51,7 @@ namespace FloodFill.EditorTools
                 if(advanced)
                 {
                 var serialized=new SerializedObject(config);serialized.Update();EditorGUILayout.PropertyField(serialized.FindProperty("definitionVersion"));
-                foreach(string key in new[]{"reminderSeconds","independentHintSeconds","guidanceCooldown","solverSuggestionSeconds","handDuration","transitionDuration","lessons","steps"})EditorGUILayout.PropertyField(serialized.FindProperty(key),true);
+                foreach(string key in new[]{"reminderSeconds","independentHintSeconds","guidanceCooldown","solverSuggestionSeconds","solverGuidanceSeconds","handDuration","transitionDuration","lessons","steps"})EditorGUILayout.PropertyField(serialized.FindProperty(key),true);
                 serialized.ApplyModifiedProperties();
                 if(GUILayout.Button("Validate Authored Definitions"))
                 {

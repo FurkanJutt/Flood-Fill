@@ -20,14 +20,14 @@ namespace FloodFill.ThreeD.Tutorial
         private TutorialConfiguration Config=>activeConfiguration!=null?activeConfiguration:configuration;
         public TutorialLesson CurrentLesson=>Config.Lesson(State.level);
         private void SelectDefinitionVersion(int version)
-        {activeConfiguration=version==1?Resources.Load<TutorialConfiguration>("FloodTutorialLegacy"):version==2?Resources.Load<TutorialConfiguration>("FloodTutorialV2"):null;}
+        {activeConfiguration=version==1?Resources.Load<TutorialConfiguration>("FloodTutorialLegacy"):version==2?Resources.Load<TutorialConfiguration>("FloodTutorialV2"):version==3?Resources.Load<TutorialConfiguration>("FloodTutorialV3"):null;}
         public TutorialPresenter presenter;
         public GameManager game;
         public MobileUI ui;
         public TutorialState State=>game!=null?game.TutorialState:null;
         public bool Active=>State!=null&&(State.context==TutorialContext.Onboarding||State.context==TutorialContext.Practice);
         public bool Reading=>Active&&(State.step=="objective"||State.step=="intro"||State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||State.step=="solver-info");
-        private float idle, cooldown, struggle, gestureAmount, presentationUntil;
+        private float withoutProgress, idle, cooldown, struggle, gestureAmount, presentationUntil;
         public bool PresentationActive=>Active&&(game.BoardManager.MergeVisualsPending||Time.time<Mathf.Max(presentationUntil,game.BoardManager.VisualsSettledAt));
         private bool routed, ready, refreshing, recovery;
         private string displayed, focusStep, focusAttempt;
@@ -109,7 +109,7 @@ namespace FloodFill.ThreeD.Tutorial
             }
             activeConfiguration=null;
             // New lessons use the current curriculum; old compatible checkpoints select their own configuration on resume.
-            ready=false;displayed=null;idle=struggle=cooldown=0;
+            ready=false;displayed=null;withoutProgress=idle=struggle=cooldown=0;
             game.TutorialState=new TutorialState{context=context,level=level,curriculumVersion=3,definitionVersion=Config.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=TutorialPolicy.IntroducedMask(level),step=level==1?"objective":"intro"};
             game.StartTutorialLevel(level,game.TutorialState);ui.EnterTutorialHUD();
         }
@@ -118,8 +118,9 @@ namespace FloodFill.ThreeD.Tutorial
         {
             if(!Active)return;
             int level=State.level;var context=State.context;
+            if(level==6)activeConfiguration=null; // A deliberate restart uses the current final lesson.
             game.TutorialState=new TutorialState{context=context,level=level,curriculumVersion=3,definitionVersion=Config.definitionVersion,attemptId=Guid.NewGuid().ToString("N"),introducedMask=TutorialPolicy.IntroducedMask(level),step=level==1?"objective":"intro"};
-            ready=false;displayed=null;idle=struggle=0;game.TutorialReading=true;
+            ready=false;displayed=null;withoutProgress=idle=struggle=0;game.TutorialReading=true;
             if(context==TutorialContext.Practice)State.practiceStock=new[]{PowerUpInventory.Quantity(PowerUpKind.ColorMerge),PowerUpInventory.Quantity(PowerUpKind.SmartHint),PowerUpInventory.Quantity(PowerUpKind.ColorBlast),PowerUpInventory.Quantity(PowerUpKind.Undo)};
         }
         public bool Demonstration(PowerUpKind kind)
@@ -164,14 +165,14 @@ namespace FloodFill.ThreeD.Tutorial
             {
                 presenter.Hide();
                 if(!State.independentPromptDismissed){State.independentPromptDismissed=true;game.CheckpointTutorial();}
-                if(game.PowerUps!=null&&game.PowerUps.TutorialAdvisory)game.PowerUps.CancelActivePowerUp();
+                if(game.PowerUps!=null&&game.PowerUps.TutorialAdvisory&&!(State.level==6&&game.PowerUps.State==PowerUpState.HintDisplayed))game.PowerUps.CancelActivePowerUp();
             }
         }
         public void ColorSelected(int color)
         {if(Active&&State.step=="choose"&&color==Config.Lesson(State.level).color)Advance("recolor");}
         public void ActionCommitted(int kind,VoxelCell target,int color)
         {
-            if(!Active)return;
+            if(!Active)return;withoutProgress=0;
             if(State.step!="independent")presentationUntil=game.BoardManager.VisualsSettledAt;
             if(kind>=0&&Demonstration((PowerUpKind)kind))
             {
@@ -300,8 +301,15 @@ namespace FloodFill.ThreeD.Tutorial
             idle+=Time.unscaledDeltaTime;struggle+=Time.unscaledDeltaTime;cooldown=Mathf.Max(0,cooldown-Time.unscaledDeltaTime);
             if(State.step!="independent")
             {if(idle>=configuration.reminderSeconds){presenter.Remind();idle=0;}return;}
-            if(State.level==6&&struggle>=configuration.solverSuggestionSeconds&&idle>=configuration.independentHintSeconds)
-            {presenter.Show("Need help? Auto Solver is optional. It can finish a board only when a validated solution fits your moves.",false,ui.TutorialSolverTarget,false,belowTarget:true);struggle=float.NegativeInfinity;idle=0;return;}
+            if(State.level==6)
+            {
+                // Looking around or selecting colors is not progress. A successful
+                // board action resets this timer; reading, pauses and animations do not count.
+                withoutProgress+=Time.unscaledDeltaTime;
+                if(withoutProgress>=configuration.solverGuidanceSeconds)
+                {withoutProgress=0;idle=0;game.PowerUps.ShowTutorialGuidance();return;}
+                return;
+            }
             if(idle>=configuration.independentHintSeconds&&cooldown<=0)
             {idle=0;cooldown=configuration.guidanceCooldown;game.PowerUps.ShowTutorialGuidance();}
         }
@@ -377,7 +385,7 @@ namespace FloodFill.ThreeD.Tutorial
         public void LaunchForTesting(int level)
         {if(!ProfilePaths.IsIsolatedRoot(ProfilePaths.EditorTestRoot))throw new InvalidOperationException("Isolated profile required.");game.TutorialState=null;Launch(level,TutorialContext.Practice);}
 #endif
-        public void ForceReminder(){if(Active){idle=configuration.independentHintSeconds;cooldown=0;displayed=null;}}
+        public void ForceReminder(){if(Active){idle=configuration.independentHintSeconds;withoutProgress=configuration.solverGuidanceSeconds;cooldown=0;displayed=null;}}
         private void OnDestroy(){if(Instance==this)Instance=null;}
     }
 }

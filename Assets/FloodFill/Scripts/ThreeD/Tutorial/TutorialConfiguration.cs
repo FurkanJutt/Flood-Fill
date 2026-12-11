@@ -26,6 +26,7 @@ namespace FloodFill.ThreeD.Tutorial
     {
         public int definitionVersion=1;
         public float reminderSeconds=6, independentHintSeconds=15, guidanceCooldown=12, solverSuggestionSeconds=45;
+        [Min(.1f),Tooltip("Lesson 6: active play time without a committed move before a free next-move guide.")] public float solverGuidanceSeconds=5;
         public float handDuration=.7f, transitionDuration=.18f;
         public TutorialLesson[] lessons;
         [Tooltip("Optional semantic step text/ordering overrides. Empty nextStep preserves the approved teaching flow.")]
@@ -69,13 +70,13 @@ namespace FloodFill.ThreeD.Tutorial
         public TutorialLesson Lesson(int level)=>lessons[Mathf.Clamp(level-1,0,lessons.Length-1)];
         public NumberedLevelDefinition Definition(int level,Color[] palette)
         {
-            var lesson=Lesson(level);var cells=new System.Collections.Generic.List<VoxelSaveData>();
-            for(int logical=0;logical<64;logical++)if(lesson.colors[logical]>=0)cells.Add(new VoxelSaveData{x=logical%4,y=logical/4%4,z=logical/16,colorIndex=lesson.colors[logical],starting=logical==60});
+            var lesson=Lesson(level);int start=level==6&&definitionVersion>=4?0:60;var cells=new System.Collections.Generic.List<VoxelSaveData>();
+            for(int logical=0;logical<64;logical++)if(lesson.colors[logical]>=0)cells.Add(new VoxelSaveData{x=logical%4,y=logical/4%4,z=logical/16,colorIndex=lesson.colors[logical],starting=logical==start});
             // Mark the complete initial component, as required by the existing restore contract.
-            var seen=new System.Collections.Generic.HashSet<int>{60};var queue=new System.Collections.Generic.Queue<int>();queue.Enqueue(60);
-            while(queue.Count>0){int i=queue.Dequeue();foreach(int j in Neighbors(i))if(lesson.colors[j]==lesson.colors[60]&&seen.Add(j))queue.Enqueue(j);}
+            var seen=new System.Collections.Generic.HashSet<int>{start};var queue=new System.Collections.Generic.Queue<int>();queue.Enqueue(start);
+            while(queue.Count>0){int i=queue.Dequeue();foreach(int j in Neighbors(i))if(lesson.colors[j]==lesson.colors[start]&&seen.Add(j))queue.Enqueue(j);}
             foreach(var v in cells){int i=v.x+4*(v.y+4*v.z);v.captured=seen.Contains(i);v.covered=v.captured;}
-            var board=new VoxelBoardSaveData{width=4,height=4,depth=4,volumeMode=0,generationSeed=LevelProgression.Seed(0,0,level),currentPlayerColor=lesson.colors[60],voxels=cells.ToArray()};
+            var board=new VoxelBoardSaveData{width=4,height=4,depth=4,volumeMode=0,generationSeed=LevelProgression.Seed(0,0,level),currentPlayerColor=lesson.colors[start],voxels=cells.ToArray()};
             var d=new NumberedLevelDefinition{id=SessionPersistence.LevelId(0,0,level),level=level,mode=0,difficulty=0,seed=board.generationSeed,board=board,palette=(Color[])palette.Clone(),goals=lesson.goals??Array.Empty<SecondaryGoalDefinition>(),witnessRegions=lesson.witnessRegions,witnessColors=lesson.witnessColors,progressionVersion=LevelProgression.Rules.configurationVersion,generationParameters="Authored tutorial v"+definitionVersion};
             if(!RegionGraph.TryBuild(d.Snapshot(),out var graph))throw new InvalidOperationException("Invalid teaching graph.");
             d.regionCount=graph.RegionCount;d.initialCaptured=seen.Count;

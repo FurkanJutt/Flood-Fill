@@ -16,6 +16,7 @@ namespace FloodFill.EditorTools
     public static class TutorialVerification
     {
         static int checks, stage, lastLevel, followCount, solverStock;static double deadline;static string root,baseline,ordinary;static long coins,diamonds;static int[] stock;
+        static int finalGuidanceStage,finalHintStock;static double finalGuidanceStarted;
         static VoxelBoardSaveData beforeUndo;static TutorialManager t;static GameManager game;
         static void Check(bool value,string message){checks++;if(!value)throw new Exception(message);}
         public static void BeginBatch()
@@ -197,6 +198,14 @@ namespace FloodFill.EditorTools
                         if(lastLevel==2)VerifyResponsivePowerUpLayout(bar);
                         Check(game.CurrentAchievementAttempt==null,"Tutorial does not create an achievement attempt");
                         Check(game.BoardManager.TotalVoxelCount==56&&game.SelectedBoardSize==4,"Teaching board retains shell geometry");
+                        if(lastLevel==6)
+                        {
+                            Check(game.BoardManager.TryCreateSolverSnapshot(out var normalSnapshot)&&normalSnapshot.Colors.Distinct().Count()==6,"Final tutorial uses all six normal level colors");
+                            var expected=new System.Random(unchecked(LevelProgression.Seed(0,0,6)^0x5F3759DF));
+                            for(int x=0;x<4;x++)for(int y=0;y<4;y++)for(int z=0;z<4;z++)if(x==0||x==3||y==0||y==3||z==0||z==3)
+                                Check(t.CurrentLesson.colors[x+4*(y+4*z)]==expected.Next(0,6),"Final tutorial matches regular level seeded colors");
+                            Check(t.configuration.Definition(6,game.TutorialPalette).board.voxels.Single(v=>v.starting).x==0,"Final tutorial uses the regular starting corner");
+                        }
                         for(int kind=0;kind<4;kind++)Check(TutorialPolicy.Visible((PowerUpKind)kind)==(lastLevel>=TutorialPolicy.LessonFor((PowerUpKind)kind)),"Progressive control visibility "+lastLevel+"/"+kind);
                         // Exercise both stock boundaries without developer Add methods or real player data.
                         if(lastLevel==2||lastLevel==4)
@@ -312,6 +321,21 @@ namespace FloodFill.EditorTools
                                 typeof(TutorialManager).GetMethod("Refresh",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(t,null);
                                 Check(!t.presenter.panel.activeSelf&&game.MoveCount==beforeMoves,"Refresh does not restore a dismissed prompt or consume a move");
                                 Check(SessionPersistence.TryLoad(out var dismissed)&&dismissed.tutorial.independentPromptDismissed,"Final prompt dismissal is checkpointed");
+                            }
+                            if(lastLevel==6&&finalGuidanceStage<3)
+                            {
+                                var clock=typeof(TutorialManager).GetField("withoutProgress",BindingFlags.NonPublic|BindingFlags.Instance);
+                                if(finalGuidanceStage==0){clock.SetValue(t,0f);finalGuidanceStarted=Time.realtimeSinceStartupAsDouble;finalHintStock=PowerUpInventory.Quantity(PowerUpKind.SmartHint);finalGuidanceStage=1;return;}
+                                double waited=Time.realtimeSinceStartupAsDouble-finalGuidanceStarted;
+                                if(waited<4){t.Activity();return;}
+                                if(finalGuidanceStage==1){Check(game.PowerUps.State==PowerUpState.Idle,"Final tutorial does not guide before five seconds");finalGuidanceStage=2;}
+                                if(game.PowerUps.State!=PowerUpState.HintDisplayed){if(waited>20)throw new Exception("Final tutorial failed to guide after five seconds without a move.");return;}
+                                Check(waited>=5&&game.PowerUps.TutorialAdvisory&&game.PowerUps.CurrentHint!=null,"Five seconds without progress produces a free concrete next-move guide despite other activity");
+                                Check(PowerUpInventory.Quantity(PowerUpKind.SmartHint)==finalHintStock,"Automatic guidance consumes no hint stock");
+                                var recommendation=game.PowerUps.CurrentHint;game.SelectColor(recommendation.color);
+                                Check(game.PowerUps.TutorialAdvisory&&game.PowerUps.CurrentHint==recommendation,"Choosing the suggested color preserves the guide");
+                                int before=game.MoveCount;game.ExecuteHintMove(game.BoardManager.CellAtLogical(recommendation.targetLogical),recommendation.color);
+                                Check(game.MoveCount==before+1&&(float)clock.GetValue(t)<.5f,"Following the guide remains a manual move and resets the progress timer");finalGuidanceStage=3;return;
                             }
                             SolveMove();return;
                     }
