@@ -584,6 +584,7 @@ namespace FloodFill.ThreeD
         public void StartSelectedLevel(int mode, int difficulty, int level)
         {
             if(Tutorial.TutorialPolicy.Active){if(Tutorial.TutorialPolicy.Practice)Tutorial.TutorialPolicy.Owner.ExitPractice();else return;}
+            if(TryStartSelectedTutorial(mode,difficulty,level))return;
             started = true;
             if (!manager.StartNumberedLevel(mode,difficulty,level)) { started = false; return; }
             Show(hud);

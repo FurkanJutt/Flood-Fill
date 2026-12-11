@@ -15,7 +15,12 @@ namespace FloodFill.ThreeD
             get
             {
 #if UNITY_EDITOR
-                if(!string.IsNullOrEmpty(EditorTestRoot))return EditorTestRoot;
+                string selected=UnityEditor.SessionState.GetString(SessionKey,"");
+                if(!string.IsNullOrEmpty(selected))
+                {
+                    if(!IsIsolatedRoot(selected))throw new InvalidOperationException("The selected test profile is invalid. Refusing to fall back to real player data.");
+                    return selected;
+                }
 #endif
                 return Application.persistentDataPath;
             }
@@ -24,7 +29,8 @@ namespace FloodFill.ThreeD
         public static string UnroutedKey(string key)
         {
 #if UNITY_EDITOR
-            var root=EditorTestRoot;
+            var root=UnityEditor.SessionState.GetString(SessionKey,"");
+            if(!string.IsNullOrEmpty(root)&&!IsIsolatedRoot(root))throw new InvalidOperationException("The selected test profile is invalid. Refusing to use real player preferences.");
             if(!string.IsNullOrEmpty(root))
             {
                 if(cachedRoot!=root){cachedRoot=root;using(var sha=SHA256.Create())cachedPrefix="FloodFill.EconomyTest."+BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(root))).Replace("-","")+".";}
@@ -37,13 +43,13 @@ namespace FloodFill.ThreeD
         private static string cachedRoot,cachedPrefix;
         private const string SessionKey="FloodFill.SelectedEconomyTestRoot";
         public static string EditorTestRoot {get{var root=UnityEditor.SessionState.GetString(SessionKey,"");return IsIsolatedRoot(root)?root:"";}}
-        public static string TestBase=>Path.GetFullPath(Path.Combine("UserSettings","FloodEconomyTests"));
+        public static string TestBase=>Path.GetFullPath(Path.Combine(Application.dataPath,"..","UserSettings","FloodEconomyTests"));
         public static bool IsIsolatedRoot(string root)
         {
             if(string.IsNullOrWhiteSpace(root))return false;
             string full=Path.GetFullPath(root);if(Path.GetDirectoryName(full)!=TestBase)return false;
             var dir=new DirectoryInfo(full);
-            while(dir!=null&&dir.FullName.StartsWith(Path.GetFullPath("UserSettings"),StringComparison.Ordinal))
+            while(dir!=null&&dir.FullName.StartsWith(Path.GetFullPath(Path.Combine(Application.dataPath,"..","UserSettings")),StringComparison.Ordinal))
             {if(dir.Exists&&(dir.Attributes&FileAttributes.ReparsePoint)!=0)return false;dir=dir.Parent;}
             return true;
         }

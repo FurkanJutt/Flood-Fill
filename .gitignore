@@ -151,3 +151,7 @@ crashlytics-build.properties
 
 # Explicit isolated economy test profiles
 /UserSettings/FloodEconomyTests/
+
+# Local player recovery copies and tutorial safety backups
+/UserSettings/ProgressRecovery/
+/UserSettings/TutorialPreviewBackups/

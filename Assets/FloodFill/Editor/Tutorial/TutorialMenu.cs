@@ -60,6 +60,11 @@ namespace FloodFill.EditorTools
                 }
                 }
             }
+            if(TutorialPlaySession.IsPreviewActive)
+            {
+                EditorGUILayout.HelpBox("Tutorial Preview uses a temporary profile. Leaving for the menu or Levels returns to your previous profile. Your progress is backed up before each preview.",MessageType.Info);
+                if(GUILayout.Button("End Preview and Return to Game"))TutorialPlaySession.ReturnToGame();
+            }
             EditorGUILayout.LabelField("Introduction levels", "Blast 2 · Hint 3 · Merge 4 · Undo 5 · Solver 6");
             EditorGUILayout.LabelField("Demo allowance", "One successful free demonstration per new lesson/attempt");
             EditorGUILayout.Space();EditorGUILayout.LabelField("Isolated development testing",EditorStyles.boldLabel);

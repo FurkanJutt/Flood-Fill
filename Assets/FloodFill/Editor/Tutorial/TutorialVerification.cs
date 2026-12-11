@@ -352,7 +352,7 @@ namespace FloodFill.EditorTools
                         if(!game.IsResultReady)return;
                         Check(service.Engine.Progress(first,first.tiers[0]).completed,"First Steps unlocks on manual Level 7 completion");
                         Check(service.Engine.Data.levels.Count(r=>r.completed)==1&&service.Engine.Data.levels.Single(r=>r.completed).level==7,"Only post-tutorial Level 7 counts as an achievement completion");
-                        t.ui.TutorialReturn(false);t.ui.StartSelectedLevel(0,0,1);stage=2;return;
+                        t.ui.TutorialReturn(false);t.ui.StartSelectedLevel(0,0,7);stage=2;return;
                     }
                     if(!Ready())return;
                     Check(!service.Engine.Progress(first,first.tiers[0]).completed,"First Steps stays locked before the first ordinary win");
@@ -363,7 +363,7 @@ namespace FloodFill.EditorTools
                 {
                     if(game.IsLoading)return;
                     if(!Ready())return;
-                    game.ExecuteHintMove(game.BoardManager.CellAtLogical(60),1);ordinary=File.ReadAllText(SessionPersistence.SavePath);baseline=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stock=Stock();solverStock=AutoSolverInventory.Count;t.ui.LaunchTutorialPractice(4);stage=3;return;
+                    SolveMove();ordinary=File.ReadAllText(SessionPersistence.SavePath);baseline=PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"));coins=EconomyService.Coins;diamonds=EconomyService.Diamonds;stock=Stock();solverStock=AutoSolverInventory.Count;t.ui.LaunchTutorialPractice(4);stage=3;return;
                 }
                 if(stage==3&&game.State!=GameManager.GameState.Won)
                 {
@@ -382,7 +382,7 @@ namespace FloodFill.EditorTools
                     Check(PlayerPrefs.GetString(ProfilePaths.Key("FloodFill3D.LevelCatalog.v1"))==baseline,"Practice grants no campaign progress");Check(EconomyService.Coins==coins&&EconomyService.Diamonds==diamonds&&Stock().SequenceEqual(stock)&&AutoSolverInventory.Count==solverStock,"Practice does not change currency or inventory");
                     Check(AutoSolverInventory.TryUse()&&AutoSolverInventory.Count==0,"Starter solver is consumable");
                     Check(TutorialStartup.CompleteWithSolverReward()&&AutoSolverInventory.Count==0,"Exhausted starter stock is not refilled by completion checks");
-                    Check(game.ContinueSavedGame(),"Ordinary Continue remains loadable after practice");t.ui.EnterTutorialHUD();Check(!TutorialPolicy.Active,"Ordinary replay of lesson 1 does not enable tutorial");
+                    Check(game.ContinueSavedGame(),"Ordinary Continue remains loadable after practice");t.ui.EnterTutorialHUD();Check(!TutorialPolicy.Active,"Ordinary Level 7 Continue does not enable tutorial");
                     // Force a genuine profile reload; startup evidence is captured before further initialization.
                     TutorialStartup.Capture();Check(TutorialStartup.ExistingProfile&&TutorialStartup.Profile.completed,"Completed onboarding is durable on next launch");
                     File.WriteAllText("/tmp/FloodTutorialVerification.txt","PASS: "+checks+" checks. Six actual teaching routes, real committed actions/Undo/hint, zero/max stock, rewards, invalid/cancelled actions, committed resume, practice isolation, ordinary Continue, explicit context and completion persistence.\n");EditorApplication.update-=Tick;EditorApplication.ExitPlaymode();EditorApplication.delayCall+=()=>EditorApplication.Exit(0);
