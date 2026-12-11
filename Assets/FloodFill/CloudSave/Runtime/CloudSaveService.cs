@@ -135,6 +135,13 @@ namespace FloodFill.CloudSave
             bool due=force||rerun||Metadata.dirty&&configuration.automaticSynchronization&&Now-dirtyAt>=configuration.debounceSeconds&&Now-lastUpload>=configuration.minimumUploadInterval&&(!sessionOnly||sessionCheckpointReady);
             if(due){force=rerun=false;StartOperation(Synchronize(),"ValidateLocalSnapshot");}
         }
+        // Existing profile metadata remains the sole cloud dirty-state authority.
+        public void CheckpointForAppUpdate()
+        {
+            if(Metadata==null)throw new InvalidOperationException("Cloud profile is not initialized.");
+            Metadata.dirty=true;dirtySerial++;sessionOnly=false;dirtyAt=Now;
+            CloudProfileStorage.SaveMetadata(Metadata);
+        }
         public void RequestSynchronization()
         {
             if(!Available){SetState(CloudSyncState.Unsupported,"Cloud backup requires an authenticated Android device.");return;}

@@ -157,6 +157,9 @@ namespace FloodFill.EditorTools
                 if(GUILayout.Button("Preview Save Conflict Popup"))ui.PreviewCloudConflictPopup();
                 if(GUILayout.Button("Preview Cloud Save Confirmation Popup"))ui.PreviewCloudConfirmationPopup();
             }
+            EditorGUILayout.Space(8);
+            if(GUILayout.Button("Preview Update Available Popup"))ui.PreviewUpdateAvailablePopup();
+            if(GUILayout.Button("Preview Update Ready Popup"))ui.PreviewUpdateReadyPopup();
             EditorGUILayout.Space(16);
             var notification = ui.GetComponentInChildren<AchievementNotifications>(true);
             using (new EditorGUI.DisabledScope(notification == null || notification.panel == null))

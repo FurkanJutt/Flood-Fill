@@ -4,7 +4,7 @@ namespace FloodFill.ThreeD
 {
     public sealed partial class MobileUI
     {
-        public bool CloudSafePoint=>IsBuilt&&!TutorialPolicy.Mandatory&&Advertisements.AdvertisementService.Instance?.CloudRewardTransactionPending!=true&&economyUI?.IsOpen!=true&&!solverTransitioning&&!autoSolverPlaybackActive&&!manager.IsLoading&&
+        public bool CloudSafePoint=>!AppUpdateBlocking&&IsBuilt&&!TutorialPolicy.Mandatory&&Advertisements.AdvertisementService.Instance?.CloudRewardTransactionPending!=true&&economyUI?.IsOpen!=true&&!solverTransitioning&&!autoSolverPlaybackActive&&!manager.IsLoading&&
             (menu.activeInHierarchy||settings.activeInHierarchy||developmentTools!=null&&developmentTools.activeInHierarchy||AdvertisementResultPresented||!started&&TutorialStartup.Profile?.completed==false);
         public void OpenCloudSave()=>settings.GetComponent<SettingsPanel>()?.OpenCloud();
         public void OpenCloudDiagnostics()=>GetComponentInChildren<CloudSaveUI>(true)?.OpenDiagnostics();

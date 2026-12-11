@@ -1,0 +1,105 @@
+Google Play In-App Updates — Implementation and Verification
+11 December 2026
+
+IMPLEMENTATION
+GooglePlayUpdateManager uses the same Resources-prefab / BeforeSceneLoad startup pattern as the existing Play Games and Cloud Save managers. It is a single persistent instance, independent of gameplay. Its Android-only provider uses the installed Google Play In-App Updates 1.8.5 AppUpdateManager, GetAppUpdateInfo, AppUpdateOptions, StartUpdate and CompleteUpdate APIs. AppUpdateSession contains the decision, operation-lock, deadline and recovery policy; AppUpdateUI handles presentation. No SDK, resolver, signing, package identifier or build configuration was changed.
+
+STARTUP AND UPDATE POLICY
+The startup availability check runs alongside splash/startup initialization, once per launch. Scene activation is never held for this check: actual additional startup waiting is zero, within the configured 5-second startup window. The window is exposed on the manager; late results remain eligible at the next safe UI state. The request deadline defaults to 15 unscaled seconds. A timed-out native request keeps its operation lock until it returns, so retries cannot create overlapping SDK operations. A late success is still accepted.
+
+Priority 0–3 uses flexible updates. Priority 4–5 uses immediate updates when Google Play permits them, otherwise flexible updates. The threshold and enabled types are editable. Unknown availability, unsupported update types and SDK failures never count as confirmation that the app is current. Google Play determines eligibility; no version-name comparison, release-note invention or APK downloading is used.
+
+Flexible UPDATE NOW closes the custom prompt before the official consent flow. Downloads do not lock gameplay; Settings shows bytes-based percentages, or an indeterminate status when the size is unknown. A completed download queues UPDATE READY. INSTALL & RESTART persists local data before calling CompleteUpdate. LATER leaves the download intact. Cancellation/postponement suppresses repeated automatic prompts for that launch; Settings permits an explicit retry. Failed installation also requires an explicit retry instead of repeatedly prompting on focus.
+
+Immediate updates use the official native flow after the same save safeguards. Foreground checks recover an interrupted immediate flow once per launch, or recover downloading/downloaded flexible status. A recovered flexible download without a live SDK request refreshes official status every 15 seconds; ordinary downloads use their existing SDK request state. Native dialogs losing focus or pausing the app do not count as cancellation. Inactive native-flow and stalled-download watchdogs default to 120 and 300 unscaled seconds. They report a stalled operation while retaining the native lock; gameplay remains available.
+
+PRESENTATION AND COORDINATION
+The Canvas contains one authored ApplicationUpdates prefab instance with UpdateAvailablePopup and UpdateReadyPopup. Both use the existing HomeConfirmation background/border, primary/secondary button sprites, TMP font/material references and PromptMotion animations. No graphics, textures, gradients or sprites are generated. All graphic references and layouts remain editable.
+
+Prompts are restricted to Main Menu, Levels, Settings or Development Tools. They wait while onboarding is incomplete, gameplay/solver/loading is active, cloud decisions/profile switching or another modal is present, a reward/economy panel is open, a notification is visible or an advertisement reward transaction is pending. Existing cloud/notification/result-ad guards also respect an open update prompt or critical update operation. The update system does not open prompts over an active level or automatically install during gameplay. No new modal coordinator was introduced.
+
+SAVE PROTECTION
+The existing GameManager session save must report success for an active session. Existing inventory transaction recovery and durability flags are checked, achievements are flushed and checked, camera preferences are committed and PlayerPrefs.Save is called. The existing CloudSaveService writes its normal dirty metadata durably; no save format or slot changes were made. Save failure prevents installation.
+
+If cloud saving is available and Play Games is already authenticated, the existing synchronization request is attempted with a 5-second bounded wait. It never initiates sign-in for an update. Cloud failure/timeout does not block installation; unsynchronized metadata and local data remain available to the next launch. A newly pending restore/conflict, newly opened modal or failed final checkpoint prevents installation. Google Play owns installation and restart; Application.Quit is not used.
+
+SETTINGS, EDITOR AND DEVELOPMENT TOOLS
+Settings has an animated Application Updates component containing Application.version, update status and CHECK FOR UPDATES. Its existing Sound, Camera and Cloud pages retain their controls and slide animations. Back stays fixed.
+
+Tools > Flood Fill > App Update Menu edits:
+  Assets/FloodFill/AppUpdates/Resources/AppUpdateConfiguration.asset
+Defaults: updates/startup/flexible/immediate enabled; immediate threshold 4; startup window 5 seconds; check timeout 15 seconds; cloud wait 5 seconds. Detailed diagnostic logging is development-only. The existing single spaced Flood Fill menu is reused.
+
+Development Tools has diagnostics plus six actions: Check for Updates, Refresh Diagnostics, Preview Update Available, Preview Update Ready, Simulate Download Progress and Simulate Update Failure. Simulated download progress advances locally to ready; simulations/previews do not invoke SDK operations or alter the player profile. These actions are guarded by UNITY_EDITOR / DEVELOPMENT_BUILD. Both popup preview buttons are also in the MobileUI Inspector, before the final notification preview button. Real Android updates do not require Development Build.
+
+FILES CREATED (plus Unity .meta files and folder metadata)
+Assets/FloodFill/AppUpdates/Runtime/
+  AppUpdateConfiguration.cs
+  AppUpdateDevelopment.cs
+  AppUpdateSession.cs
+  AppUpdateSettings.cs
+  AppUpdateUI.cs
+  GameManager.AppUpdates.cs
+  GooglePlayUpdateManager.cs
+  GooglePlayUpdateProvider.cs
+  MobileUI.AppUpdates.cs
+  UpdateSaveGuard.cs
+Assets/FloodFill/AppUpdates/Editor/
+  AppUpdateMenu.cs
+  AppUpdateRendering.cs
+  AppUpdateSetup.cs
+  AppUpdateVerification.cs
+Assets/FloodFill/AppUpdates/Resources/
+  AppUpdateConfiguration.asset
+  GooglePlayUpdateManager.prefab
+Assets/FloodFill/AppUpdates/Prefabs/
+  ApplicationUpdates.prefab
+Documents/Google_Play_In_App_Updates_Implementation.txt
+
+FILES MODIFIED
+Assets/FloodFill/CloudSave/Runtime/CloudSaveService.cs — existing metadata checkpoint exposed for installation.
+Assets/FloodFill/CloudSave/Runtime/MobileUI.CloudSave.cs — update-modal coordination.
+Assets/FloodFill/Editor/DevelopmentToolsScrollSetup.cs — dynamic update-section height and last-action scroll assertion.
+Assets/FloodFill/Editor/SettingsPanelVerification.cs — include the additional main Settings component.
+Assets/FloodFill/Editor/UIPrefabSetup.cs — two popup preview controls.
+Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab — update UI instance and developer section.
+Assets/FloodFill/Prefabs/UI/Settings.prefab — compact version/status/check section and spacing.
+Assets/FloodFill/Scripts/ThreeD/Achievements/UI/MobileUI.Achievements.cs — notification coordination.
+Assets/FloodFill/Scripts/ThreeD/Advertisements/MobileUI.Advertisements.cs — result-ad coordination.
+Assets/FloodFill/Scripts/ThreeD/UI/SettingsPanel.cs — explicit existing-preferences flush.
+No scene, gameplay rules, tutorial requirements, economy balances, achievement rewards, authentication settings, AdMob configuration, save schema or build/version settings were changed.
+
+ACTUAL VERIFICATION
+All runs used disposable projects and isolated test profiles.
+  53 update policy/save-guard/Editor isolation/Play Mode UI assertions: PASS.
+  97 existing cloud-save assertions: PASS.
+  47 existing Settings/audio/camera/cloud-navigation assertions: PASS.
+  11 existing Development Tools scrolling/fixed-Back assertions: PASS.
+  165 existing advertisement/reward/inventory/scheduling assertions: PASS.
+  389 existing tutorial/gameplay/rewards/resume/practice assertions: PASS.
+Total: 762 assertions passed.
+
+Editor script compilation: PASS, no compilation errors.
+Full game runtime C# compilation with UNITY_ANDROID and without UNITY_EDITOR, referencing the project's installed Google.Play.AppUpdate/Common/Core assemblies: PASS.
+Full game runtime C# compilation with Android/Editor paths excluded: PASS.
+This is C# compilation, not a Gradle/IL2CPP APK or AAB build.
+
+Rendered and inspected both popups and the updated Settings panel at 1080 x 2400. Verified popup references and persistent button bindings in Play Mode. Development Tools remains vertically scrollable and its final update action is reachable, with Back outside the viewport. Serialized prefab IDs are unique. All pre-existing Canvas serialized objects retain their properties; only child references for the new sections were added. No real Google Play download, install or device/network behavior was tested.
+
+PHYSICAL ANDROID CHECKLIST — STILL REQUIRED
+1. Use a licensed tester account opted into Google Play Internal Testing. Install lower-version-code build A from Google Play, using the existing package name and signing configuration.
+2. Prepare higher-version-code build B with the same identity. Publish it to that tester's Internal Testing track yourself; no build was uploaded by this implementation. Wait until Google Play makes it eligible. Do not install B manually before testing the in-app flow.
+3. For ordinary priority, launch A: splash/tutorial/cloud restore must continue normally. Check that the update prompt waits for an eligible menu and does not cover another modal.
+4. Test LATER, Google's native cancellation, offline startup, unavailable Play Store and an ineligible sideload. The game must remain playable and should not repeatedly prompt in the same launch. Check Settings diagnostics and explicit retry.
+5. Accept flexible update. Play/navigate while it downloads; inspect Settings progress. Background/foreground and relaunch during download. After completion, test LATER, relaunch and INSTALL & RESTART. Verify session, inventory, balances, tutorial/achievement state and pending rewards after the update.
+6. Use a further eligible release and priority 4 or 5 to test immediate flow, cancellation and interrupted-flow resume. Release priority must be configured through Google's supported release mechanism; do not treat an Editor preview as verification of native immediate UI.
+7. Repeat installation with cloud offline/unavailable and with pending cloud conflict/reward/ad interactions. Local data must survive; conflicts must remain protected and deferred. Retry cloud sync after the update.
+8. Check a normal signed non-Development Play build as well as a Development build. Confirm only the latter exposes development actions. Do not change production IDs or signing for these checks.
+
+LIMITATIONS / ASSUMPTIONS
+Google Play eligibility, ownership, track rollout, update priority, sufficient storage and installation behavior require the physical tests above. The SDK has no cancellation API for outstanding native requests; locks deliberately remain until completion or process restart. An update waits for unresolved cloud decisions and incomplete onboarding rather than competing with them. The startup window adds no loading-screen delay. No iOS update flow or custom backend was added.
+
+Official API and testing references:
+https://developer.android.com/guide/playcore/in-app-updates/unity
+https://developer.android.com/guide/playcore/in-app-updates/test
+Google notes that higher version codes, matching signing/application identity and Play ownership are required. Internal app sharing does not support inAppUpdatePriority; use an eligible release track for priority testing.

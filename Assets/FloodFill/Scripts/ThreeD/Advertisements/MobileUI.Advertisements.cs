@@ -101,7 +101,7 @@ namespace FloodFill.ThreeD
             if(blocked){previousAdvertisementInput=advertisementInput.interactable;advertisementInput.interactable=false;}
             else advertisementInput.interactable=previousAdvertisementInput;
         }
-        public bool AdvertisementResultPresented=>manager!=null&&manager.IsResultReady&&(victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating||results!=null&&results.activeInHierarchy);
+        public bool AdvertisementResultPresented=>!AppUpdateBlocking&&manager!=null&&manager.IsResultReady&&(victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating||results!=null&&results.activeInHierarchy);
         public bool AdvertisementRewardPopupOpen=>economyUI!=null&&economyUI.IsOpen;
         public bool AdvertisementRewardContext(int kind)=>manager!=null&&!manager.IsLoading&&!Tutorial.TutorialPolicy.Active&&(kind==5?results!=null&&results.activeInHierarchy&&manager.CanRewardMoreMoves:kind==4?(menu!=null&&menu.activeInHierarchy||solverAdvertisementConfirmation!=null&&solverAdvertisementConfirmation.activeInHierarchy):PowerUpGameplayVisible&&economyUI!=null&&economyUI.IsOpen);
         public void WatchMoreMovesAdvertisement()

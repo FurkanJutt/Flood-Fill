@@ -165,6 +165,7 @@ namespace FloodFill.ThreeD
             foreach(var item in new[]{music,sound,cameraPan})if(item?.sliderGroup!=null){item.sliderGroup.localPosition=item.position;item.sliderGroup.localScale=item.scale;}
             if(dirty){preferences.Save();dirty=false;}
         }
+        public void FlushPreferences(){if(dirty){preferences.Save();dirty=false;}}
         void OnApplicationPause(bool paused){if(paused&&dirty){preferences.Save();dirty=false;}}
         void OnApplicationQuit(){if(dirty)preferences.Save();}
     }

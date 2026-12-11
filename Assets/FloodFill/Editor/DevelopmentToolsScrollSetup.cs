@@ -57,7 +57,7 @@ namespace FloodFill.EditorTools
             var fit=content.GetComponent<UIFit>();if(fit!=null)fit.enabled=false;
             content.anchorMin=content.anchorMax=new Vector2(.5f,1);content.pivot=new Vector2(.5f,1);content.sizeDelta=new Vector2(width,content.sizeDelta.y);content.anchoredPosition=Vector2.zero;
             var layout=Stack(content,36);layout.padding=new RectOffset(0,0,0,20);
-            foreach(RectTransform row in content)Height(row,row.name=="AdvertisementDiagnostics"?-1:row.rect.height);
+            foreach(RectTransform row in content)Height(row,(row.name=="AdvertisementDiagnostics"||row.name=="ApplicationUpdatesSection")?-1:row.rect.height);
             var ads=content.Find("AdvertisementDiagnostics") as RectTransform;
             if(ads!=null)
             {
@@ -116,8 +116,8 @@ namespace FloodFill.EditorTools
                 view.verticalNormalizedPosition=1;Canvas.ForceUpdateCanvases();float top=view.content.anchoredPosition.y;
                 view.verticalNormalizedPosition=0;Canvas.ForceUpdateCanvases();Check(view.content.anchoredPosition.y>top+1,"Bottom content can be reached");
                 Check(Vector3.Distance(backButton.transform.position,backPosition)<.001f&&backButton.interactable,"Back remains fixed and clickable while scrolling");
-                var target=view.content.Find("CloudDiagnosticsEntry") as RectTransform;var corners=new Vector3[4];target.GetWorldCorners(corners);
-                Check(corners.All(p=>view.viewport.rect.Contains(view.viewport.InverseTransformPoint(p))),"Last Cloud Save Diagnostics button is visible at the bottom: viewport="+view.viewport.rect+" corners="+string.Join(",",corners.Select(p=>view.viewport.InverseTransformPoint(p).ToString()))+" content="+view.content.rect+" position="+view.content.anchoredPosition);
+                var target=view.content.GetComponentsInChildren<Button>(true).Last().transform as RectTransform;var corners=new Vector3[4];target.GetWorldCorners(corners);
+                Check(corners.All(p=>view.viewport.rect.Contains(view.viewport.InverseTransformPoint(p))),"Last Development Tools button is visible at the bottom: viewport="+view.viewport.rect+" corners="+string.Join(",",corners.Select(p=>view.viewport.InverseTransformPoint(p).ToString()))+" content="+view.content.rect+" position="+view.content.anchoredPosition);
                 view.verticalNormalizedPosition=1;Canvas.ForceUpdateCanvases();var pointer=new PointerEventData(EventSystem.current){scrollDelta=new Vector2(0,-3)};view.OnScroll(pointer);Check(view.content.anchoredPosition.y>top,"Mouse wheel scrolls the tools");
                 view.verticalNormalizedPosition=1;Canvas.ForceUpdateCanvases();var point=RectTransformUtility.WorldToScreenPoint(null,view.viewport.TransformPoint(view.viewport.rect.center));pointer=new PointerEventData(EventSystem.current){position=point,button=PointerEventData.InputButton.Left};view.OnBeginDrag(pointer);pointer.position=point+new Vector2(0,100);view.OnDrag(pointer);view.OnEndDrag(pointer);Check(view.content.anchoredPosition.y>top,"Touch-style drag scrolls the tools");
                 var status=view.content.GetComponentsInChildren<TMP_Text>(true).First(t=>t.name=="AdvertisementStatus");string original=status.text;float height=view.content.rect.height;status.text=string.Join("\n",Enumerable.Repeat("Diagnostic line",40));LayoutRebuilder.ForceRebuildLayoutImmediate(view.content);Canvas.ForceUpdateCanvases();Check(view.content.rect.height>height,"Content expands for longer live diagnostics");status.text=original;
