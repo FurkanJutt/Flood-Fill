@@ -675,7 +675,9 @@ namespace FloodFill.ThreeD
             AnimatePanelClose(homeConfirmation,()=>{
                 if(quitting){SetQuitConfirmation(false);Show(menu);}
                 else if(destination==pause)Show(pause);
-                else Resume();
+                // Resume is a guarded action for the visible Pause menu. This popup
+                // returns directly to the HUD, whose Show path restores gameplay input.
+                else Show(hud);
             });
         }
         private void OpenSettings()
