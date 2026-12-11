@@ -14,17 +14,92 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.ContainerWindow
   m_PixelRect:
     serializedVersion: 2
+    x: 251
+    y: 155
+    width: 700
+    height: 578
+  m_ShowMode: 0
+  m_Title: Package Manager
+  m_RootView: {fileID: 4}
+  m_MinSize: {x: 280, y: 276}
+  m_MaxSize: {x: 4000, y: 4026}
+  m_Maximized: 0
+--- !u!114 &2
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12004, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.ContainerWindow
+  m_PixelRect:
+    serializedVersion: 2
     x: 0
     y: 58
     width: 1352
-    height: 745
+    height: 820
   m_ShowMode: 4
-  m_Title: Project Settings
-  m_RootView: {fileID: 2}
+  m_Title: Console
+  m_RootView: {fileID: 5}
   m_MinSize: {x: 875, y: 548}
   m_MaxSize: {x: 10000, y: 10000}
   m_Maximized: 1
---- !u!114 &2
+--- !u!114 &3
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: PackageManagerWindow
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.DockArea
+  m_Children: []
+  m_Position:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 700
+    height: 578
+  m_MinSize: {x: 280, y: 276}
+  m_MaxSize: {x: 4000, y: 4026}
+  m_ActualView: {fileID: 18}
+  m_Panes:
+  - {fileID: 18}
+  m_Selected: 0
+  m_LastSelected: 0
+--- !u!114 &4
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12010, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.SplitView
+  m_Children:
+  - {fileID: 3}
+  m_Position:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 700
+    height: 578
+  m_MinSize: {x: 280, y: 276}
+  m_MaxSize: {x: 4000, y: 4026}
+  vertical: 0
+  controlID: 559461
+  draggingID: 0
+--- !u!114 &5
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -37,22 +112,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Children:
-  - {fileID: 3}
-  - {fileID: 4}
-  - {fileID: 5}
+  - {fileID: 6}
+  - {fileID: 8}
+  - {fileID: 7}
   m_Position:
     serializedVersion: 2
     x: 0
     y: 0
     width: 1352
-    height: 745
-  m_MinSize: {x: 875, y: 548}
+    height: 820
+  m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
   m_UseTopView: 1
   m_TopViewHeight: 36
   m_UseBottomView: 1
   m_BottomViewHeight: 20
---- !u!114 &3
+--- !u!114 &6
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -73,34 +148,8 @@ MonoBehaviour:
     height: 36
   m_MinSize: {x: 50, y: 50}
   m_MaxSize: {x: 4000, y: 4000}
-  m_ActualView: {fileID: 12}
---- !u!114 &4
-MonoBehaviour:
-  m_ObjectHideFlags: 52
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 1
-  m_Script: {fileID: 12010, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Children:
-  - {fileID: 6}
-  - {fileID: 7}
-  m_Position:
-    serializedVersion: 2
-    x: 0
-    y: 36
-    width: 1352
-    height: 689
-  m_MinSize: {x: 300, y: 112}
-  m_MaxSize: {x: 24288, y: 16192}
-  vertical: 0
-  controlID: 779
-  draggingID: 0
---- !u!114 &5
+  m_ActualView: {fileID: 19}
+--- !u!114 &7
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -116,12 +165,12 @@ MonoBehaviour:
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 725
+    y: 800
     width: 1352
     height: 20
   m_MinSize: {x: 0, y: 0}
   m_MaxSize: {x: 0, y: 0}
---- !u!114 &6
+--- !u!114 &8
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -134,72 +183,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Children:
-  - {fileID: 8}
   - {fileID: 9}
+  - {fileID: 17}
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 0
-    width: 1041
-    height: 689
-  m_MinSize: {x: 200, y: 112}
-  m_MaxSize: {x: 16192, y: 16192}
-  vertical: 1
-  controlID: 780
+    y: 36
+    width: 1352
+    height: 764
+  m_MinSize: {x: 400, y: 112}
+  m_MaxSize: {x: 32384, y: 16192}
+  vertical: 0
+  controlID: 428893
   draggingID: 0
---- !u!114 &7
-MonoBehaviour:
-  m_ObjectHideFlags: 52
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 1
-  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Children: []
-  m_Position:
-    serializedVersion: 2
-    x: 1041
-    y: 0
-    width: 311
-    height: 689
-  m_MinSize: {x: 276, y: 76}
-  m_MaxSize: {x: 4001, y: 4026}
-  m_ActualView: {fileID: 13}
-  m_Panes:
-  - {fileID: 13}
-  m_Selected: 0
-  m_LastSelected: 0
---- !u!114 &8
-MonoBehaviour:
-  m_ObjectHideFlags: 52
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 1
-  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Children: []
-  m_Position:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1041
-    height: 505.5
-  m_MinSize: {x: 201, y: 226}
-  m_MaxSize: {x: 4001, y: 4026}
-  m_ActualView: {fileID: 16}
-  m_Panes:
-  - {fileID: 16}
-  - {fileID: 15}
-  m_Selected: 0
-  m_LastSelected: 1
 --- !u!114 &9
 MonoBehaviour:
   m_ObjectHideFlags: 52
@@ -214,17 +210,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Children:
   - {fileID: 10}
-  - {fileID: 11}
+  - {fileID: 14}
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 505.5
-    width: 1041
-    height: 183.5
-  m_MinSize: {x: 200, y: 56}
-  m_MaxSize: {x: 16192, y: 8096}
-  vertical: 0
-  controlID: 832
+    y: 0
+    width: 1003.5
+    height: 764
+  m_MinSize: {x: 300, y: 112}
+  m_MaxSize: {x: 24288, y: 16192}
+  vertical: 1
+  controlID: 428894
   draggingID: 0
 --- !u!114 &10
 MonoBehaviour:
@@ -234,25 +230,52 @@ MonoBehaviour:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
-  m_EditorHideFlags: 1
-  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12010, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: 
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.SplitView
+  m_Children:
+  - {fileID: 11}
+  - {fileID: 12}
+  - {fileID: 13}
+  m_Position:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1003.5
+    height: 494.5
+  m_MinSize: {x: 300, y: 56}
+  m_MaxSize: {x: 24288, y: 8096}
+  vertical: 0
+  controlID: 428895
+  draggingID: 0
+--- !u!114 &11
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: GameView
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.DockArea
   m_Children: []
   m_Position:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 520
-    height: 183.5
+    width: 217
+    height: 494.5
   m_MinSize: {x: 201, y: 226}
   m_MaxSize: {x: 4001, y: 4026}
-  m_ActualView: {fileID: 17}
+  m_ActualView: {fileID: 21}
   m_Panes:
-  - {fileID: 17}
+  - {fileID: 21}
   m_Selected: 0
   m_LastSelected: 0
---- !u!114 &11
+--- !u!114 &12
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -262,23 +285,196 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 1
   m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
+  m_Name: SceneView
   m_EditorClassIdentifier: 
   m_Children: []
   m_Position:
     serializedVersion: 2
-    x: 520
+    x: 217
     y: 0
-    width: 521
-    height: 183.5
-  m_MinSize: {x: 232, y: 276}
-  m_MaxSize: {x: 10002, y: 10026}
-  m_ActualView: {fileID: 14}
+    width: 517.5
+    height: 494.5
+  m_MinSize: {x: 202, y: 226}
+  m_MaxSize: {x: 4002, y: 4026}
+  m_ActualView: {fileID: 22}
   m_Panes:
-  - {fileID: 14}
+  - {fileID: 22}
   m_Selected: 0
   m_LastSelected: 0
---- !u!114 &12
+--- !u!114 &13
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: SceneHierarchyWindow
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.DockArea
+  m_Children: []
+  m_Position:
+    serializedVersion: 2
+    x: 734.5
+    y: 0
+    width: 269
+    height: 494.5
+  m_MinSize: {x: 202, y: 226}
+  m_MaxSize: {x: 4002, y: 4026}
+  m_ActualView: {fileID: 23}
+  m_Panes:
+  - {fileID: 23}
+  m_Selected: 0
+  m_LastSelected: 0
+--- !u!114 &14
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12010, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.SplitView
+  m_Children:
+  - {fileID: 15}
+  - {fileID: 16}
+  m_Position:
+    serializedVersion: 2
+    x: 0
+    y: 494.5
+    width: 1003.5
+    height: 269.5
+  m_MinSize: {x: 200, y: 56}
+  m_MaxSize: {x: 16192, y: 8096}
+  vertical: 0
+  controlID: 428784
+  draggingID: 0
+--- !u!114 &15
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 1
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: ConsoleWindow
+  m_EditorClassIdentifier: 
+  m_Children: []
+  m_Position:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 734.5
+    height: 269.5
+  m_MinSize: {x: 51, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
+  m_ActualView: {fileID: 25}
+  m_Panes:
+  - {fileID: 24}
+  - {fileID: 25}
+  m_Selected: 1
+  m_LastSelected: 0
+--- !u!114 &16
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: ProjectBrowser
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.DockArea
+  m_Children: []
+  m_Position:
+    serializedVersion: 2
+    x: 734.5
+    y: 0
+    width: 269
+    height: 269.5
+  m_MinSize: {x: 232, y: 276}
+  m_MaxSize: {x: 10002, y: 10026}
+  m_ActualView: {fileID: 26}
+  m_Panes:
+  - {fileID: 26}
+  m_Selected: 0
+  m_LastSelected: 0
+--- !u!114 &17
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 1
+  m_Script: {fileID: 12006, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: InspectorWindow
+  m_EditorClassIdentifier: 
+  m_Children: []
+  m_Position:
+    serializedVersion: 2
+    x: 1003.5
+    y: 0
+    width: 348.5
+    height: 764
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
+  m_ActualView: {fileID: 20}
+  m_Panes:
+  - {fileID: 20}
+  - {fileID: 27}
+  - {fileID: 28}
+  m_Selected: 0
+  m_LastSelected: 0
+--- !u!114 &18
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 13953, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.PackageManager.UI.PackageManagerWindow
+  m_MinSize: {x: 280, y: 250}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_TitleContent:
+    m_Text: Package Manager
+    m_Image: {fileID: 5076950121296946556, guid: 0000000000000000d000000000000000, type: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Package Manager\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 0
+    y: 26
+    width: 700
+    height: 552
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0
+--- !u!114 &19
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -560,7 +756,7 @@ MonoBehaviour:
     m_PresetDirty: 0
     m_DynamicPanelBehavior: 0
     m_DynamicPanelBehaviorModified: 0
---- !u!114 &13
+--- !u!114 &20
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -581,10 +777,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Inspector\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 1042
+    x: 1004.5
     y: 24
-    width: 310
-    height: 663
+    width: 347.5
+    height: 738
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -603,7 +799,7 @@ MonoBehaviour:
   m_ObjectsLockedBeforeSerialization: []
   m_EntityIdsLockedBeforeSerialization: []
   m_PreviewResizer:
-    m_CachedPref: -160
+    m_CachedPref: 160
     m_ControlHash: -371814159
     m_PrefName: Preview_InspectorPreview
   m_LastInspectedObjectEntityId:
@@ -614,188 +810,7 @@ MonoBehaviour:
   m_LockTracker:
     m_IsLocked: 0
   m_PreviewWindow: {fileID: 0}
---- !u!114 &14
-MonoBehaviour:
-  m_ObjectHideFlags: 52
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 1
-  m_Script: {fileID: 12014, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_MinSize: {x: 230, y: 250}
-  m_MaxSize: {x: 10000, y: 10000}
-  m_TitleContent:
-    m_Text: Project
-    m_Image: {fileID: -5179483145760003458, guid: 0000000000000000d000000000000000, type: 0}
-    m_Tooltip: 
-    m_TextWithWhitespace: "Project\u200B"
-  m_Pos:
-    serializedVersion: 2
-    x: 521
-    y: 24
-    width: 519
-    height: 157.5
-  m_SerializedDataModeController:
-    m_DataMode: 0
-    m_PreferredDataMode: 0
-    m_SupportedDataModes: 
-    isAutomatic: 1
-  m_ViewDataDictionary: {fileID: 0}
-  m_OverlayCanvas:
-    m_LastAppliedPresetName: Default
-    m_SaveData: []
-    m_ContainerData: []
-    m_DynamicPanelContainerData: []
-    m_OverlaysVisible: 1
-    m_PresetDirty: 0
-    m_DynamicPanelBehavior: 0
-    m_DynamicPanelBehaviorModified: 0
-  m_SearchFilter:
-    m_NameFilter: 
-    m_ClassNames: []
-    m_AssetLabels: []
-    m_AssetBundleNames: []
-    m_ReferencingEntityIds: []
-    m_SceneHandles: []
-    m_ShowAllHits: 0
-    m_SkipHidden: 0
-    m_SearchArea: 0
-    m_Folders:
-    - Assets
-    m_Globs: []
-    m_ProductIds: 
-    m_AnyWithAssetOrigin: 0
-    m_OriginalText: 
-    m_ImportLogFlags: 0
-    m_FilterByTypeIntersection: 0
-  m_ViewMode: 1
-  m_StartGridSize: 64
-  m_LastFolders:
-  - Assets
-  m_LastFoldersGridSize: -1
-  m_LastProjectPath: /Users/danielbrauer/Unity Projects/New Unity Project 20
-  m_LockTracker:
-    m_IsLocked: 0
-  m_LastLocalAssetsSearchArea: 1
-  m_FolderTreeState:
-    scrollPos: {x: 0, y: 0}
-    m_SelectedIDs: []
-    m_LastClickedID:
-      m_rawData: 0
-    m_ExpandedIDs:
-    - m_rawData: 568105589213755246
-    - m_rawData: 0
-    - m_rawData: 568105584918851774
-    - m_rawData: 568105584918852248
-    - m_rawData: 568105584918852250
-    - m_rawData: 568105584918852252
-    - m_rawData: 568105584918852254
-    m_RenameOverlay:
-      m_UserAcceptedRename: 0
-      m_Name: 
-      m_OriginalName: 
-      m_EditFieldRect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 0
-        height: 0
-      m_UserData:
-        m_rawData: 0
-      m_IsWaitingForDelay: 0
-      m_IsRenaming: 0
-      m_OriginalEventType: 11
-      m_IsRenamingFilename: 1
-      m_TrimLeadingAndTrailingWhitespace: 0
-      m_ClientGUIView: {fileID: 0}
-    m_SearchString: 
-    m_CreateAssetUtility:
-      m_EndAction: {fileID: 0}
-      m_EntityId:
-        m_rawData: 0
-      m_Path: 
-      m_Icon: {fileID: 0}
-      m_ResourceFile: 
-  m_AssetTreeState:
-    scrollPos: {x: 0, y: 0}
-    m_SelectedIDs: []
-    m_LastClickedID:
-      m_rawData: 0
-    m_ExpandedIDs:
-    - m_rawData: 568105589213755246
-    - m_rawData: 0
-    - m_rawData: 568105584918851774
-    - m_rawData: 568105584918852248
-    - m_rawData: 568105584918852250
-    - m_rawData: 568105584918852252
-    - m_rawData: 568105584918852254
-    m_RenameOverlay:
-      m_UserAcceptedRename: 0
-      m_Name: 
-      m_OriginalName: 
-      m_EditFieldRect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 0
-        height: 0
-      m_UserData:
-        m_rawData: 0
-      m_IsWaitingForDelay: 0
-      m_IsRenaming: 0
-      m_OriginalEventType: 11
-      m_IsRenamingFilename: 1
-      m_TrimLeadingAndTrailingWhitespace: 0
-      m_ClientGUIView: {fileID: 0}
-    m_SearchString: 
-    m_CreateAssetUtility:
-      m_EndAction: {fileID: 0}
-      m_EntityId:
-        m_rawData: 0
-      m_Path: 
-      m_Icon: {fileID: 0}
-      m_ResourceFile: 
-  m_ListAreaState:
-    m_SelectedInstanceIDs: []
-    m_LastClickedEntityId:
-      m_rawData: 0
-    m_HadKeyboardFocusLastEvent: 0
-    m_ExpandedInstanceIDs: []
-    m_RenameOverlay:
-      m_UserAcceptedRename: 0
-      m_Name: 
-      m_OriginalName: 
-      m_EditFieldRect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 0
-        height: 0
-      m_UserData:
-        m_rawData: 0
-      m_IsWaitingForDelay: 0
-      m_IsRenaming: 0
-      m_OriginalEventType: 11
-      m_IsRenamingFilename: 1
-      m_TrimLeadingAndTrailingWhitespace: 0
-      m_ClientGUIView: {fileID: 0}
-    m_CreateAssetUtility:
-      m_EndAction: {fileID: 0}
-      m_EntityId:
-        m_rawData: 0
-      m_Path: 
-      m_Icon: {fileID: 0}
-      m_ResourceFile: 
-    m_NewAssetIndexInList: -1
-    m_ScrollPosition: {x: 0, y: 0}
-    m_GridSize: 64
-  m_SkipHiddenPackages: 0
-  m_DirectoriesAreaWidth: 115
---- !u!114 &15
+--- !u!114 &21
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -817,9 +832,9 @@ MonoBehaviour:
   m_Pos:
     serializedVersion: 2
     x: 0
-    y: 94
-    width: 1969
-    height: 963
+    y: 24
+    width: 216
+    height: 468.5
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -835,31 +850,33 @@ MonoBehaviour:
     m_PresetDirty: 0
     m_DynamicPanelBehavior: 0
     m_DynamicPanelBehaviorModified: 0
-  m_SerializedViewNames: []
-  m_SerializedViewValues: []
+  m_SerializedViewNames:
+  - UnityEditor.DeviceSimulation.SimulatorWindow
+  m_SerializedViewValues:
+  - /Users/furkanupl/Unity Projects/UPL Gamz/Flood Fill/Library/PlayModeViewStates/b565791a546124cc9ad3b74742b55ca2
   m_PlayModeViewName: GameView
   m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
-  m_TargetSize: {x: 3938, y: 1884}
+  m_TargetSize: {x: 1080, y: 2160}
   m_TextureFilterMode: 0
   m_TextureHideFlags: 61
-  m_RenderIMGUI: 0
+  m_RenderIMGUI: 1
   m_EnterPlayModeBehavior: 0
   m_UseMipMap: 0
   m_VSyncEnabled: 0
   m_Gizmos: 0
   m_Stats: 0
-  m_SelectedSizes: 00000000000000000000000000000000000000000000000000000000000000000000000000000000
+  m_SelectedSizes: 00000000000000000000000007000000000000000000000000000000000000000000000000000000
   m_ZoomArea:
     m_HRangeLocked: 0
     m_VRangeLocked: 0
     hZoomLockedByDefault: 0
     vZoomLockedByDefault: 0
-    m_HBaseRangeMin: -984.5
-    m_HBaseRangeMax: 984.5
-    m_VBaseRangeMin: -471
-    m_VBaseRangeMax: 471
+    m_HBaseRangeMin: -540
+    m_HBaseRangeMax: 540
+    m_VBaseRangeMin: -1080
+    m_VBaseRangeMax: 1080
     m_HAllowExceedBaseRangeMin: 1
     m_HAllowExceedBaseRangeMax: 1
     m_VAllowExceedBaseRangeMin: 1
@@ -877,30 +894,30 @@ MonoBehaviour:
       serializedVersion: 2
       x: 0
       y: 21
-      width: 1969
-      height: 942
-    m_Scale: {x: 1, y: 1}
-    m_Translation: {x: 984.5, y: 471}
+      width: 216
+      height: 447.5
+    m_Scale: {x: 0.2, y: 0.2}
+    m_Translation: {x: 108, y: 223.75}
     m_MarginLeft: 0
     m_MarginRight: 0
     m_MarginTop: 0
     m_MarginBottom: 0
     m_LastShownAreaInsideMargins:
       serializedVersion: 2
-      x: -984.5
-      y: -471
-      width: 1969
-      height: 942
+      x: -540
+      y: -1118.75
+      width: 1080
+      height: 2237.5
     m_MinimalGUI: 1
-  m_defaultScale: 1
-  m_LastWindowPixelSize: {x: 3938, y: 1926}
+  m_defaultScale: 0.2
+  m_LastWindowPixelSize: {x: 216, y: 468.5}
   m_ClearInEditMode: 1
   m_NoCameraWarning: 1
   m_LowResolutionForAspectRatios: 00000000000000000000
   m_XRRenderMode: 0
   m_RenderTexture: {fileID: 0}
   m_showToolbar: 1
---- !u!114 &16
+--- !u!114 &22
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -921,10 +938,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Scene\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 0
+    x: 218
     y: 24
-    width: 1040
-    height: 479.5
+    width: 515.5
+    height: 468.5
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1589,15 +1606,15 @@ MonoBehaviour:
   m_OverrideSceneCullingMask: 6917529027641081856
   m_SceneIsLit: 1
   m_SceneLighting: 1
-  m_2DMode: 0
+  m_2DMode: 1
   m_isRotationLocked: 0
   m_PlayAudio: 0
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 0, y: 0, z: 0}
+    m_Target: {x: 516.02765, y: 551.6713, z: 0}
     speed: 2
-    m_Value: {x: 0, y: 0, z: 0}
+    m_Value: {x: 516.02765, y: 551.6713, z: 0}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1630,31 +1647,31 @@ MonoBehaviour:
         m_Value: 0
       m_Color: {r: 0.5, g: 0.5, b: 0.5, a: 0.4}
       m_OffsetAlongAxis: {x: 0, y: 0, z: 0}
-      m_Size: {x: 0, y: 0}
+      m_Size: {x: 1, y: 1}
     zGrid:
       m_Fade:
-        m_Target: 0
+        m_Target: 1
         speed: 2
-        m_Value: 0
+        m_Value: 1
       m_Color: {r: 0.5, g: 0.5, b: 0.5, a: 0.4}
       m_OffsetAlongAxis: {x: 0, y: 0, z: 0}
-      m_Size: {x: 0, y: 0}
+      m_Size: {x: 1, y: 1}
     m_ShowGrid: 1
     m_GridAxis: 1
     m_gridOpacity: 0.5
     m_NearestPlaneToHandleMode: 0
   m_Rotation:
-    m_Target: {x: -0.08717229, y: 0.89959055, z: -0.21045254, w: -0.3726226}
+    m_Target: {x: 0, y: 0, z: 0, w: 1}
     speed: 2
-    m_Value: {x: -0.08717229, y: 0.89959055, z: -0.21045254, w: -0.3726226}
+    m_Value: {x: 0, y: 0, z: 0, w: 1}
   m_Size:
-    m_Target: 10
+    m_Target: 441.98196
     speed: 2
-    m_Value: 10
+    m_Value: 441.98196
   m_Ortho:
-    m_Target: 0
+    m_Target: 1
     speed: 2
-    m_Value: 0
+    m_Value: 1
   m_CameraSettings:
     m_Speed: 1
     m_SpeedNormalized: 0.5
@@ -1670,10 +1687,10 @@ MonoBehaviour:
     m_FarClip: 10000
     m_DynamicClip: 1
     m_OcclusionCulling: 0
-  m_LastSceneViewRotation: {x: 0, y: 0, z: 0, w: 0}
+  m_LastSceneViewRotation: {x: -0.08717229, y: 0.89959055, z: -0.21045254, w: -0.3726226}
   m_LastSceneViewOrtho: 0
   m_Viewpoint:
-    m_SceneView: {fileID: 16}
+    m_SceneView: {fileID: 22}
     m_CameraOverscanSettings:
       m_Opacity: 50
       m_Scale: 1
@@ -1686,7 +1703,7 @@ MonoBehaviour:
     name: Contributors / Receivers
     section: Lighting
   m_ViewIsLockedToObject: 0
---- !u!114 &17
+--- !u!114 &23
 MonoBehaviour:
   m_ObjectHideFlags: 52
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1707,10 +1724,10 @@ MonoBehaviour:
     m_TextWithWhitespace: "Hierarchy\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 0
+    x: 735.5
     y: 24
-    width: 519
-    height: 157.5
+    width: 267
+    height: 468.5
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1729,11 +1746,457 @@ MonoBehaviour:
   m_SceneHierarchy:
     m_TreeViewState:
       scrollPos: {x: 0, y: 0}
-      m_SelectedIDs:
-      - m_rawData: 568105589213755618
+      m_SelectedIDs: []
       m_LastClickedID:
         m_rawData: 0
-      m_ExpandedIDs: []
+      m_ExpandedIDs:
+      - m_rawData: 568105589187644442
+      - m_rawData: 568105589187644912
+      - m_rawData: 568105589187656464
+      - m_rawData: 568105589187656494
+      - m_rawData: 568105589187660304
+      - m_rawData: 568105589187660760
+      - m_rawData: 568105589187672308
+      - m_rawData: 568105589187672334
+      - m_rawData: 568105589188607096
+      - m_rawData: 568105589189817608
+      - m_rawData: 568105589189818042
+      - m_rawData: 568105589189830514
+      - m_rawData: 568105589189830544
+      - m_rawData: 568105589189845932
+      - m_rawData: 568105589189846366
+      - m_rawData: 568105589189858810
+      - m_rawData: 568105589189858836
+      - m_rawData: 568105589190140284
+      - m_rawData: 568105589190140290
+      - m_rawData: 568105589190140302
+      - m_rawData: 568105589190154886
+      - m_rawData: 568105589190155332
+      - m_rawData: 568105589190165646
+      - m_rawData: 568105589190165666
+      - m_rawData: 568105589190875016
+      - m_rawData: 568105589190875022
+      - m_rawData: 568105589191107028
+      - m_rawData: 568105589191273544
+      - m_rawData: 568105589191273684
+      - m_rawData: 568105589195591096
+      - m_rawData: 568105589196257334
+      - m_rawData: 568105589196257340
+      - m_rawData: 568105589196257352
+      - m_rawData: 568105589196257440
+      - m_rawData: 568105589196257802
+      - m_rawData: 568105589196257808
+      - m_rawData: 568105589196257818
+      - m_rawData: 568105589196257924
+      - m_rawData: 568105589196257960
+      - m_rawData: 568105589196257966
+      - m_rawData: 568105589196257998
+      - m_rawData: 568105589196258180
+      - m_rawData: 568105589196258186
+      - m_rawData: 568105589196258196
+      - m_rawData: 568105589196258370
+      - m_rawData: 568105589196258466
+      - m_rawData: 568105589196258472
+      - m_rawData: 568105589196258480
+      - m_rawData: 568105589196258486
+      - m_rawData: 568105589196258550
+      - m_rawData: 568105589196258556
+      - m_rawData: 568105589196258564
+      - m_rawData: 568105589196259054
+      - m_rawData: 568105589196260398
+      - m_rawData: 568105589196260404
+      - m_rawData: 568105589196260414
+      - m_rawData: 568105589196260478
+      - m_rawData: 568105589196260484
+      - m_rawData: 568105589196260492
+      - m_rawData: 568105589196260552
+      - m_rawData: 568105589196260558
+      - m_rawData: 568105589196260566
+      - m_rawData: 568105589196263092
+      - m_rawData: 568105589196263532
+      - m_rawData: 568105589196263542
+      - m_rawData: 568105589196263910
+      - m_rawData: 568105589196264080
+      - m_rawData: 568105589196264086
+      - m_rawData: 568105589196264094
+      - m_rawData: 568105589196264460
+      - m_rawData: 568105589196264466
+      - m_rawData: 568105589196264474
+      - m_rawData: 568105589196264658
+      - m_rawData: 568105589196264666
+      - m_rawData: 568105589196264730
+      - m_rawData: 568105589196264736
+      - m_rawData: 568105589196264744
+      - m_rawData: 568105589196265050
+      - m_rawData: 568105589196265312
+      - m_rawData: 568105589196265320
+      - m_rawData: 568105589196266372
+      - m_rawData: 568105589196266658
+      - m_rawData: 568105589196266666
+      - m_rawData: 568105589196266742
+      - m_rawData: 568105589196266752
+      - m_rawData: 568105589196266758
+      - m_rawData: 568105589196266770
+      - m_rawData: 568105589196266778
+      - m_rawData: 568105589196322548
+      - m_rawData: 568105589196941420
+      - m_rawData: 568105589197262646
+      - m_rawData: 568105589197271938
+      - m_rawData: 568105589197271944
+      - m_rawData: 568105589197271956
+      - m_rawData: 568105589197271964
+      - m_rawData: 568105589197773858
+      - m_rawData: 568105589197780950
+      - m_rawData: 568105589197780958
+      - m_rawData: 568105589197781092
+      - m_rawData: 568105589197781354
+      - m_rawData: 568105589197781362
+      - m_rawData: 568105589197782744
+      - m_rawData: 568105589197782752
+      - m_rawData: 568105589197782758
+      - m_rawData: 568105589197782768
+      - m_rawData: 568105589197782776
+      - m_rawData: 568105589197797168
+      - m_rawData: 568105589197797178
+      - m_rawData: 568105589197797466
+      - m_rawData: 568105589197813408
+      - m_rawData: 568105589197813842
+      - m_rawData: 568105589197822974
+      - m_rawData: 568105589197822994
+      - m_rawData: 568105589197826800
+      - m_rawData: 568105589197827234
+      - m_rawData: 568105589197836366
+      - m_rawData: 568105589197836386
+      - m_rawData: 568105589197840026
+      - m_rawData: 568105589197840460
+      - m_rawData: 568105589197849592
+      - m_rawData: 568105589197849612
+      - m_rawData: 568105589197853272
+      - m_rawData: 568105589197853706
+      - m_rawData: 568105589197862838
+      - m_rawData: 568105589197862858
+      - m_rawData: 568105589197869172
+      - m_rawData: 568105589197869606
+      - m_rawData: 568105589197878742
+      - m_rawData: 568105589197878766
+      - m_rawData: 568105589197889740
+      - m_rawData: 568105589197890136
+      - m_rawData: 568105589197890144
+      - m_rawData: 568105589197891540
+      - m_rawData: 568105589197891550
+      - m_rawData: 568105589197891558
+      - m_rawData: 568105589197915798
+      - m_rawData: 568105589197927536
+      - m_rawData: 568105589197941180
+      - m_rawData: 568105589197953632
+      - m_rawData: 568105589197977448
+      - m_rawData: 568105589197989998
+      - m_rawData: 568105589197992848
+      - m_rawData: 568105589197992860
+      - m_rawData: 568105589197998702
+      - m_rawData: 568105589198001760
+      - m_rawData: 568105589198001770
+      - m_rawData: 568105589198002108
+      - m_rawData: 568105589198150912
+      - m_rawData: 568105589198151346
+      - m_rawData: 568105589198160488
+      - m_rawData: 568105589198160518
+      - m_rawData: 568105589198193482
+      - m_rawData: 568105589198368516
+      - m_rawData: 568105589198389368
+      - m_rawData: 568105589198430664
+      - m_rawData: 568105589198451528
+      - m_rawData: 568105589198550544
+      - m_rawData: 568105589198827108
+      - m_rawData: 568105589198827120
+      - m_rawData: 568105589198867922
+      - m_rawData: 568105589198868056
+      - m_rawData: 568105589198868198
+      - m_rawData: 568105589198868222
+      - m_rawData: 568105589198868316
+      - m_rawData: 568105589198868324
+      - m_rawData: 568105589198869716
+      - m_rawData: 568105589198869726
+      - m_rawData: 568105589198869734
+      - m_rawData: 568105589199598254
+      - m_rawData: 568105589199598264
+      - m_rawData: 568105589201329326
+      - m_rawData: 568105589202996052
+      - m_rawData: 568105589202996060
+      - m_rawData: 568105589203043884
+      - m_rawData: 568105589203043890
+      - m_rawData: 568105589203182486
+      - m_rawData: 568105589203182886
+      - m_rawData: 568105589203191244
+      - m_rawData: 568105589203404782
+      - m_rawData: 568105589203404876
+      - m_rawData: 568105589203404882
+      - m_rawData: 568105589203404890
+      - m_rawData: 568105589203412496
+      - m_rawData: 568105589203412504
+      - m_rawData: 568105589203412510
+      - m_rawData: 568105589203412520
+      - m_rawData: 568105589203412528
+      - m_rawData: 568105589204555192
+      - m_rawData: 568105589206062250
+      - m_rawData: 568105589206062344
+      - m_rawData: 568105589206062350
+      - m_rawData: 568105589206062358
+      - m_rawData: 568105589206062364
+      - m_rawData: 568105589206062406
+      - m_rawData: 568105589206062436
+      - m_rawData: 568105589206793586
+      - m_rawData: 568105589208829158
+      - m_rawData: 568105589208829550
+      - m_rawData: 568105589208837192
+      - m_rawData: 568105589209425056
+      - m_rawData: 568105589209425444
+      - m_rawData: 568105589209432872
+      - m_rawData: 568105589210360432
+      - m_rawData: 568105589210378050
+      - m_rawData: 568105589210397970
+      - m_rawData: 568105589210398354
+      - m_rawData: 568105589210405704
+      - m_rawData: 568105589210417922
+      - m_rawData: 568105589210418306
+      - m_rawData: 568105589210425654
+      - m_rawData: 568105589210561272
+      - m_rawData: 568105589210561336
+      - m_rawData: 568105589210561346
+      - m_rawData: 568105589210561362
+      - m_rawData: 568105589210601998
+      - m_rawData: 568105589210602008
+      - m_rawData: 568105589210602024
+      - m_rawData: 568105589210608092
+      - m_rawData: 568105589210608102
+      - m_rawData: 568105589210608118
+      - m_rawData: 568105589210635288
+      - m_rawData: 568105589210635298
+      - m_rawData: 568105589210635314
+      - m_rawData: 568105589210653264
+      - m_rawData: 568105589210653274
+      - m_rawData: 568105589210653290
+      - m_rawData: 568105589210676326
+      - m_rawData: 568105589210676386
+      - m_rawData: 568105589210676396
+      - m_rawData: 568105589210676412
+      - m_rawData: 568105589210760518
+      - m_rawData: 568105589210760532
+      - m_rawData: 568105589210760544
+      - m_rawData: 568105589210760556
+      - m_rawData: 568105589210760566
+      - m_rawData: 568105589210760596
+      - m_rawData: 568105589210760600
+      - m_rawData: 568105589210760610
+      - m_rawData: 568105589210760620
+      - m_rawData: 568105589210760658
+      - m_rawData: 568105589210760668
+      - m_rawData: 568105589210760702
+      - m_rawData: 568105589210760712
+      - m_rawData: 568105589210760722
+      - m_rawData: 568105589210760804
+      - m_rawData: 568105589210770468
+      - m_rawData: 568105589210770480
+      - m_rawData: 568105589210770740
+      - m_rawData: 568105589210770750
+      - m_rawData: 568105589210805852
+      - m_rawData: 568105589210805862
+      - m_rawData: 568105589210810368
+      - m_rawData: 568105589210810410
+      - m_rawData: 568105589210821782
+      - m_rawData: 568105589210822148
+      - m_rawData: 568105589210828724
+      - m_rawData: 568105589210832054
+      - m_rawData: 568105589210832420
+      - m_rawData: 568105589210838996
+      - m_rawData: 568105589210847046
+      - m_rawData: 568105589210847426
+      - m_rawData: 568105589210854008
+      - m_rawData: 568105589210990684
+      - m_rawData: 568105589210991248
+      - m_rawData: 568105589210991254
+      - m_rawData: 568105589210991264
+      - m_rawData: 568105589210991328
+      - m_rawData: 568105589210991334
+      - m_rawData: 568105589210991342
+      - m_rawData: 568105589210995350
+      - m_rawData: 568105589210995398
+      - m_rawData: 568105589210995446
+      - m_rawData: 568105589210995454
+      - m_rawData: 568105589210995564
+      - m_rawData: 568105589210995662
+      - m_rawData: 568105589210995820
+      - m_rawData: 568105589210995828
+      - m_rawData: 568105589210996494
+      - m_rawData: 568105589210996502
+      - m_rawData: 568105589210996774
+      - m_rawData: 568105589210996784
+      - m_rawData: 568105589210996792
+      - m_rawData: 568105589211014602
+      - m_rawData: 568105589211168904
+      - m_rawData: 568105589211168912
+      - m_rawData: 568105589211168918
+      - m_rawData: 568105589211168930
+      - m_rawData: 568105589211168932
+      - m_rawData: 568105589211176292
+      - m_rawData: 568105589211238610
+      - m_rawData: 568105589211238618
+      - m_rawData: 568105589211239974
+      - m_rawData: 568105589211290938
+      - m_rawData: 568105589211290966
+      - m_rawData: 568105589211459802
+      - m_rawData: 568105589211460182
+      - m_rawData: 568105589211460188
+      - m_rawData: 568105589212474148
+      - m_rawData: 568105589212474168
+      - m_rawData: 568105589212512426
+      - m_rawData: 568105589212512806
+      - m_rawData: 568105589212514924
+      - m_rawData: 568105589212804682
+      - m_rawData: 568105589212804690
+      - m_rawData: 568105589212804818
+      - m_rawData: 568105589212804826
+      - m_rawData: 568105589212804962
+      - m_rawData: 568105589212804970
+      - m_rawData: 568105589212805286
+      - m_rawData: 568105589212805294
+      - m_rawData: 568105589212805362
+      - m_rawData: 568105589212805626
+      - m_rawData: 568105589212806300
+      - m_rawData: 568105589212806544
+      - m_rawData: 568105589212806566
+      - m_rawData: 568105589212806574
+      - m_rawData: 568105589212806580
+      - m_rawData: 568105589212806592
+      - m_rawData: 568105589212806600
+      - m_rawData: 568105589212818436
+      - m_rawData: 568105589212830388
+      - m_rawData: 568105589212830720
+      - m_rawData: 568105589212830786
+      - m_rawData: 568105589213362808
+      - m_rawData: 568105589213362816
+      - m_rawData: 568105589213433768
+      - m_rawData: 568105589213645254
+      - m_rawData: 568105589213649476
+      - m_rawData: 568105589213649806
+      - m_rawData: 568105589213649830
+      - m_rawData: 568105589213752528
+      - m_rawData: 568105589213755694
+      - m_rawData: 568105589213757428
+      - m_rawData: 568105584918852808
+      - m_rawData: 568105584918852834
+      - m_rawData: 568105584918853760
+      - m_rawData: 568105584918853764
+      - m_rawData: 568105584918853774
+      - m_rawData: 568105584918853782
+      - m_rawData: 568105584918853804
+      - m_rawData: 568105584918856854
+      - m_rawData: 568105584918885458
+      - m_rawData: 568105584918885958
+      - m_rawData: 568105584918886054
+      - m_rawData: 568105584918887216
+      - m_rawData: 568105584918889738
+      - m_rawData: 568105584919043774
+      - m_rawData: 568105584919043790
+      - m_rawData: 568105584919043814
+      - m_rawData: 568105584919043818
+      - m_rawData: 568105584919044068
+      - m_rawData: 568105584919044112
+      - m_rawData: 568105584919044542
+      - m_rawData: 568105584919086044
+      - m_rawData: 568105584919086788
+      - m_rawData: 568105584919090876
+      - m_rawData: 568105584919091394
+      - m_rawData: 568105584919153302
+      - m_rawData: 568105584919159286
+      - m_rawData: 568105584919160572
+      - m_rawData: 568105584919161154
+      - m_rawData: 568105584919161444
+      - m_rawData: 568105584919162606
+      - m_rawData: 568105584919163830
+      - m_rawData: 568105584919167430
+      - m_rawData: 568105584919167614
+      - m_rawData: 568105584919362038
+      - m_rawData: 568105584919362532
+      - m_rawData: 568105584919363340
+      - m_rawData: 568105584919364026
+      - m_rawData: 568105584919364926
+      - m_rawData: 568105584919365626
+      - m_rawData: 568105584919365658
+      - m_rawData: 568105584919367672
+      - m_rawData: 568105584919368218
+      - m_rawData: 568105584919368342
+      - m_rawData: 568105584919368390
+      - m_rawData: 568105584919368558
+      - m_rawData: 568105584919587380
+      - m_rawData: 568105584919593598
+      - m_rawData: 568105584920226402
+      - m_rawData: 568105584920227000
+      - m_rawData: 568105584920227442
+      - m_rawData: 568105584920227792
+      - m_rawData: 568105584920227940
+      - m_rawData: 568105584920227956
+      - m_rawData: 568105584920228034
+      - m_rawData: 568105584920228308
+      - m_rawData: 568105584920228376
+      - m_rawData: 568105584920228586
+      - m_rawData: 568105584920228634
+      - m_rawData: 568105584920228734
+      - m_rawData: 568105584920229936
+      - m_rawData: 568105584920230254
+      - m_rawData: 568105584920230782
+      - m_rawData: 568105584920231542
+      - m_rawData: 568105584920231764
+      - m_rawData: 568105584920231966
+      - m_rawData: 568105584920231972
+      - m_rawData: 568105584920232244
+      - m_rawData: 568105584920232452
+      - m_rawData: 568105584920232816
+      - m_rawData: 568105584920233018
+      - m_rawData: 568105584920233424
+      - m_rawData: 568105584920233502
+      - m_rawData: 568105584920233790
+      - m_rawData: 568105584920234112
+      - m_rawData: 568105584920234202
+      - m_rawData: 568105584920780658
+      - m_rawData: 568105584920786096
+      - m_rawData: 568105584920788012
+      - m_rawData: 568105584920788020
+      - m_rawData: 568105584920788050
+      - m_rawData: 568105584920826998
+      - m_rawData: 568105584920827366
+      - m_rawData: 568105584920827374
+      - m_rawData: 568105584920827404
+      - m_rawData: 568105584920827450
+      - m_rawData: 568105584920827488
+      - m_rawData: 568105584921735064
+      - m_rawData: 568105584921737462
+      - m_rawData: 568105584921843482
+      - m_rawData: 568105584921843490
+      - m_rawData: 568105584921844924
+      - m_rawData: 568105584921845448
+      - m_rawData: 568105584921846234
+      - m_rawData: 568105584921846788
+      - m_rawData: 568105584921847122
+      - m_rawData: 568105584921848000
+      - m_rawData: 568105584921848340
+      - m_rawData: 568105584921850544
+      - m_rawData: 568105584921851464
+      - m_rawData: 568105584921852944
+      - m_rawData: 568105584921854546
+      - m_rawData: 568105584921855352
+      - m_rawData: 568105584922153286
+      - m_rawData: 568105584922154646
+      - m_rawData: 568105584922155120
+      - m_rawData: 568105584922155688
+      - m_rawData: 568105584922156298
+      - m_rawData: 568105584922156398
+      - m_rawData: 568105584922157018
+      - m_rawData: 568105584922157724
+      - m_rawData: 568105584922159796
+      - m_rawData: 568105584922160770
+      - m_rawData: 568105584922163472
+      - m_rawData: 568105584922164234
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1760,3 +2223,520 @@ MonoBehaviour:
       m_IsLocked: 0
     m_CurrentSortingName: TransformSorting
   m_WindowGUID: 03fd8b29beb5e4465aa0935ebb7cc48f
+--- !u!114 &24
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 1
+  m_Script: {fileID: 12014, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_MinSize: {x: 230, y: 250}
+  m_MaxSize: {x: 10000, y: 10000}
+  m_TitleContent:
+    m_Text: Project
+    m_Image: {fileID: -5179483145760003458, guid: 0000000000000000d000000000000000, type: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Project\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 0
+    y: 588.5
+    width: 733.5
+    height: 243.5
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0
+  m_SearchFilter:
+    m_NameFilter: 
+    m_ClassNames: []
+    m_AssetLabels: []
+    m_AssetBundleNames: []
+    m_ReferencingEntityIds: []
+    m_SceneHandles: []
+    m_ShowAllHits: 0
+    m_SkipHidden: 0
+    m_SearchArea: 1
+    m_Folders:
+    - Assets
+    m_Globs: []
+    m_ProductIds: 
+    m_AnyWithAssetOrigin: 0
+    m_OriginalText: 
+    m_ImportLogFlags: 0
+    m_FilterByTypeIntersection: 0
+  m_ViewMode: 1
+  m_StartGridSize: 96
+  m_LastFolders:
+  - Assets
+  m_LastFoldersGridSize: 96
+  m_LastProjectPath: /Users/furkanupl/Unity Projects/UPL Gamz/Flood Fill
+  m_LockTracker:
+    m_IsLocked: 0
+  m_LastLocalAssetsSearchArea: 1
+  m_FolderTreeState:
+    scrollPos: {x: 0, y: 0}
+    m_SelectedIDs:
+    - m_rawData: 568105584918851774
+    m_LastClickedID:
+      m_rawData: 568105584918851774
+    m_ExpandedIDs:
+    - m_rawData: 0
+    - m_rawData: 568105584918853544
+    - m_rawData: 568105584918879466
+    - m_rawData: 568105584918879468
+    - m_rawData: 568105584918879470
+    - m_rawData: 568105584918879472
+    - m_rawData: 568105584918879474
+    - m_rawData: 568105584918879476
+    - m_rawData: 568105584918879478
+    - m_rawData: 568105584918879480
+    - m_rawData: 568105584918879482
+    - m_rawData: 568105584918879484
+    - m_rawData: 568105584918879486
+    - m_rawData: 568105584918879488
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 0}
+    m_SearchString: 
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+  m_AssetTreeState:
+    scrollPos: {x: 0, y: 0}
+    m_SelectedIDs: []
+    m_LastClickedID:
+      m_rawData: 0
+    m_ExpandedIDs:
+    - m_rawData: 0
+    - m_rawData: 568105584918853544
+    - m_rawData: 568105584918879466
+    - m_rawData: 568105584918879468
+    - m_rawData: 568105584918879470
+    - m_rawData: 568105584918879472
+    - m_rawData: 568105584918879474
+    - m_rawData: 568105584918879476
+    - m_rawData: 568105584918879478
+    - m_rawData: 568105584918879480
+    - m_rawData: 568105584918879482
+    - m_rawData: 568105584918879484
+    - m_rawData: 568105584918879486
+    - m_rawData: 568105584918879488
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 0}
+    m_SearchString: 
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+  m_ListAreaState:
+    m_SelectedInstanceIDs:
+    - m_rawData: 568105584922160292
+    m_LastClickedEntityId:
+      m_rawData: 568105584922160292
+    m_HadKeyboardFocusLastEvent: 0
+    m_ExpandedInstanceIDs:
+    - m_rawData: 568105584918856228
+    - m_rawData: 568105584918856232
+    - m_rawData: 568105584918856234
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 15}
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+    m_NewAssetIndexInList: -1
+    m_ScrollPosition: {x: 0, y: 324.5}
+    m_GridSize: 96
+  m_SkipHiddenPackages: 0
+  m_DirectoriesAreaWidth: 204
+--- !u!114 &25
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12003, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.ConsoleWindow
+  m_MinSize: {x: 50, y: 50}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_TitleContent:
+    m_Text: Console
+    m_Image: {fileID: -4950941429401207979, guid: 0000000000000000d000000000000000, type: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Console\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 0
+    y: 24
+    width: 733.5
+    height: 243.5
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0
+--- !u!114 &26
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 12014, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.ProjectBrowser
+  m_MinSize: {x: 230, y: 250}
+  m_MaxSize: {x: 10000, y: 10000}
+  m_TitleContent:
+    m_Text: Project
+    m_Image: {fileID: -5179483145760003458, guid: 0000000000000000d000000000000000, type: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Project\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 735.5
+    y: 24
+    width: 267
+    height: 243.5
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0
+  m_SearchFilter:
+    m_NameFilter: 
+    m_ClassNames: []
+    m_AssetLabels: []
+    m_AssetBundleNames: []
+    m_ReferencingEntityIds: []
+    m_SceneHandles: []
+    m_ShowAllHits: 0
+    m_SkipHidden: 0
+    m_SearchArea: 1
+    m_Folders: []
+    m_Globs: []
+    m_ProductIds: 
+    m_AnyWithAssetOrigin: 0
+    m_OriginalText: 
+    m_ImportLogFlags: 0
+    m_FilterByTypeIntersection: 0
+  m_ViewMode: 0
+  m_StartGridSize: 16
+  m_LastFolders:
+  - Assets
+  m_LastFoldersGridSize: -1
+  m_LastProjectPath: /Users/furkanupl/Unity Projects/UPL Gamz/Flood Fill
+  m_LockTracker:
+    m_IsLocked: 1
+  m_LastLocalAssetsSearchArea: 1
+  m_FolderTreeState:
+    scrollPos: {x: 0, y: 0}
+    m_SelectedIDs:
+    - m_rawData: 568105584918851774
+    m_LastClickedID:
+      m_rawData: 568105584918851774
+    m_ExpandedIDs:
+    - m_rawData: 0
+    - m_rawData: 568105584918853544
+    - m_rawData: 568105584918879466
+    - m_rawData: 568105584918879468
+    - m_rawData: 568105584918879470
+    - m_rawData: 568105584918879472
+    - m_rawData: 568105584918879474
+    - m_rawData: 568105584918879476
+    - m_rawData: 568105584918879478
+    - m_rawData: 568105584918879480
+    - m_rawData: 568105584918879482
+    - m_rawData: 568105584918879484
+    - m_rawData: 568105584918879486
+    - m_rawData: 568105584918879488
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 0}
+    m_SearchString: 
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+  m_AssetTreeState:
+    scrollPos: {x: 0, y: 2417.1477}
+    m_SelectedIDs:
+    - m_rawData: 568105584922160292
+    m_LastClickedID:
+      m_rawData: 0
+    m_ExpandedIDs:
+    - m_rawData: 0
+    - m_rawData: 568105584918853544
+    - m_rawData: 568105584918879466
+    - m_rawData: 568105584918879468
+    - m_rawData: 568105584918879470
+    - m_rawData: 568105584918879472
+    - m_rawData: 568105584918879474
+    - m_rawData: 568105584918879476
+    - m_rawData: 568105584918879478
+    - m_rawData: 568105584918879480
+    - m_rawData: 568105584918879482
+    - m_rawData: 568105584918879484
+    - m_rawData: 568105584918879486
+    - m_rawData: 568105584918879488
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 16}
+    m_SearchString: 
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+  m_ListAreaState:
+    m_SelectedInstanceIDs:
+    - m_rawData: 568105584922160292
+    m_LastClickedEntityId:
+      m_rawData: 568105584922160292
+    m_HadKeyboardFocusLastEvent: 0
+    m_ExpandedInstanceIDs: []
+    m_RenameOverlay:
+      m_UserAcceptedRename: 0
+      m_Name: 
+      m_OriginalName: 
+      m_EditFieldRect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      m_UserData:
+        m_rawData: 0
+      m_IsWaitingForDelay: 0
+      m_IsRenaming: 0
+      m_OriginalEventType: 11
+      m_IsRenamingFilename: 1
+      m_TrimLeadingAndTrailingWhitespace: 0
+      m_ClientGUIView: {fileID: 0}
+    m_CreateAssetUtility:
+      m_EndAction: {fileID: 0}
+      m_EntityId:
+        m_rawData: 0
+      m_Path: 
+      m_Icon: {fileID: 0}
+      m_ResourceFile: 
+    m_NewAssetIndexInList: -1
+    m_ScrollPosition: {x: 0, y: 0}
+    m_GridSize: 16
+  m_SkipHiddenPackages: 0
+  m_DirectoriesAreaWidth: 200
+--- !u!114 &27
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13c94fa190e7e6f4690cadc347a312aa, type: 3}
+  m_Name: Prefs Editor
+  m_EditorClassIdentifier: Unity.PlayerPrefsEditor.Editor::CCG.PlayerPrefsEditor.PreferencesEditorWindow
+  m_MinSize: {x: 270, y: 300}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_TitleContent:
+    m_Text: Prefs Editor
+    m_Image: {fileID: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Prefs Editor\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 1002.5
+    y: 94
+    width: 349.5
+    height: 738
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0
+--- !u!114 &28
+MonoBehaviour:
+  m_ObjectHideFlags: 52
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c66a740a74845a08dc18bab7f2ffa03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Recorder.Editor::UnityEditor.Recorder.RecorderWindow
+  m_MinSize: {x: 560, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
+  m_TitleContent:
+    m_Text: Recorder
+    m_Image: {fileID: 0}
+    m_Tooltip: 
+    m_TextWithWhitespace: "Recorder\u200B"
+  m_Pos:
+    serializedVersion: 2
+    x: 1002.5
+    y: 94
+    width: 349.5
+    height: 738
+  m_SerializedDataModeController:
+    m_DataMode: 0
+    m_PreferredDataMode: 0
+    m_SupportedDataModes: 
+    isAutomatic: 1
+  m_ViewDataDictionary: {fileID: 0}
+  m_OverlayCanvas:
+    m_LastAppliedPresetName: Default
+    m_SaveData: []
+    m_ContainerData: []
+    m_DynamicPanelContainerData: []
+    m_OverlaysVisible: 1
+    m_PresetDirty: 0
+    m_DynamicPanelBehavior: 0
+    m_DynamicPanelBehaviorModified: 0

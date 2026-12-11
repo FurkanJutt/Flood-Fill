@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "781641102820",
+    "project_id": "uplgamz-floodfill3d",
+    "storage_bucket": "uplgamz-floodfill3d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:781641102820:android:06a62376e3f211231e43f1",
+        "android_client_info": {
+          "package_name": "com.uplgamz.FloodFill3D"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTnhg4empbdmCLzj00vtFW-7i5PoL7-9o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
