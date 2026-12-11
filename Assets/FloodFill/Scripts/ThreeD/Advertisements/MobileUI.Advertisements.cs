@@ -86,12 +86,7 @@ namespace FloodFill.ThreeD
                     else CloseSolverAdvertisementPrompt(solverAdvertisementConfirmation,()=>Show(solverAdvertisementReward));
                 }
             }
-#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
-            // Existing development tools are intentionally unavailable in public builds.
-            foreach(var button in GetComponentsInChildren<Button>(true))
-                for(int i=0;i<button.onClick.GetPersistentEventCount();i++)
-                    if(button.onClick.GetPersistentMethodName(i)==nameof(OpenDevelopmentTools))button.gameObject.SetActive(false);
-#endif
+            RefreshDevelopmentToolsVisibility();
         }
         public void SetAdvertisementInputBlocked(bool blocked)
         {

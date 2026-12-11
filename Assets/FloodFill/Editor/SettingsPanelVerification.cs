@@ -55,6 +55,12 @@ namespace FloodFill.EditorTools
             Check(panel!=null&&panel.isActiveAndEnabled,"Updated Settings prefab is configured in the actual game scene");
             Check(panel.generalRows.Length==8&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main (including Account and Application Updates), Sound, Camera and Cloud pages contain their authored settings groups");
             Check(ActionButton(panel.transform,UIAction.CameraOptions)!=null&&ActionButton(panel.transform,UIAction.DevelopmentTools)!=null&&ActionButton(panel.transform,UIAction.CloudSave)!=null,"New Camera Options and Development Tools buttons have valid bindings");
+            var developmentEntry=ActionButton(panel.transform,UIAction.DevelopmentTools);
+            var applyVisibility=typeof(MobileUI).GetMethod("ApplyDevelopmentToolsVisibility",BindingFlags.Instance|BindingFlags.NonPublic);
+            applyVisibility.Invoke(ui,new object[]{false});
+            Check(!developmentEntry.gameObject.activeSelf&&developmentEntry.GetComponentsInChildren<TMPro.TMP_Text>(true).All(t=>!t.gameObject.activeInHierarchy),"Release visibility hides the entire dispatcher-bound Development Tools entry and text");
+            panel.PrepareOpen();
+            Check(developmentEntry.gameObject.activeSelf,"Opening Settings restores Development Tools in the Editor");
             var back=ActionButton(panel.transform,UIAction.SettingsBack).GetComponent<RectTransform>();var backPosition=back.anchoredPosition;
             yield return Wait(.9f);
             Check(panel.generalRows.All(t=>t.localScale==authoredScales[t]),"All updated setting components finish their grouped entrance at authored scales");

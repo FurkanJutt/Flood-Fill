@@ -24,6 +24,25 @@ namespace FloodFill.ThreeD
         private CancellationTokenSource developmentCancellation;
         private string developmentMessage = "Ready.";
 
+        internal void RefreshDevelopmentToolsVisibility()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ApplyDevelopmentToolsVisibility(true);
+#else
+            ApplyDevelopmentToolsVisibility(false);
+#endif
+        }
+        private void ApplyDevelopmentToolsVisibility(bool visible)
+        {
+            // Current prefabs route clicks through UIActionBinding.Invoke.
+            // Hide the whole entry so its label and icon cannot remain visible.
+            foreach(var binding in GetComponentsInChildren<UIActionBinding>(true))
+                if(binding.action==UIAction.DevelopmentTools)binding.gameObject.SetActive(visible);
+            // Keep compatibility with older, directly bound authored buttons.
+            foreach(var button in GetComponentsInChildren<Button>(true))
+                for(int i=0;i<button.onClick.GetPersistentEventCount();i++)
+                    if(button.onClick.GetPersistentMethodName(i)==nameof(OpenDevelopmentTools))button.gameObject.SetActive(visible);
+        }
         private void InitializeDevelopmentTools()
         {
             bool visible = PlayerPrefs.GetInt(DevelopmentFpsKey, 0) != 0;

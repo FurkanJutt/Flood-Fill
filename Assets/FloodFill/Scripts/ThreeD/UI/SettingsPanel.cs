@@ -60,7 +60,7 @@ namespace FloodFill.ThreeD
         }
         public void PrepareOpen()
         {
-            Initialize();StopMotions();CurrentPage=Page.General;
+            Initialize();GetComponentInParent<MobileUI>()?.RefreshDevelopmentToolsVisibility();StopMotions();CurrentPage=Page.General;
             foreach(var page in Pages)if(page!=null)page.gameObject.SetActive(page==generalPage);heading.text=normalHeading;if(description!=null)description.text=PageDescription(Page.General);
             ResetPositions();SyncAudio(false);UpdateCameraLabels();SyncCameraPan(false);
         }
