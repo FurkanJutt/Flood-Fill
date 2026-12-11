@@ -17,9 +17,9 @@ namespace FloodFill.CloudSave
     {
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string,byte> validDefinitions=new System.Collections.Concurrent.ConcurrentDictionary<string,byte>();
         public const string Inventory="power-up-inventory-v1.json",Achievements="flood-fill-achievements-v1.json",Session="flood-fill-3d-session-v1.json";
-        public static readonly string[] PreferenceKeys={"FloodFill3D.LevelCatalog.v1","FloodFill3D.CampaignLevel","FloodFill3D.CampaignRandomSizeLevel","FloodFill3D.CampaignRandomSizeIndex","FloodFill3D.AutoSolverCount.v1","FloodFill3D.FreshOnboardingAfterReset.v1","FloodFill.Notifications.PendingMessages.v1"};
+        public static readonly string[] PreferenceKeys={"FloodFill3D.LevelCatalog.v1","FloodFill3D.CampaignLevel","FloodFill3D.CampaignRandomSizeLevel","FloodFill3D.CampaignRandomSizeIndex","FloodFill3D.AutoSolverCount.v1","FloodFill3D.FreshOnboardingAfterReset.v1","FloodFill.Notifications.PendingMessages.v1",FloodFill.Account.AccountProfile.UsernameKey};
         public static bool AllowedFile(string name)=>name==Inventory||name==Achievements||name==Session||Regex.IsMatch(name??"",@"\Anumbered-levels-v1/[0-2]_[0-3]_(?:[1-9]|[1-9][0-9]|100)\.json\z");
-        public static bool IntegerPreference(string name)=>name!="FloodFill3D.LevelCatalog.v1"&&name!="FloodFill.Notifications.PendingMessages.v1";
+        public static bool IntegerPreference(string name)=>name!="FloodFill3D.LevelCatalog.v1"&&name!="FloodFill.Notifications.PendingMessages.v1"&&name!=FloodFill.Account.AccountProfile.UsernameKey;
         public static string ContentHash(CloudPayload payload)=>CloudProfileStorage.Hash(JsonUtility.ToJson(payload));
         public static CloudPayload CapturePayload(bool includeFiles=true)
         {
@@ -123,6 +123,7 @@ namespace FloodFill.CloudSave
             foreach(var pref in payload.preferences)
             {
                 if(!PreferenceKeys.Contains(pref.key)||pref.value==null||pref.integer!=IntegerPreference(pref.key)||pref.value.Length>4000000)throw new InvalidDataException("Unexpected gameplay preference.");
+                if(pref.key==FloodFill.Account.AccountProfile.UsernameKey&&!FloodFill.Account.AccountProfile.ValidStoredName(pref.value))throw new InvalidDataException("Invalid account username.");
                 if(pref.integer&&!int.TryParse(pref.value,out _))throw new InvalidDataException("Invalid integer preference.");
             }
             var inventory=payload.files.FirstOrDefault(f=>f.name==Inventory);if(inventory==null)throw new InvalidDataException("Inventory and economy checkpoint are required.");

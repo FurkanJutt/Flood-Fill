@@ -53,7 +53,7 @@ namespace FloodFill.EditorTools
             var panel=ui.GetComponentInChildren<SettingsPanel>(true);var authoredScales=panel.generalRows.ToDictionary(t=>t,t=>t.localScale);
             ui.ExecuteAuthoredAction(UIAction.Settings,0);
             Check(panel!=null&&panel.isActiveAndEnabled,"Updated Settings prefab is configured in the actual game scene");
-            Check(panel.generalRows.Length==7&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main (including Application Updates), Sound, Camera and Cloud pages contain their authored settings groups");
+            Check(panel.generalRows.Length==8&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main (including Account and Application Updates), Sound, Camera and Cloud pages contain their authored settings groups");
             Check(ActionButton(panel.transform,UIAction.CameraOptions)!=null&&ActionButton(panel.transform,UIAction.DevelopmentTools)!=null&&ActionButton(panel.transform,UIAction.CloudSave)!=null,"New Camera Options and Development Tools buttons have valid bindings");
             var back=ActionButton(panel.transform,UIAction.SettingsBack).GetComponent<RectTransform>();var backPosition=back.anchoredPosition;
             yield return Wait(.9f);

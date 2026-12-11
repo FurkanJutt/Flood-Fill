@@ -260,9 +260,11 @@ namespace FloodFill.EditorTools
             var auth=GooglePlayGamesManager.Instance;var authProvider=new Auth();auth.ConfigureVerification(authProvider);auth.AuthenticateOnStartup();var provider=new Provider{auth=authProvider};service.ConfigureVerification(provider,authProvider.id);
             service.Configuration.minimumUploadInterval=999;service.Configuration.debounceSeconds=100;service.Configuration.sessionCheckpointInterval=999;
             DiagnosticUnitChecks();
+            Check(FloodFill.Account.AccountProfile.TrySave("Cloud Captain",FloodFill.Account.AccountProfile.EditContext,out _),"Custom username commits to active profile before cloud capture");
             var meta=service.Metadata;var snapshot=CloudSnapshotCodec.Capture(meta,authProvider.id,Application.version);CloudSnapshotCodec.Validate(snapshot,authProvider.id);
             var watch=System.Diagnostics.Stopwatch.StartNew();var encoded=CloudSnapshotCodec.Encode(snapshot,true,32000000,3000000,out int expanded);watch.Stop();measurements.Add("Initial coherent snapshot: "+expanded+" serialized bytes; "+encoded.Length+" compressed bytes; encode "+watch.Elapsed.TotalMilliseconds.ToString("0.00")+" ms.");
             var decoded=CloudSnapshotCodec.Decode(encoded,authProvider.id,32000000,3000000);
+            Check(decoded.payload.preferences.Any(p=>p.key==FloodFill.Account.AccountProfile.UsernameKey&&p.value=="Cloud Captain"),"Custom username is included in complete cloud snapshot");
             Check(decoded.contentHash==snapshot.contentHash&&decoded.snapshotId==snapshot.snapshotId,"Compressed snapshot round-trips with deterministic content and integrity hashes");
             Check(decoded.payload.files.Any(f=>f.name==CloudSnapshotCodec.Inventory)&&!decoded.payload.files.Any(f=>f.name.Contains("camera")||f.name.Contains("solver-summary")),"Explicit file whitelist includes inventory/economy and excludes device settings and solver data");
             Check(!CloudProfileStorage.IsGameplayPreference("FloodFill3D.ShowFPS")&&!CloudProfileStorage.IsGameplayPreference("FloodFill3D.Audio.Master"),"Device/debug preferences are never routed or serialized as gameplay data");
@@ -327,13 +329,14 @@ namespace FloodFill.EditorTools
             while(Object.FindAnyObjectByType<MobileUI>()==null||!Object.FindAnyObjectByType<MobileUI>().IsBuilt)yield return null;
             Check(provider.resolutions==1&&EconomyService.Coins==picked.summary.coins,"SDK conflict is reopened, revalidated and resolved to the explicitly selected complete cloud candidate");
             yield return Idle(service);
-            long accountACoins=EconomyService.Coins;
+            long accountACoins=EconomyService.Coins;string accountAUsername=FloodFill.Account.AccountProfile.Username;
             service.RequestSynchronization();yield return Idle(service);
             provider.delayRead=true;service.RequestSynchronization();while(provider.pendingReads.Count==0)yield return null;
             string previousProfile=CloudProfileStorage.DirectoryId;provider.delayRead=false;authProvider.id="cloud-fixture-account-b";auth.RefreshAuthenticatedIdentity();
             while(service.Metadata.ownerId!=authProvider.id||CloudProfileStorage.DirectoryId==previousProfile)yield return null;
             while(Object.FindAnyObjectByType<MobileUI>()==null||!Object.FindAnyObjectByType<MobileUI>().IsBuilt)yield return null;
             Check(EconomyService.Coins==EconomyService.Config.startingCoins&&service.Metadata.ownerId==authProvider.id,"Switching accounts opens independent starting inventory and wallet, never Account A balances");
+            Check(FloodFill.Account.AccountProfile.Username=="","New Google Play account does not inherit previous account username");
             foreach(var late in provider.pendingReads.ToArray())late();provider.pendingReads.Clear();yield return null;yield return null;
             Check(service.Metadata.ownerId==authProvider.id&&EconomyService.Coins==EconomyService.Config.startingCoins,"Late callbacks from the previous account cannot restore or overwrite the new account profile");
             while(!provider.data.ContainsKey(authProvider.id))yield return null;
@@ -345,6 +348,7 @@ namespace FloodFill.EditorTools
             while(service.Metadata.ownerId!=authProvider.id)yield return null;
             while(Object.FindAnyObjectByType<MobileUI>()==null||!Object.FindAnyObjectByType<MobileUI>().IsBuilt)yield return null;
             Check(EconomyService.Coins==accountACoins&&service.Metadata.ownerId==authProvider.id,"Returning to Account A reopens its archived progress without account leakage");
+            Check(FloodFill.Account.AccountProfile.Username==accountAUsername,"Returning to Google Play account restores its custom username");
 
             yield return Idle(service);
             string rollbackDirectory=CloudProfileStorage.DirectoryId;
