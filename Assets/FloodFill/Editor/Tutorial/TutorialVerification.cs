@@ -230,6 +230,17 @@ namespace FloodFill.EditorTools
                                 Check(!t.presenter.hand.gameObject.activeSelf&&t.presenter.informationHighlight.color.r==1&&t.presenter.informationHighlight.color.g==1&&t.presenter.informationHighlight.color.b==1&&t.presenter.informationHighlight.color.a>=.5f,"Introduced button uses the existing white highlight");
                             }
                             if(lastLevel==1&&t.State.step=="time")ExportColdStep("time");
+                            if(lastLevel==6&&(t.State.step=="intro"||t.State.step=="solver-info"))
+                            {
+                                if(!t.presenter.panel.activeInHierarchy||(RectTransform)typeof(TutorialPresenter).GetField("target",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(t.presenter)!=t.ui.TutorialSolverTarget)return;
+                                Canvas.ForceUpdateCanvases();t.presenter.SendMessage("LateUpdate");
+                                var solverAnchor=t.ui.TutorialSolverTarget;var prompt=new Vector3[4];var button=new Vector3[4];
+                                Check(solverAnchor!=null,"Auto Solver tutorial has its button anchor");
+                                ((RectTransform)t.presenter.panel.transform).GetWorldCorners(prompt);solverAnchor.GetWorldCorners(button);
+                                var frame=(RectTransform)t.presenter.hand.parent;
+                                float gap=frame.InverseTransformPoint(button[0]).y-frame.InverseTransformPoint(prompt[1]).y;
+                                Check(Mathf.Abs(gap-24)<1,"Auto Solver "+t.State.step+" prompt sits directly below the solver button with 24 UI units of spacing; gap="+gap+" frame="+frame.rect+" card="+((RectTransform)t.presenter.panel.transform).anchoredPosition+" scale="+t.presenter.panel.transform.localScale);
+                            }
                             string readingStep=t.State.step;int readingMoves=game.MoveCount,readingScore=game.Score;
                             double elapsed=game.ElapsedSeconds;t.Acknowledge();Check(game.ElapsedSeconds>=elapsed,"Reading acknowledgement preserves timer");
                             if(readingStep=="moves"||readingStep=="time"||readingStep=="score")

@@ -20,7 +20,7 @@ namespace FloodFill.ThreeD.Tutorial
         [Min(.1f)] public float informationHighlightPulseSeconds=.65f;
         private RectTransform target;
         public Image informationHighlight;
-        private bool information,placeAboveTarget;
+        private bool information,placeAboveTarget,placeBelowTarget;
         private Tween highlightTween;
         private readonly Vector3[] targetCorners=new Vector3[4];
         private void ReleaseInformation()
@@ -38,9 +38,9 @@ namespace FloodFill.ThreeD.Tutorial
             acknowledge.onClick.AddListener(()=>TutorialManager.Instance?.Acknowledge());
             exit.onClick.AddListener(()=>TutorialManager.Instance?.ExitPractice());resting=hand.localScale;
         }
-        public void Show(string text,bool reading,RectTransform anchor,bool practice,bool informational=false,bool aboveTarget=false)
+        public void Show(string text,bool reading,RectTransform anchor,bool practice,bool informational=false,bool aboveTarget=false,bool belowTarget=false)
         {
-            ReleaseInformation();information=informational;placeAboveTarget=aboveTarget;
+            ReleaseInformation();information=informational;placeAboveTarget=aboveTarget;placeBelowTarget=belowTarget;
             if(information&&anchor!=null&&informationHighlight!=null)
             {
                 informationHighlight.color=Color.white;informationHighlight.gameObject.SetActive(true);
@@ -76,13 +76,24 @@ namespace FloodFill.ThreeD.Tutorial
                 if(target!=null)
                 {
                     var card=(RectTransform)panel.transform;float half=card.rect.height*.5f;
-                    var bounds=frame.rect;float y=local.y+(local.y<0?half+100:-half-100);
-                    if(placeAboveTarget)
+                    var bounds=frame.rect;
+                    if(placeBelowTarget&&frame.parent is RectTransform visibleArea)
+                    {
+                        // The fitted tutorial frame can be shorter than a tall phone's
+                        // safe area. Clamp against the visible area, not that letterbox.
+                        visibleArea.GetWorldCorners(targetCorners);
+                        var min=frame.InverseTransformPoint(targetCorners[0]);
+                        var max=frame.InverseTransformPoint(targetCorners[2]);
+                        bounds=Rect.MinMaxRect(min.x,min.y,max.x,max.y);
+                    }
+                    float y=local.y+(local.y<0?half+100:-half-100);
+                    if(placeAboveTarget||placeBelowTarget)
                     {
                         target.GetWorldCorners(targetCorners);
-                        var topScreen=RectTransformUtility.WorldToScreenPoint(uiCamera,(targetCorners[1]+targetCorners[2])*.5f);
-                        RectTransformUtility.ScreenPointToLocalPointInRectangle(frame,topScreen,uiCamera,out var top);
-                        y=top.y+half+24;
+                        var edge=placeBelowTarget?(targetCorners[0]+targetCorners[3])*.5f:(targetCorners[1]+targetCorners[2])*.5f;
+                        var edgeScreen=RectTransformUtility.WorldToScreenPoint(uiCamera,edge);
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(frame,edgeScreen,uiCamera,out var anchorEdge);
+                        y=placeBelowTarget?anchorEdge.y-half-24:anchorEdge.y+half+24;
                     }
                     card.anchoredPosition=new Vector2(Mathf.Clamp(local.x,bounds.xMin+card.rect.width*.5f,bounds.xMax-card.rect.width*.5f),Mathf.Clamp(y,bounds.yMin+half,bounds.yMax-half));
                 }}

@@ -301,7 +301,7 @@ namespace FloodFill.ThreeD.Tutorial
             if(State.step!="independent")
             {if(idle>=configuration.reminderSeconds){presenter.Remind();idle=0;}return;}
             if(State.level==6&&struggle>=configuration.solverSuggestionSeconds&&idle>=configuration.independentHintSeconds)
-            {presenter.Show("Need help? Auto Solver is optional. It can finish a board only when a validated solution fits your moves.",false,ui.TutorialSolverTarget,false);struggle=float.NegativeInfinity;idle=0;return;}
+            {presenter.Show("Need help? Auto Solver is optional. It can finish a board only when a validated solution fits your moves.",false,ui.TutorialSolverTarget,false,belowTarget:true);struggle=float.NegativeInfinity;idle=0;return;}
             if(idle>=configuration.independentHintSeconds&&cooldown<=0)
             {idle=0;cooldown=configuration.guidanceCooldown;game.PowerUps.ShowTutorialGuidance();}
         }
@@ -341,7 +341,7 @@ namespace FloodFill.ThreeD.Tutorial
                     case "pan":break;
                     case "zoom":break;
                     case "reset-view":break;
-                    case "intro":if(State.level>=2&&State.level<=5)target=ui.TutorialPowerTarget((int)TutorialPolicy.PowerForLesson(State.level));break;
+                    case "intro":if(State.level==6)target=ui.TutorialSolverTarget;else if(State.level>=2&&State.level<=5)target=ui.TutorialPowerTarget((int)TutorialPolicy.PowerForLesson(State.level));break;
                     case "power":target=game.PowerUps.SelectedKind!=TutorialPolicy.PowerForLesson(State.level)?ui.TutorialPowerTarget((int)TutorialPolicy.PowerForLesson(State.level)):game.PowerUps.TargetColor!=lesson.color?ui.TutorialColorTarget(lesson.color):null;Highlight(lesson.target);break;
                     case "merge-source":target=game.PowerUps.SelectedKind!=PowerUpKind.ColorMerge?ui.TutorialPowerTarget(0):ui.TutorialColorTarget(lesson.color);break;
                     case "merge-destination":target=ui.TutorialColorTarget(lesson.mergeColor);break;
@@ -356,7 +356,8 @@ namespace FloodFill.ThreeD.Tutorial
                 }
                 if(State.step=="independent")independentPromptFrame=Time.frameCount;
                 bool powerIntroduction=State.step=="intro"&&State.level>=2&&State.level<=5;
-                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||powerIntroduction,powerIntroduction);
+                bool solverIntroduction=State.level==6&&(State.step=="intro"||State.step=="solver-info");
+                presenter.Show(configuration.Instruction(State.level,State.step,text),Reading,target,State.context==TutorialContext.Practice,State.step=="moves"||State.step=="time"||State.step=="score"||State.step=="coverage"||powerIntroduction,powerIntroduction,solverIntroduction);
                 game.RefreshPowerUpUI();
             }
             finally{refreshing=false;}
