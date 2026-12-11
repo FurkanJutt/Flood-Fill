@@ -461,7 +461,9 @@ namespace FloodFill.ThreeD
             CurrentMoveBudgetProfile = default;
             currentMoveBudget = 1;
             if (NumberedLevel == 0) { SyncBoardModeFromDropdown(); SyncBoardSizeFromDropdown(); }
-            boardManager.NumberedLevelSeed = NumberedLevel > 0 ? (int?)LevelProgression.Seed(NumberedMode, (int)difficulty, NumberedLevel) : null;
+            // A saved definition owns its seed. Choose a new seed only inside LoadLevel
+            // after ruling out an existing or damaged saved definition.
+            boardManager.NumberedLevelSeed = null;
             boardManager.SetVolumeMode(SelectedBoardMode);
             boardManager.SetDimensions(SelectedBoardSize);
             if (resultPanel != null) resultPanel.SetActive(false);
@@ -499,6 +501,7 @@ namespace FloodFill.ThreeD
                 if (error != null) { unreadableSavedLevel = true; FailLoading(error); yield break; }
             }
             SessionPersistence.Delete();
+            if(NumberedLevel>0)boardManager.NumberedLevelSeed=LevelProgression.CreateBoardSeed();
             var watch = Stopwatch.StartNew();
             bool generated = false;
             yield return boardManager.GenerateBoardAsync(colors, value => generated = value);

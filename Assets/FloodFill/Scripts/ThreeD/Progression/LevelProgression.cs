@@ -129,7 +129,15 @@ namespace FloodFill.ThreeD
         }
         private static void RefreshNext(int category)
         {int next=1;while(next<LevelCount&&data.levels[category*100+next-1]?.completed==true)next++;nextLevels[category]=next;}
+        // Retained for authored tutorials and compatibility with older definitions.
         public static int Seed(int mode, int difficulty, int level) => unchecked(0x46463344 + Index(mode, difficulty, level) * 104729);
+        /// <summary>A fresh runtime seed, independent of level identity and Unity's shared RNG.</summary>
+        public static int CreateBoardSeed()
+        {
+            var bytes=new byte[4];
+            using(var random=System.Security.Cryptography.RandomNumberGenerator.Create())random.GetBytes(bytes);
+            return BitConverter.ToInt32(bytes,0);
+        }
         public static bool EconomyCompleted(Result r)=>r.hasEconomyProgress?r.economyCompleted:r.completed&&!r.autoSolverOnly&&!r.developmentOnly;
         public static int EconomyStars(Result r)=>r.hasEconomyProgress?r.economyStars:r.stars;
         public static string[] EconomyGoals(Result r)=>(r.hasEconomyProgress?r.economyGoalIds:r.earnedGoalIds)??Array.Empty<string>();
