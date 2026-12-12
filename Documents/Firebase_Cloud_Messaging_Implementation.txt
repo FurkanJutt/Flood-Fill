@@ -1,0 +1,151 @@
+FLOOD FILL — FIREBASE CLOUD MESSAGING IMPLEMENTATION
+12 December 2026 (Asia/Karachi)
+
+1. IMPLEMENTED SCOPE / INSTALLED APIS
+Android Messaging is an independent module under Assets/FloodFill/Firebase/Messaging. It reuses the existing FirebasePlayerService dependency task through EnsureDependenciesAsync; it does not create a second Firebase application, sign the player in again or wait in gameplay/splash code.
+
+Installed Firebase Unity SDK 14.2.0 was inspected by assembly reflection. It provides FirebaseMessaging.RegisterAsync, RegistrationReceived/InstallationId, MessageReceived, TokenReceived, RegistrationOnInitEnabled and TokenRegistrationOnInitEnabled. This implementation prefers RegisterAsync plus RegistrationReceived, using the registered Firebase Installation ID (FID). It does not assume an uninstalled Firebase Installations API. The installed legacy TokenReceived event is also handled if the SDK supplies a token, but no deprecated GetTokenAsync fetch is required. The Console currently accepts either a registered FID or a registration token.
+
+Important identity distinction: an FCM/Firebase Installation ID is a DEVICE APP-INSTALLATION registration identifier. It is not the Firebase Authentication UID, native Play Games player ID or Firebase Play Games provider user ID. No identity namespaces or account bindings were changed, and no registration identifiers were added to Firestore or Saved Games.
+
+The service starts asynchronously on supported Android players, stays across scene transitions and prevents duplicate instances. Editor/other-platform execution uses previews only and never contacts production FCM. Callback strings are copied while the SDK message is valid, then marshalled through a bounded main-thread mailbox; native SDK objects are not retained across callbacks. Registration changes update the current identifier. One event-subscription set is retained, removed on disable/destruction, with generation fences discarding stale callbacks.
+
+Initialization/network failures leave gameplay available. The existing timeout, retry delay, maximum backoff and automatic-retry count are reused. Registration attempts are bounded, including success responses with missing identifier callbacks. An unfinished timed-out native task prevents overlapping retries until it finishes. No per-frame network request or scene search is performed; permission polling is once per second, and the Main Menu reference is cached.
+
+2. CONFIGURATION / AUTHORED UNITY OBJECTS
+Tools > Flood Fill > Firebase Menu now includes:
+- Messaging Enabled.
+- Notification Permission Request Enabled.
+- Foreground Notification Display Enabled.
+- Existing Development Logging, shared by Messaging.
+The existing integration switch remains the top-level switch. Existing authentication/profile/reward configuration is preserved.
+
+Authored assets installed in the actual project:
+- Resources/FirebaseMessagingService.prefab: configured persistent service referencing the existing FirebaseConfiguration asset.
+- Prefabs/MessagingNotification.prefab: cloned from the existing achievement-notification presentation, reusing its sprites/fonts and fade style. No textures, icons or graphics are generated at runtime. Title/body are plain text with bounded lines/ellipsis.
+- Existing Settings.prefab: a Notifications navigation row and separate notification page, using the same staggered page slides and fixed Back control. General rows were compacted to fit the extra option; update controls remain functional.
+- Existing FloodFillCanvas.prefab: notification overlay instance, notification-page references and Messaging development controls in the existing scrollable Firebase section. The Development Tools Back button remains outside scroll content.
+
+Settings > Notifications reads actual Android runtime permission, app-wide notification enablement and the default channel's blocked state. ENABLE NOTIFICATIONS is available for an unrequested permission. After denial, OPEN ANDROID NOTIFICATION SETTINGS is the recovery control; the app does not repeatedly launch runtime dialogs. Android settings are checked again after focus/return. Unsupported/unknown states never pretend permission was granted.
+
+Development Tools > Firebase section adds Messaging initialization, permission, registration state, masked FID/token, last title/body/UTC receipt time and pending count, plus:
+- COPY FCM REGISTRATION ID: explicitly copies the full registered FID, or token fallback, to the clipboard. It is disabled without a registration identifier.
+- RETRY MESSAGING REGISTRATION: resets bounded retries; disabled while a native operation is pending.
+- PREVIEW NOTIFICATION: queues a local sample banner. Return to the unobstructed Main Menu to see it; it follows the same safe-point policy.
+Diagnostics and all three handlers are restricted to Editor/Development Builds. No full registration identifier is printed in ordinary logs. Release gameplay still registers/receives messages; Development Build is needed only for these test controls. Preview entries from an older development install are filtered when loading a release build's queue.
+
+3. ANDROID PERMISSION AND NATIVE DELIVERY
+The existing Firebase-generated MessagingUnityPlayerActivity extends UnityPlayerGameActivity, and was preserved unchanged. Its onNewIntent forwards message extras through MessageForwardingService and updates the launch intent. The merged launcher retains singleTask, the BaseUnityGameActivityTheme and existing Unity launch configuration. Notification taps use normal warm resume/cold startup; the module never loads scenes, changes a save or navigates to an arbitrary link.
+
+AndroidManifest.xml explicitly declares POST_NOTIFICATIONS and sets:
+  firebase_messaging_auto_init_enabled = false
+  com.google.firebase.messaging.default_notification_channel_id = flood_fill_messages
+The FCM registration auto-init flags are also disabled before listener attachment; explicit registration occurs after the shared Firebase dependency task. The app creates its existing-style Android system channel "Flood Fill notifications" with default importance, preserving user channel settings on repeated creation.
+
+Android 13+ permission uses Unity's installed Android Permission/PermissionCallbacks API. The automatic request occurs only once at an unobstructed Main Menu AFTER completed onboarding, while focused, with no tutorial, ad, update, cloud decision or other modal UI. The request marker is saved before opening the native dialog so denial/dismissal/restart does not loop. It is device-local, not cloud-restored consent. Permission denial never blocks playing. Older Android versions use actual app/channel notification settings instead of an unnecessary runtime prompt.
+
+Firebase SDK/system tray handles background and normally terminated-app notification messages. The app must have been opened/registered and permission granted first. Android force-stop prevents delivery until manual launch; OEM battery restrictions, connectivity and SDK delivery policy remain outside the game's control. No physical-device push delivery is claimed by these automated checks.
+
+Foreground notifications contain title/body only. Data commands, URLs, deep links and automatic grants are not implemented. OS-tray taps are not repeated as custom banners. Background messages with no Notification object are not assigned fabricated title/body values. Focus/pause tracking suppresses custom banners for background deliveries.
+
+4. FOREGROUND QUEUE / SAFE POINTS
+Push banners wait for the Main Menu. They never appear over gameplay, tutorials, the splash scene, settings/development panels, advertisements, cloud decisions, reward popups or other modal prompts. Existing achievement/content notifications have priority. Denied or system-blocked notification permission suppresses real foreground banners too. An explicitly requested development preview can demonstrate the in-app UI without OS permission, while still observing the Main Menu/modal gates.
+
+Pending text notices persist in firebase-messaging-inbox-v1.json under the device storage root, separate from all existing gameplay/cloud files. Limits: 32 pending notices, 128 recent message-ID hashes, 160 title characters and 1,200 body characters. Duplicate SDK deliveries are suppressed. Long visible text is ellipsized rather than covering buttons. A banner is acknowledged after its normal display time or a player click/tap. Automatic navigation/modal interruption defers it without acknowledging it. Overflow drops the oldest notification; registration identifiers are never written to this queue file. Notification text is device-scoped, not a private per-account inbox. Queue persistence is best effort: unavailable storage leaves notices in memory and never blocks gameplay.
+
+Turning off the module stops its registration/listeners and foreground display. It does not delete the app's Firebase installation or revoke a previously registered remote identifier. Android notification settings remain the player-controlled way to block system-tray notifications addressed to an existing registration.
+
+5. EXACT FIREBASE CONSOLE TEST PROCEDURE
+1. Build/install the updated signed Android APK using the existing package/signing/configuration. Use a Development Build to access the copy/diagnostic controls; Script Debugging is unnecessary. Do not clear player data.
+2. Open the game, finish initial onboarding if necessary, then reach the Main Menu. Allow the Android 13+ prompt. If previously denied, use Settings > Notifications > OPEN ANDROID NOTIFICATION SETTINGS to enable app notifications and the Flood Fill notifications channel.
+3. With internet available, open Settings > Development Tools. In Firebase/Messaging diagnostics wait for Initialization: Ready and Registered (Firebase Installation ID available), or identifier available. If a genuine operation failed, use RETRY MESSAGING REGISTRATION once it is enabled.
+4. Press COPY FCM REGISTRATION ID. Transfer the copied identifier privately to your Firebase Console session. Do NOT paste the diagnostic sha256 label, Authentication UID or Play Games ID. Recopied registrations may change after reinstall/app-data removal; always use the current copied value.
+5. Open the existing Firebase project in Firebase Console. Navigate to DevOps & Engagement > Messaging (the Messaging/Cloud Messaging section). Create a new campaign and choose Firebase notification messages; if this is the first campaign, use Create your first campaign.
+6. Enter a short title, e.g. "Flood Fill test", and message text, e.g. "Notification delivery check". Leave custom data, click actions and links blank. This is a notification-message test, not Firebase In-App Messaging.
+7. Choose Send test message from the composer. In "Add a Firebase Installation ID or FCM registration token", paste the copied raw registration identifier, add/select it and press Test/Send. Use a targeted test message rather than publishing a campaign to all users.
+8. FOREGROUND: close Development Tools and Settings to the unobstructed Main Menu before sending. A banner should appear after existing notices finish. Diagnostics record its text/time. During a level, send another uniquely worded message; gameplay must continue without a banner, and the notice should appear after returning to the Main Menu.
+9. BACKGROUND: press Android Home, send another test, and check the notification tray. Tap it: the running level or normal startup/session restoration should resume without a progress reset. The message must not perform a reward or arbitrary navigation action.
+10. NOT RUNNING: remove the app normally from Recents, then send a fresh test and tap its tray notification. Confirm the existing splash/startup/Continue flow. Do not use Settings > Force Stop or adb force-stop as an ordinary delivery test; Android intentionally suppresses delivery until the app is launched again.
+11. DENIED: deny/block notifications in Android settings, return to the app and confirm Settings shows the actual blocked/denied state. No automatic repeated prompt and no real foreground banner/system-tray notification should appear. Explicitly manage/enable permission and retest.
+12. RELEASE: install a normal release build. Confirm normal notification delivery/Settings permission controls still work and Development Tools/copy/preview/diagnostics remain unavailable. No Firebase backend/schema/rule deployment is needed for this module.
+
+6. VERIFICATION RESULTS
+Automated checks used /tmp/FloodHomeCancelVerify with isolated saves and controlled Messaging/permission providers; no production Console message was sent.
+PASS: Messaging, 36 checks: shared async dependencies, offline/failure/retry, event-subscription uniqueness, worker-thread registration changes, FID-only registration, bounded missing-identifier retries, onboarding/config permission gates, one-time denial history, Android-block suppression, safe-point queue/defer/dedup, background/tap handling, persisted text-only notices, authored controls and diagnostic identifier privacy.
+PASS: Settings, 51 checks, including new Notifications slides, fixed Back, existing audio/camera/cloud controls and pause return.
+PASS: existing Firebase integration, 68 checks, including authentication namespaces/account isolation and atomic remote reward recovery/duplicate protection.
+PASS: existing achievement/content notifications, 21 checks for gameplay suppression, victory delivery, interruptions, durable restore and acknowledgements.
+PASS: advertisements, 165 checks for consent, rewards, inventory protections, independent Solver ads and scheduling. Controlled/headless providers, not live ads.
+PASS: app updates, 53 policy/save-guard/SDK-isolation/UI checks.
+PASS: Android release and DEVELOPMENT_BUILD C# compilation against installed SDKs. Release assembly metadata inspection verifies the development gate returns false and guards all Messaging copy/preview/retry/diagnostic methods.
+PASS: Android Gradle manifest merger, 12 tasks, preserving GameActivity theme/singleTask/forwarding service and the new permission/channel/explicit-init metadata. This merged the metadata into the existing cached export; it is not a newly built full Unity APK.
+PASS: graphics-enabled Unity mobile-aspect Settings rendering/inspection; existing sprites only.
+PASS: Saved Games regression, 101 checks for metadata/account isolation, coherent snapshots, restore/conflict and Continue. Controlled native provider.
+PASS: asset GUID validation, verified-source comparison and git diff --check.
+Physical Android registration, permission dialogs, OS-tray delivery, cold notification launch, OEM behaviour and release-device behaviour STILL REQUIRE the device procedure above. C# compilation, fake providers and manifest merging are not physical push tests.
+
+7. CHANGE INVENTORY
+
+Created files (including Unity metadata companions):
+  Assets/FloodFill/Firebase/Messaging.meta
+  Assets/FloodFill/Firebase/Messaging/Editor/MessagingSetup.cs
+  Assets/FloodFill/Firebase/Messaging/Editor/MessagingSetup.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Editor.meta
+  Assets/FloodFill/Firebase/Messaging/Prefabs/MessagingNotification.prefab
+  Assets/FloodFill/Firebase/Messaging/Prefabs/MessagingNotification.prefab.meta
+  Assets/FloodFill/Firebase/Messaging/Prefabs.meta
+  Assets/FloodFill/Firebase/Messaging/Resources/FirebaseMessagingService.prefab
+  Assets/FloodFill/Firebase/Messaging/Resources/FirebaseMessagingService.prefab.meta
+  Assets/FloodFill/Firebase/Messaging/Resources.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingNotificationView.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingNotificationView.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingPlatform.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingPlatform.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingService.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/MessagingService.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/MobileUI.Messaging.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/MobileUI.Messaging.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/NotificationPermission.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/NotificationPermission.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime/NotificationSettingsPage.cs
+  Assets/FloodFill/Firebase/Messaging/Runtime/NotificationSettingsPage.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Runtime.meta
+  Assets/FloodFill/Firebase/Messaging/Verification/MessagingVerification.cs
+  Assets/FloodFill/Firebase/Messaging/Verification/MessagingVerification.cs.meta
+  Assets/FloodFill/Firebase/Messaging/Verification.meta
+  Documents/Firebase_Cloud_Messaging_Implementation.txt
+
+Modified existing files:
+  Assets/FloodFill/Editor/SettingsPanelVerification.cs
+  Assets/FloodFill/Firebase/Resources/FirebaseConfiguration.asset
+  Assets/FloodFill/Firebase/Runtime/FirebaseConfiguration.cs
+  Assets/FloodFill/Firebase/Runtime/FirebaseDevelopment.cs
+  Assets/FloodFill/Firebase/Runtime/FirebasePlayerService.cs
+  Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+  Assets/FloodFill/Prefabs/UI/Settings.prefab
+  Assets/FloodFill/Scripts/ThreeD/UI/SettingsPanel.cs
+  Assets/Plugins/Android/AndroidManifest.xml
+
+The Settings verification fixture now expects the added navigation row and explicitly starts an ordinary numbered test board (UI selection of early levels intentionally starts tutorial practice in the current game). These are verification-only adjustments.
+
+Evidence files:
+  /tmp/FloodMessagingVerification.txt
+  /tmp/SettingsPanelVerification.txt
+  /tmp/FloodFirebaseVerification.txt
+  /tmp/FloodNotificationDelivery.txt
+  /tmp/FloodAdvertisementVerification.txt
+  /tmp/AppUpdateVerification.txt
+  /tmp/CloudSaveVerification.txt
+  /tmp/FloodMessagingManifestMerge.log
+  /tmp/FloodMessagingAndroidRelease.dll
+  /tmp/FloodMessagingAndroidDevelopment.dll
+  /tmp/SettingsPage-General.png
+  /tmp/SettingsPage-Notifications.png
+
+Reference documentation consulted alongside the installed SDK:
+https://firebase.google.com/docs/cloud-messaging/unity/get-started
+https://firebase.google.com/docs/cloud-messaging/android/get-started
+https://firebase.google.com/docs/reference/unity/class/firebase/messaging/firebase-messaging
+https://firebase.google.com/support/release-notes/unity
+
+MobileUI Inspector preview follow-up: added Preview Messaging Notification at the end of the notification preview group in Assets/FloodFill/Editor/UIPrefabSetup.cs, backed by MobileUI.Messaging.cs. Outside Play Mode it toggles the authored banner using Undo; in Play Mode it queues a development-only preview for the unobstructed Main Menu. No network request or gameplay/reward mutation.

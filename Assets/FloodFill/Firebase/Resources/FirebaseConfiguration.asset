@@ -17,6 +17,9 @@ MonoBehaviour:
   profileSynchronizationEnabled: 1
   remoteRewardsEnabled: 1
   developmentLogging: 1
+  messagingEnabled: 1
+  notificationPermissionRequestEnabled: 1
+  foregroundNotificationDisplayEnabled: 1
   profileSyncInterval: 120
   rewardRefreshInterval: 900
   networkTimeout: 30

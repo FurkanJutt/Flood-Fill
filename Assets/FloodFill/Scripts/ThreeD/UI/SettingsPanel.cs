@@ -19,9 +19,9 @@ namespace FloodFill.ThreeD
             [NonSerialized] public bool visible;
             [NonSerialized] public Sequence motion;
         }
-        public enum Page {General,Sound,Camera,Cloud,Account}
-        public RectTransform generalPage,cameraPage,soundPage,cloudPage,accountPage;
-        public RectTransform[] generalRows,cameraRows,soundRows,cloudRows,accountRows;
+        public enum Page {General,Sound,Camera,Cloud,Account,Notifications}
+        public RectTransform generalPage,cameraPage,soundPage,cloudPage,accountPage,notificationsPage;
+        public RectTransform[] generalRows,cameraRows,soundRows,cloudRows,accountRows,notificationsRows;
         public AudioRow music,sound,cameraPan;
         public Slider rotation,zoom,pan;
         public Toggle panEnabled;
@@ -38,9 +38,9 @@ namespace FloodFill.ThreeD
         string normalHeading;
         public Page CurrentPage{get;private set;}
         public bool CameraPage=>CurrentPage==Page.Camera;
-        RectTransform[] Pages=>new[]{generalPage,soundPage,cameraPage,cloudPage,accountPage};
+        RectTransform[] Pages=>new[]{generalPage,soundPage,cameraPage,cloudPage,accountPage,notificationsPage};
         RectTransform Root(Page page)=>Pages[(int)page];
-        RectTransform[] Rows(Page page)=>page==Page.General?generalRows:page==Page.Sound?soundRows:page==Page.Camera?cameraRows:page==Page.Cloud?cloudRows:accountRows;
+        RectTransform[] Rows(Page page)=>page==Page.General?generalRows:page==Page.Sound?soundRows:page==Page.Camera?cameraRows:page==Page.Cloud?cloudRows:page==Page.Account?accountRows:notificationsRows;
         public bool IsTransitioning=>pageMotion!=null&&pageMotion.IsActive();
         void Awake()=>Initialize();
         void Initialize()
@@ -105,7 +105,7 @@ namespace FloodFill.ThreeD
                 if(row==sound.row&&!sound.visible)removed+=sound.collapseHeight;
             }
         }
-        public static string PageDescription(Page page)=>page==Page.Account?"View your account and edit your Flood Fill username.":page==Page.Sound?"Adjust master, music and sound effects volume.":page==Page.Cloud?"Back up and synchronize your progress with Google Play Games.":page==Page.Camera?"Adjust rotation, zoom and pan controls.":"Choose your sound, camera and cloud preferences.";
+        public static string PageDescription(Page page)=>page==Page.Notifications?"Manage notifications in Android system settings.":page==Page.Account?"View your account and edit your Flood Fill username.":page==Page.Sound?"Adjust master, music and sound effects volume.":page==Page.Cloud?"Back up and synchronize your progress with Google Play Games.":page==Page.Camera?"Adjust rotation, zoom and pan controls.":"Choose your sound, camera and cloud preferences.";
         public void PreviewPage(Page page)
         {
             if(Application.isPlaying){SwitchPage(page);return;}
@@ -114,6 +114,7 @@ namespace FloodFill.ThreeD
         public void OpenCamera()=>SwitchPage(Page.Camera);
         public void OpenSound()=>SwitchPage(Page.Sound);
         public void OpenAccount()=>SwitchPage(Page.Account);
+        public void OpenNotifications()=>SwitchPage(Page.Notifications);
         public void OpenCloud()=>SwitchPage(Page.Cloud);
         public bool Back()
         {
@@ -140,7 +141,7 @@ namespace FloodFill.ThreeD
             pageMotion.InsertCallback(start,()=>outgoingPage.gameObject.SetActive(false));
             slot=0;foreach(var row in incoming)if(row.gameObject.activeSelf)pageMotion.Insert(start+slot++*stagger,row.DOAnchorPosX(positions[row].x,slideDuration).SetEase(Ease.OutCubic));
             if(description!=null)description.text=PageDescription(target);
-            heading.text=target==Page.Camera?"CAMERA OPTIONS":target==Page.Sound?"SOUND SETTINGS":target==Page.Cloud?"CLOUD SETTINGS":target==Page.Account?"ACCOUNT":normalHeading;
+            heading.text=target==Page.Camera?"CAMERA OPTIONS":target==Page.Sound?"SOUND SETTINGS":target==Page.Cloud?"CLOUD SETTINGS":target==Page.Account?"ACCOUNT":target==Page.Notifications?"NOTIFICATIONS":normalHeading;
             pageMotion.OnComplete(()=>{pageMotion=null;SetPageInput(incomingPage,true);foreach(var row in incoming){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}foreach(var row in outgoing){var p=row.anchoredPosition;p.x=positions[row].x;row.anchoredPosition=p;}});
         }
         static void SetPageInput(RectTransform page,bool active){if(page==null)return;var group=page.GetComponent<CanvasGroup>();group.interactable=active;group.blocksRaycasts=active;}

@@ -116,6 +116,12 @@ namespace FloodFill.RemoteServices
         bool Current(int epoch,string context)=>!stopping&&this!=null&&epoch==generation&&context==Context&&ProfileBound&&configuration.integrationEnabled&&configuration.authenticationEnabled;
         string SafeError(Exception error)=>error is InvalidOperationException?error.Message:error is TimeoutException?"Request timed out. Pending claim information is preserved; retry when connected.":"Firebase request failed ("+error.GetType().Name+"). Check connectivity, configuration and Firestore rules.";
         void Failure(Exception error){if(Identity!=null&&FirebaseGateway.AuthenticationExpired(error))IdentityChanged();Status=SafeError(error);if(configuration.developmentLogging&&DevelopmentAllowed)Debug.LogWarning("[Firebase] "+Status);Changed?.Invoke();}
+        // Shared dependency task: Messaging does not start another Firebase app or auth flow.
+        public Task EnsureDependenciesAsync()
+        {
+            if(initTask==null||initTask.IsFaulted||initTask.IsCanceled)initTask=gateway.Initialize();
+            return initTask;
+        }
         public async void Authenticate()
         {
             if(Identity!=null||networkBusy||stopping||configuration==null||!configuration.integrationEnabled||!configuration.authenticationEnabled||!gateway.Supported||auth?.IsAuthenticated!=true||!Online)return;
@@ -123,7 +129,7 @@ namespace FloodFill.RemoteServices
             FirebaseAuthenticationDiagnostics.Log("serviceBegin epoch="+epoch+" requested="+FirebaseAuthenticationDiagnostics.Id(player));
             try
             {
-                InitializationStatus="Checking dependencies";initTask=initTask==null||initTask.IsFaulted?gateway.Initialize():initTask;await Wait(initTask);initialized=true;InitializationStatus="Ready";
+                InitializationStatus="Checking dependencies";await Wait(EnsureDependenciesAsync());initialized=true;InitializationStatus="Ready";
                 if(stopping||epoch!=generation||auth.PlayerId!=player||!configuration.integrationEnabled||!configuration.authenticationEnabled)return;
                 var task=gateway.Authenticate(player);await Wait(task);var identity=await task;
                 if(stopping||epoch!=generation||auth?.IsAuthenticated!=true||auth.PlayerId!=player||!configuration.integrationEnabled||!configuration.authenticationEnabled){FirebaseAuthenticationDiagnostics.Log("serviceDiscard epoch="+epoch+" generation="+generation+" playerChanged="+(auth?.PlayerId!=player)+" stopping="+stopping);gateway.SignOut();return;}

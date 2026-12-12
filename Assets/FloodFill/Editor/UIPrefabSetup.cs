@@ -191,6 +191,26 @@ namespace FloodFill.EditorTools
                     }
                 }
             }
+            var messagingNotification = ui.GetComponentInChildren<FloodFill.RemoteServices.Messaging.MessagingNotificationView>(true);
+            using(new EditorGUI.DisabledScope(messagingNotification == null || messagingNotification.panel == null))
+            {
+                if(GUILayout.Button(new GUIContent("Preview Messaging Notification", "In Play Mode, queues the preview until the Main Menu is unobstructed.")))
+                {
+                    if(Application.isPlaying)ui.PreviewMessagingNotification();
+                    else
+                    {
+                        var panel=messagingNotification.panel;
+                        Undo.RecordObjects(new UnityEngine.Object[]{panel,panel.gameObject,messagingNotification.title,messagingNotification.body},"Preview Messaging Notification");
+                        bool visible=!panel.gameObject.activeSelf;
+                        messagingNotification.title.text="FLOOD FILL";
+                        messagingNotification.body.text="This is a notification preview. No game data or rewards are changed.";
+                        panel.alpha=1f;panel.blocksRaycasts=false;panel.interactable=false;panel.gameObject.SetActive(visible);
+                        EditorUtility.SetDirty(panel);EditorUtility.SetDirty(panel.gameObject);
+                        EditorUtility.SetDirty(messagingNotification.title);EditorUtility.SetDirty(messagingNotification.body);
+                        SceneView.RepaintAll();
+                    }
+                }
+            }
             EditorGUILayout.Space(12);
             using(new EditorGUI.DisabledScope(true))EditorGUILayout.IntField("Auto Solver Count",ui.AutoSolverCount);
             var ads=FloodFill.ThreeD.Advertisements.AdvertisementService.Instance;

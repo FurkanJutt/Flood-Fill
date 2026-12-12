@@ -53,7 +53,7 @@ namespace FloodFill.EditorTools
             var panel=ui.GetComponentInChildren<SettingsPanel>(true);var authoredScales=panel.generalRows.ToDictionary(t=>t,t=>t.localScale);
             ui.ExecuteAuthoredAction(UIAction.Settings,0);
             Check(panel!=null&&panel.isActiveAndEnabled,"Updated Settings prefab is configured in the actual game scene");
-            Check(panel.generalRows.Length==8&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main (including Account and Application Updates), Sound, Camera and Cloud pages contain their authored settings groups");
+            Check(panel.generalRows.Length==9&&panel.cameraRows.Length==4&&panel.soundRows.Length==3&&panel.cloudRows.Length==4,"Main (including Account and Application Updates), Sound, Camera and Cloud pages contain their authored settings groups");
             Check(ActionButton(panel.transform,UIAction.CameraOptions)!=null&&ActionButton(panel.transform,UIAction.DevelopmentTools)!=null&&ActionButton(panel.transform,UIAction.CloudSave)!=null,"New Camera Options and Development Tools buttons have valid bindings");
             var developmentEntry=ActionButton(panel.transform,UIAction.DevelopmentTools);
             var applyVisibility=typeof(MobileUI).GetMethod("ApplyDevelopmentToolsVisibility",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -142,6 +142,10 @@ namespace FloodFill.EditorTools
             Check(panel.CurrentPage==SettingsPanel.Page.General&&!panel.cloudPage.gameObject.activeSelf,"Back reverses the Cloud page slide without closing Settings");
             ActionButton(panel.transform,UIAction.CloudSave).onClick.Invoke();ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
             Check(panel.generalPage.gameObject.activeSelf&&!panel.cloudPage.gameObject.activeSelf&&!panel.soundPage.gameObject.activeSelf&&!panel.IsTransitioning,"Rapid Cloud navigation and Back leave only the requested page visible");
+            panel.OpenNotifications();yield return Wait(.9f);
+            Check(panel.CurrentPage==SettingsPanel.Page.Notifications&&panel.notificationsPage.gameObject.activeSelf&&panel.notificationsRows.All(r=>Mathf.Abs(r.anchoredPosition.x)<.01f)&&back.anchoredPosition==backPosition,"Notification settings slide in with the shared fixed Back control");
+            ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.9f);
+            Check(panel.CurrentPage==SettingsPanel.Page.General&&!panel.notificationsPage.gameObject.activeSelf,"Back reverses the Notifications page without closing Settings");
             ActionButton(panel.transform,UIAction.SettingsBack).onClick.Invoke();yield return Wait(.5f);
             var saved=CameraPreferences.Load();Check(!panel.gameObject.activeSelf&&saved.rotation==2&&Mathf.Approximately(saved.zoom,1.8f)&&!saved.panEnabled,"Closing Settings persists camera preferences");
             ui.ExecuteAuthoredAction(UIAction.Settings,0);yield return Wait(.9f);
@@ -150,7 +154,7 @@ namespace FloodFill.EditorTools
             Check(panel.cameraRows.All(t=>t.localScale==Vector3.one)&&back.localScale.x>.99f,"Opening camera options during entrance never leaves controls scaled down");
             Check(!panel.cameraPan.sliderGroup.gameObject.activeSelf,"Saved pan-off preference keeps sensitivity hidden after reopening camera options");
             ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(.5f);Time.timeScale=1;
-            ui.StartSelectedLevel(0,0,1);while(!game.CanInteract)yield return null;ui.ExecuteAuthoredAction(UIAction.Pause,0);yield return Wait(.6f);ui.ExecuteAuthoredAction(UIAction.Settings,0);while(!panel.gameObject.activeSelf)yield return null;
+            game.StartNumberedLevel(0,0,1);ui.EnterTutorialHUD();while(!game.CanInteract)yield return null;ui.ExecuteAuthoredAction(UIAction.Pause,0);yield return Wait(.6f);ui.ExecuteAuthoredAction(UIAction.Settings,0);while(!panel.gameObject.activeSelf)yield return null;
             ui.ExecuteAuthoredAction(UIAction.CameraOptions,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(1);ui.ExecuteAuthoredAction(UIAction.SettingsBack,0);yield return Wait(.5f);
             var pause=(GameObject)new SerializedObject(ui).FindProperty("pause").objectReferenceValue;Check(pause.activeSelf&&!game.CanInteract,"Settings opened from Pause returns to Pause after camera navigation");
             Time.timeScale=1;
