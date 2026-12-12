@@ -6,6 +6,9 @@ namespace FloodFill.RemoteServices
     {
         public bool integrationEnabled=true,authenticationEnabled=true,profileSynchronizationEnabled=true,remoteRewardsEnabled=true,developmentLogging=true;
         [Header("Messaging")] public bool messagingEnabled=true,notificationPermissionRequestEnabled=true,foregroundNotificationDisplayEnabled=true;
+        [Header("Announcements")] public bool announcementsEnabled=true,globalAnnouncementsEnabled=true,testerAnnouncementsEnabled=true,personalAnnouncementsEnabled=true,automaticAnnouncementPopupsEnabled=true,announcementCacheEnabled=true;
+        [Min(30)] public float announcementRefreshInterval=900;
+        [Range(1,100)] public int maximumAnnouncementDocumentsPerAudience=30;
         [Header("Synchronization and retries")]
         [Min(30)] public float profileSyncInterval=120;
         [Min(30)] public float rewardRefreshInterval=900;

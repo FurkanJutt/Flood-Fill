@@ -20,6 +20,14 @@ MonoBehaviour:
   messagingEnabled: 1
   notificationPermissionRequestEnabled: 1
   foregroundNotificationDisplayEnabled: 1
+  announcementsEnabled: 1
+  globalAnnouncementsEnabled: 1
+  testerAnnouncementsEnabled: 1
+  personalAnnouncementsEnabled: 1
+  automaticAnnouncementPopupsEnabled: 1
+  announcementCacheEnabled: 1
+  announcementRefreshInterval: 900
+  maximumAnnouncementDocumentsPerAudience: 30
   profileSyncInterval: 120
   rewardRefreshInterval: 900
   networkTimeout: 30

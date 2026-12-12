@@ -87,6 +87,27 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','appliedAt']);
       allow delete: if false;
     }
+    function announcementPlayer() { return request.auth != null && player(request.auth.uid); }
+    function boundedAnnouncements() { return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 101; }
+    function tester() {
+      return announcementPlayer() && exists(/databases/$(database)/documents/player_roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/player_roles/$(request.auth.uid)).data.role == 'Tester';
+    }
+    match /announcements/{id} {
+      allow get: if announcementPlayer() && resource.data.enabled == true;
+      allow list: if announcementPlayer() && resource.data.enabled == true && boundedAnnouncements();
+      allow write: if false;
+    }
+    match /tester_announcements/{id} {
+      allow get: if tester() && resource.data.enabled == true;
+      allow list: if tester() && resource.data.enabled == true && boundedAnnouncements();
+      allow write: if false;
+    }
+    match /personal_announcements/{uid}/messages/{id} {
+      allow get: if player(uid) && resource.data.enabled == true;
+      allow list: if player(uid) && resource.data.enabled == true && boundedAnnouncements();
+      allow write: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

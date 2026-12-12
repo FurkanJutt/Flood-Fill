@@ -1,0 +1,133 @@
+FLOOD FILL — FIREBASE IN-GAME ANNOUNCEMENTS
+Implementation date: 12 December 2026
+
+IMPLEMENTATION
+An independent, asynchronous Firestore announcement service reuses the existing verified Firebase player service and Firestore connection. No Firebase application, authentication flow, SDK, reward transaction, gameplay save or cloud schema was added or replaced. Firebase Cloud Messaging and notification permissions remain independent.
+
+Resources/AnnouncementService.prefab starts one persistent service. The authored Announcements prefab is referenced by FloodFillCanvas under SafeArea. Main Menu has its own Announcements button and unread indicator, separate from Reward Inbox. The screen renders at most 15 rows per page; the three audience queries are individually bounded. Details use a scrollable plain-text message, existing sprites/fonts, acknowledgement, close and optional permanent-dismiss toggle. Reset history requires confirmation and touches only the current account's announcement file.
+
+INSPECTOR / DEVELOPMENT PREVIEWS
+Select FloodFillCanvas's MobileUI component. Before the final notification-preview group are:
+- Preview Announcements Screen.
+- Preview Announcement Popup (Cycle Types): cycles General, Update, Event, Maintenance, Important, Promotion; Important demonstrates a long scrollable message.
+- Preview Announcement History Reset Popup: a harmless visual preview, including in Play Mode; does not reset history.
+These work outside Play Mode and during Play Mode. Development Tools > Firebase section also has Refresh Announcements, Preview Announcements Screen, Preview Announcement Popup and Reset Announcement Read History. The real reset asks for confirmation. Runtime development controls/diagnostics are gated to Editor/Development Builds; example content is excluded from release compilation.
+
+FIRESTORE SCHEMA
+Paths (Firebase UID, never native Play Games ID):
+  announcements/{id}
+  tester_announcements/{id}
+  personal_announcements/{firebaseUid}/messages/{id}
+Use document IDs of 1–128 ASCII letters, digits, underscore or hyphen.
+Every document must have:
+  title: nonempty string, <=120 characters
+  message: nonempty string, <=4000 characters
+  type: General | Update | Event | Maintenance | Important | Promotion
+  enabled: boolean
+  priority: integer 0..1000
+  revision: positive integer (increment when publishing an update)
+  createdAt: Firestore Timestamp, positive Unix date through year 9999
+  startsAt: Firestore Timestamp, same valid range
+  platform: All | Android | iOS
+  showPopup: boolean
+  displayFrequency: Once | EverySession | UntilDismissed | InboxOnly
+  buttonText: string <=32 characters; blank uses OK
+  allowDismissPermanently: boolean
+Optional / nullable:
+  expiresAt: Timestamp >= startsAt, or null
+  minBuildVersion: nonnegative integer, or null
+  maxBuildVersion: nonnegative integer, or null; must be >= minimum
+Unknown fields or incorrect types cause that document to be ignored. Timestamp and integer types must be correct, not strings. Message/title/button text never enable TMP rich text or execute links, commands, rewards or downloads. Android filtering uses package versionCode. iOS uses integer CFBundleVersion; a non-integer/unknown build excludes version-filtered messages. Editor previews use unfiltered local examples.
+
+EXAMPLE GLOBAL DOCUMENT
+Path: announcements/welcome_december
+  title = "Welcome to Flood Fill"
+  message = "Thank you for playing. Check this inbox for game news."
+  type = "General"
+  enabled = true
+  priority = 10 [integer]
+  revision = 1 [integer]
+  createdAt = 2026-12-12T00:00:00Z [Timestamp]
+  startsAt = 2026-12-12T00:00:00Z [Timestamp]
+  expiresAt = null
+  platform = "All"
+  minBuildVersion = null
+  maxBuildVersion = null
+  showPopup = true
+  displayFrequency = "Once"
+  buttonText = "OK"
+  allowDismissPermanently = true
+
+EXAMPLE TESTER DOCUMENT
+Copy all fields above to tester_announcements/test_build_news, change:
+  title = "Tester build notes"
+  message = "Thank you for helping test the latest build."
+  type = "Update", priority = 100, displayFrequency = "EverySession".
+Only accounts with player_roles/{firebaseUid}.role exactly "Tester" can read it. Missing roles grant no tester access. Never put confidential tester content in announcements/.
+
+EXAMPLE PERSONAL DOCUMENT
+Copy all global fields to personal_announcements/<Firebase Authentication UID>/messages/player_notice, change:
+  title = "A message for you"
+  message = "Thank you for your feedback."
+  type = "Important", priority = 200, displayFrequency = "UntilDismissed".
+Use the Firebase Authentication UID displayed by the existing account diagnostics, not Play Games player ID, display name, FCM token or installation ID. This is informational; it grants no rewards.
+
+FIREBASE CONSOLE SETUP
+1. Open the existing project's Firestore Database > Data. Do not create another Firebase project/app or alter working providers.
+2. Publish the complete updated root firestore.rules manually after reviewing its diff. The implementation has NOT deployed rules.
+3. Create the composite indexes described in root firestore.indexes.json, or deploy that file yourself using Firebase CLI. Existing profile/reward rules remain unchanged.
+4. Add a document in one of the exact paths above with explicit Firestore field types. For a personal announcement create the parent UID document/subcollection as needed. Set createdAt/startsAt in UTC; scheduling uses UTC device time.
+5. Confirm enabled=true, platform/build match, startsAt reached, expiresAt future/null. Refresh Announcements in game. Increment revision for a new presentation/read state.
+6. Disable a document to withdraw it at the next successful refresh. Schedule and build/platform are presentation filters; privacy is enforced by audience paths and rules.
+
+RULES / INDEXES
+Complete rules: root firestore.rules. Indexes: root firestore.indexes.json; root firebase.json references both.
+The three new match blocks allow authenticated Play Games Firebase users to read enabled documents only. Tester access additionally requires trusted server-assigned Tester role; personal access requires UID ownership. All announcement client create/update/delete operations are denied. Lists require a positive limit <=101. Existing profiles, immutable identities, player roles, personal rewards, receipt lifecycle, account isolation and catch-all denial remain intact.
+Each collection (announcements, tester_announcements, messages) requires a COLLECTION-scope index: enabled ascending, priority descending, createdAt descending, __name__ ascending. Client query is enabled==true, then those ordering fields, limit maximum+1. The extra document detects truncation. Default maximum is 30/audience; configurable 1..100. At most maximum documents/audience are retained. Truncation is explicitly reported, not described as a complete inbox. The Firestore emulator does not validate production index readiness; wait for Console indexes to finish building.
+
+CONFIGURATION
+Tools > Flood Fill > Firebase Menu:
+Announcements Enabled; Global Announcements Enabled; Tester Announcements Enabled; Personal Announcements Enabled; Automatic Announcement Popups Enabled; Announcement Refresh Interval (default 900s, minimum 30s); Maximum Documents Per Audience (default30, range1..100); Announcement Cache Enabled; existing Development Logging.
+No new project credentials or service-account keys are required.
+Fetch occurs after the existing verified Firebase profile is ready, on configured interval while active, foreground return when due, and explicit refresh. Requests are single-flight, timeout-bound using wall-clock Task.Delay and exponential retry backoff. A timed-out underlying SDK request is observed and must complete before another is launched, avoiding overlapping uncancellable Firestore operations.
+
+LOCAL STATE / PRIVACY
+Separate atomic file: device persistent path/announcements-state-v1/SHA256(firebaseUid).json. Tracks scope/id + revision, read, acknowledged, permanently dismissed and session ID. At most5000 history entries; full/corrupt history reports failure and preserves its file rather than deleting unrelated data. History is local/device-specific and intentionally outside gameplay/cloud/economy schemas.
+Only global announcement contents may be cached (up to100 per account). Tester/personal contents are never persisted. Private entries disappear while offline/unverified and are revalidated against server before details open. Tester role is freshly read on refresh and rechecked before applying tester results and before opening private tester details. Account generation/profile routing and Firebase identity continuity fence stale callbacks. Known account/role loss removes affected active content. No permanent realtime listener is used, so remote role/document withdrawal is discovered on refresh or a fresh private open, not instantaneously while an already-open/listed message is being read.
+
+PRESENTATION SEMANTICS
+Order: priority descending, createdAt descending, scope/document identity ordinal. Automatic selection prefers unread entries, then that order. Revision replaces prior state for the same scope/id instead of duplicating list rows.
+Once: acknowledges only on explicit user close/OK, never navigation interruption.
+EverySession: at most once/session. UntilDismissed: once/session until explicit permanent dismissal. InboxOnly/showPopup=false: no automatic popup.
+Permanent dismissal suppresses automatic display of that revision but keeps an eligible inbox entry. Mark All marks read only; it neither acknowledges nor permanently dismisses. An interrupted, read-but-unacknowledged Once entry can appear in a later session.
+At most one automatic presentation starts/application session, including across account changes. Only unobstructed Main Menu after tutorial completion permits auto presentation. The existing Firebase/modal blocking gate prevents notifications, rewards, ads, cloud decisions or update prompts from overlapping. Queued FCM/achievement notices retain their normal queues. Navigation interrupts an announcement without acknowledgement. New popup UI never takes over gameplay.
+
+CHANGED FILES
+New Assets/FloodFill/Firebase/Announcements/: runtime model/history/provider/service/platform-build helper/UI/row/MobileUI facade; Editor authoring; verification; iOS integer build helper; authored row/screen/details/reset and Resource service prefabs, with metadata.
+Modified read-only Firebase gateway/player-service accessors expose the already verified connection/account generation; authentication comparisons and provider exchange are unchanged.
+FirebaseConfiguration + serialized asset: announcement configuration.
+FirebaseDevelopment: diagnostics and four development actions.
+MobileUI.Firebase.cs: announcement modal participates in existing blocking gate.
+MobileUI.cs: closes announcement overlays on navigation.
+UIPrefabSetup.cs: Inspector preview buttons.
+FloodFillCanvas.prefab: actual announcement prefab, Main Menu entry/unread label and Development Tools controls.
+Root firestore.rules, firestore.indexes.json, firebase.json; Tools/FirebaseRules.Tests/rules.test.mjs.
+No scene duplication or additional Firebase app is introduced.
+
+AUTOMATED VERIFICATION
+PASS: 86 announcement logic/schema/history/account/role/offline/stale/duplicate/bounded-query/UI-reference checks.
+PASS: 34 Play Mode presentation checks, including real Back/Close animations, actual automatic popup quota, interruption without acknowledgement, main-menu/gameplay/tutorial/settings/dev/modal/FCM coexistence and long-message scrolling. Rendered screen, long popup at432x960 and432x768, reset prompt and Main Menu; visually inspected portrait output.
+PASS: 9 Firestore emulator suites (the original6 plus global/query/write, tester/revocation and personal UID suites). No production rules were deployed.
+PASS: existing Firebase68, Messaging36, Saved Games101, Settings51, advertisement165, app update53 and notification-delivery21 regression checks.
+PASS: Android release and DEVELOPMENT_BUILD C# compilations against the installed SDK assemblies, no compiler errors. This is compilation, not an APK/device test.
+PASS: compiled release IL inspection confirms the development gate returns false, seven diagnostics/preview/reset entries are gated, and preview example text / Editor-only verification seams are absent.
+All stateful tests ran in an isolated disposable Unity project and isolated profile directories; source player data was not reset or edited. Native SDK/provider behaviour was controlled in automated tests; production Firestore and physical Android/iOS testing remain required.
+
+PHYSICAL ANDROID PROCEDURE (NOT EXECUTED HERE)
+Install a normally signed test APK. Sign into the already working Play Games/Firebase account and complete onboarding. Create the three example documents using that Firebase UID. At unobstructed Main Menu verify only one automatic announcement appears/session, correct priority, close/read/unread count. Open the inbox and scroll full text; verify custom OK, X/Close, permanent dismissal, MarkAll and pagination. Restart: Once acknowledged stays suppressed; EverySession returns; increase revision and verify fresh unread state.
+Test platform/build/start/expiry/disabled fields and malformed docs independently. Use two Firebase accounts: personal documents/history must not cross accounts. Remove trusted Tester role and refresh; tester entries must disappear and fresh private opens must fail. Toggle airplane mode: gameplay continues, private content hides, eligible cached global content may remain. Reconnect and refresh.
+Queue FCM and achievement notices; exercise gameplay/tutorial/solver/results/ads/reward claim/cloud decision/update/settings/DevTools. No automatic announcements should appear there. Return to unobstructed Main Menu and verify orderly presentation. Verify release build hides development controls and has no local example content.
+Check the six type icons, long4000-character text, scrolling and dismissal on actual mobile safe areas. Production Firestore/index and physical Android/iOS delivery/layout are not claimed verified by local emulator/Editor tests.
+
+LIMITATIONS
+Device UTC governs presentation schedules; no confidential-data guarantees are based on timestamps, platform or build filters. Bounded top-priority queries may omit lower-priority entries until administrators reduce/expire active documents or increase configured limits. Global cached information can be stale while offline, but expiry/platform/build checks still apply. Private content requires online verification. History is device-local, not synchronized by Saved Games. This phase supports no images, deep links, rewards, executable actions or forced announcements.

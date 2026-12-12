@@ -89,6 +89,8 @@ namespace FloodFill.RemoteServices
         public bool IdentityMatches(string uid,string playId,string providerId)=>!string.IsNullOrEmpty(providerId)&&auth?.CurrentUser!=null&&auth.CurrentUser.UserId==uid&&uid==verifiedUid&&playId==verifiedPlayId&&providerId==verifiedProviderId&&!auth.CurrentUser.IsAnonymous&&auth.CurrentUser.ProviderData.Any(p=>p.ProviderId==PlayGamesAuthProvider.ProviderId&&p.UserId==verifiedProviderId)&&NativeSession(playId);
         public void SignOut(){identityGeneration++;verifiedUid=verifiedPlayId=verifiedProviderId=null;auth?.SignOut();}
         void Require(string uid){if(!IdentityMatches(uid,verifiedPlayId,verifiedProviderId))throw new InvalidOperationException("Firebase account continuity is not confirmed.");}
+        internal FirebaseFirestore VerifiedDatabase(FirebaseIdentity identity)
+        {if(identity==null||!IdentityMatches(identity.uid,identity.playId,identity.firebasePlayGamesProviderId))throw new InvalidOperationException("Firebase account continuity is not confirmed.");return database;}
         public async Task<string> Role(string uid)
         {Require(uid);var d=await database.Collection("player_roles").Document(uid).GetSnapshotAsync(Source.Server);return d.Exists&&d.TryGetValue<string>("role",out var role)&&role=="Tester"?"Tester":"Player";}
         public async Task Synchronize(FirebaseIdentity identity,Dictionary<string,object> values)

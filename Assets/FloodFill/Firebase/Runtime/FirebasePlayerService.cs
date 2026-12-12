@@ -62,6 +62,12 @@ namespace FloodFill.RemoteServices
             try{FirebaseAccountBinding.VerifyOrCreate(Identity,RemoteRewardLedger.ProfileId);bindingContext=BindingContext;}
             catch(Exception error){ProfileStatus="Firebase account binding blocked";Failure(error);}
         }
+        internal int AnnouncementAccountGeneration=>generation;
+        internal Firebase.Firestore.FirebaseFirestore AnnouncementDatabase()
+        {
+            if(!ProfileBound||!(gateway is FirebaseGateway sdk))throw new InvalidOperationException("A verified Firebase profile is required.");
+            return sdk.VerifiedDatabase(Identity);
+        }
         public bool CanClaim=>configuration!=null&&configuration.integrationEnabled&&configuration.authenticationEnabled&&configuration.remoteRewardsEnabled&&Online&&ProfileBound&&!Busy;
         IFirebaseGateway gateway;GooglePlayGamesManager auth;bool stopping,networkBusy,claimBusy,initialized,dirty=true,recoveryChecked,roleLoaded;
         int generation,retries,syncFailures,refreshFailures,recoveryFailures;double nextAuth,nextSync,nextRefresh,nextPoll,nextRecovery;string observedPlayer,observedProfile,installation,cursor,lastSummary;Task initTask;
