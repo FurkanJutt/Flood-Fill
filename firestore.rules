@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function player(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'playgames.google.com';
+    }
+    function integer(n, maximum) { return n is int && n >= 0 && n <= maximum; }
+    function text(s, maximum) { return s is string && s.size() <= maximum; }
+    function inventory(a) {
+      return a is list && a.size() == 5 && integer(a[0],2147483647) && integer(a[1],2147483647)
+        && integer(a[2],2147483647) && integer(a[3],2147483647) && integer(a[4],2147483647);
+    }
+    function summary(s) {
+      return s.keys().hasAll(['clientReported','tutorialCompleted','completedLevels','byMode','byDifficulty','stars','optionalGoals','achievementMilestones','achievementIdsWithEarnedMilestones','totalScore','coins','diamonds','inventory'])
+        && s.keys().hasOnly(['clientReported','tutorialCompleted','completedLevels','byMode','byDifficulty','stars','optionalGoals','achievementMilestones','achievementIdsWithEarnedMilestones','totalScore','coins','diamonds','inventory'])
+        && s.clientReported == true && s.tutorialCompleted is bool && integer(s.completedLevels,1200)
+        && integer(s.stars,3600) && integer(s.optionalGoals,3600) && integer(s.achievementMilestones,10000)
+        && integer(s.achievementIdsWithEarnedMilestones,10000) && integer(s.totalScore,9000000000000000)
+        && integer(s.coins,9000000000000000) && integer(s.diamonds,9000000000000000)
+        && s.byMode is list && s.byMode.size() == 3 && integer(s.byMode[0],400) && integer(s.byMode[1],400) && integer(s.byMode[2],400)
+        && s.byDifficulty is list && s.byDifficulty.size() == 4 && integer(s.byDifficulty[0],300) && integer(s.byDifficulty[1],300) && integer(s.byDifficulty[2],300) && integer(s.byDifficulty[3],300)
+        && inventory(s.inventory);
+    }
+    function application(a) {
+      return a.keys().hasAll(['version','buildVersion','platform','operatingSystem','device'])
+        && a.keys().hasOnly(['version','buildVersion','platform','operatingSystem','device'])
+        && text(a.version,64) && text(a.buildVersion,64) && text(a.platform,64)
+        && text(a.operatingSystem,256) && text(a.device,256);
+    }
+    function profile(d,uid) {
+      return d.keys().hasAll(['uid','playGamesPlayerId','firebasePlayGamesProviderId','provider','createdAt','firebaseAccountCreatedAt','lastActiveAt','displayName','username','photoUrl','application','summary'])
+        && d.keys().hasOnly(['uid','playGamesPlayerId','firebasePlayGamesProviderId','provider','createdAt','firebaseAccountCreatedAt','lastActiveAt','displayName','username','photoUrl','application','summary'])
+        && d.uid == uid && text(d.uid,128) && text(d.playGamesPlayerId,128) && d.playGamesPlayerId.size() > 0
+        && text(d.firebasePlayGamesProviderId,128) && d.firebasePlayGamesProviderId.size() > 0
+        && d.firebasePlayGamesProviderId in request.auth.token.firebase.identities['playgames.google.com']
+        && (d.firebaseAccountCreatedAt == null || d.firebaseAccountCreatedAt is timestamp && d.firebaseAccountCreatedAt <= request.time)
+        && d.provider == 'playgames.google.com' && d.createdAt is timestamp && d.lastActiveAt == request.time
+        && text(d.displayName,128) && text(d.username,24) && text(d.photoUrl,2048)
+        && application(d.application) && summary(d.summary);
+    }
+    match /players/{uid} {
+      allow get: if player(uid);
+      allow create: if player(uid) && profile(request.resource.data,uid) && request.resource.data.createdAt == request.time;
+      allow update: if player(uid) && profile(request.resource.data,uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActiveAt','displayName','username','photoUrl','application','summary']);
+      allow list, delete: if false;
+    }
+    match /player_roles/{uid} {
+      allow get: if player(uid);
+      allow list, write: if false;
+    }
+    function amounts(r) {
+      return r.keys().hasAll(['coins','diamonds','colorMerge','smartHint','colorBlast','undo','autoSolver'])
+        && r.keys().hasOnly(['coins','diamonds','colorMerge','smartHint','colorBlast','undo','autoSolver'])
+        && integer(r.coins,1000000000) && integer(r.diamonds,1000000000)
+        && integer(r.colorMerge,100000) && integer(r.smartHint,100000) && integer(r.colorBlast,100000)
+        && integer(r.undo,100000) && integer(r.autoSolver,100000)
+        && r.coins+r.diamonds+r.colorMerge+r.smartHint+r.colorBlast+r.undo+r.autoSolver > 0;
+    }
+    function validGrant(g) {
+      return g.keys().hasAll(['version','title','message','enabled','createdAt','rewards'])
+        && g.keys().hasOnly(['version','title','message','enabled','createdAt','expiresAt','rewards'])
+        && g.version == 1 && g.version is int && text(g.title,120) && g.title.size() > 0 && text(g.message,1200)
+        && g.enabled == true && g.createdAt is timestamp && g.createdAt <= request.time && amounts(g.rewards)
+        && (!('expiresAt' in g) || g.expiresAt == null || g.expiresAt is timestamp && g.expiresAt >= g.createdAt && g.expiresAt > request.time);
+    }
+    match /personal_rewards/{uid}/grants/{rewardId} {
+      allow get, list: if player(uid);
+      allow write: if false;
+    }
+    function guid(s) { return s is string && s.matches('^[a-f0-9]{32}$'); }
+    function receipt(r,uid,rewardId) {
+      return r.keys().hasAll(['version','uid','rewardId','operationId','installationId','fingerprint','rewards','state','reservedAt','appliedAt'])
+        && r.keys().hasOnly(['version','uid','rewardId','operationId','installationId','fingerprint','rewards','state','reservedAt','appliedAt'])
+        && r.version == 1 && r.version is int && r.uid == uid && rewardId.matches('^[A-Za-z0-9_-]{1,96}$') && r.rewardId == rewardId
+        && guid(r.operationId) && guid(r.installationId) && r.fingerprint is string && r.fingerprint.matches('^[a-f0-9]{64}$') && amounts(r.rewards);
+    }
+    match /reward_receipts/{uid}/claims/{rewardId} {
+      allow get, list: if player(uid);
+      allow create: if player(uid) && receipt(request.resource.data,uid,rewardId)
+        && validGrant(get(/databases/$(database)/documents/personal_rewards/$(uid)/grants/$(rewardId)).data)
+        && request.resource.data.rewards == get(/databases/$(database)/documents/personal_rewards/$(uid)/grants/$(rewardId)).data.rewards
+        && request.resource.data.state == 'reserved' && request.resource.data.reservedAt == request.time && request.resource.data.appliedAt == null;
+      allow update: if player(uid) && receipt(request.resource.data,uid,rewardId)
+        && resource.data.state == 'reserved' && request.resource.data.state == 'applied' && request.resource.data.appliedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','appliedAt']);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2dc2c194e5e94a07841149e0ec61ec00, type: 3}
+  m_Name: FirebaseConfiguration
+  m_EditorClassIdentifier: Assembly-CSharp::FloodFill.RemoteServices.FirebaseConfiguration
+  integrationEnabled: 1
+  authenticationEnabled: 1
+  profileSynchronizationEnabled: 1
+  remoteRewardsEnabled: 1
+  developmentLogging: 1
+  profileSyncInterval: 120
+  rewardRefreshInterval: 900
+  networkTimeout: 30
+  retryDelay: 15
+  maximumRetryDelay: 600
+  automaticRetries: 3

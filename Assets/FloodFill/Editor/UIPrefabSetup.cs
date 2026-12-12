@@ -126,6 +126,7 @@ namespace FloodFill.EditorTools
                             Undo.RecordObject(overlay.rewardPopup,"Preview UI Screen");overlay.rewardPopup.SetActive(false);
                         }
                         ui.GetComponentInChildren<FloodFill.CloudSave.CloudSaveUI>(true)?.Close();
+                        ui.GetComponentInChildren<FloodFill.RemoteServices.RewardInboxUI>(true)?.CloseForNavigation();
                         SceneView.RepaintAll();
                     }
                 var economy=ui.GetComponentInChildren<EconomyUI>(true);
@@ -139,6 +140,7 @@ namespace FloodFill.EditorTools
                             Undo.RecordObject(screen,"Preview Achievement Reward Popup");
                             screen.SetActive(screen.GetComponent<AchievementScreen>()!=null);
                         }
+                        ui.GetComponentInChildren<FloodFill.RemoteServices.RewardInboxUI>(true)?.CloseForNavigation();
                         Undo.RegisterFullObjectHierarchyUndo(economy.gameObject,"Preview Achievement Reward Popup");
                         economy.gameObject.SetActive(true);economy.transform.SetAsLastSibling();
                         economy.replenishment.SetActive(false);economy.rewardPopup.SetActive(true);
@@ -160,6 +162,13 @@ namespace FloodFill.EditorTools
             EditorGUILayout.Space(8);
             if(GUILayout.Button("Preview Update Available Popup"))ui.PreviewUpdateAvailablePopup();
             if(GUILayout.Button("Preview Update Ready Popup"))ui.PreviewUpdateReadyPopup();
+            EditorGUILayout.Space(8);
+            using(new EditorGUI.DisabledScope(ui.GetComponentInChildren<FloodFill.RemoteServices.RewardInboxUI>(true)==null))
+            {
+                if(GUILayout.Button("Preview Reward Inbox"))ui.PreviewRewardInbox();
+                if(GUILayout.Button("Preview Remote Reward Claim Popup"))ui.PreviewRemoteRewardClaimPopup();
+                if(GUILayout.Button("Preview Remote Reward Result Popup"))ui.PreviewRemoteRewardResultPopup();
+            }
             EditorGUILayout.Space(16);
             var notification = ui.GetComponentInChildren<AchievementNotifications>(true);
             using (new EditorGUI.DisabledScope(notification == null || notification.panel == null))

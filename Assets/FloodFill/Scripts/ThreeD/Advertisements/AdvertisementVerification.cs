@@ -159,7 +159,8 @@ namespace FloodFill.ThreeD.Advertisements
                     
                     Check(service.PrivacyOptionsRequired,"Privacy options requirement exposed");
                     service.ShowPrivacyOptions(ui);service.PumpVerification();service.PumpVerification();Check(consent.forms>0&&!service.FullScreenActive,"Privacy form releases full-screen ownership");
-                    ui.StartSelectedLevel(0,0,1);stage=1;return;
+                    // This fixture tests ordinary gameplay, not the menu's tutorial-practice routing.
+                    game.StartNumberedLevel(0,0,1);ui.EnterTutorialHUD();stage=1;return;
                 }
                 if(stage==1)
                 {

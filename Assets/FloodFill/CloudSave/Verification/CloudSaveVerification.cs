@@ -365,7 +365,8 @@ namespace FloodFill.EditorTools
 
             var sessionGame=Object.FindAnyObjectByType<GameManager>();
             while(!sessionGame.IsReady)yield return null;
-            Object.FindAnyObjectByType<MobileUI>().StartSelectedLevel(0,0,1);
+            // Test an ordinary persisted board; the menu deliberately routes lessons 1–6 to practice.
+            sessionGame.StartNumberedLevel(0,0,1);Object.FindAnyObjectByType<MobileUI>().EnterTutorialHUD();
             Check(sessionGame.NumberedLevel==1,"Existing numbered-level startup remains available after cloud restore");
             while(sessionGame.IsLoading||sessionGame.State!=GameManager.GameState.Playing||!sessionGame.CanChooseColor)yield return null;
             sessionGame.FlushCloudCheckpoint();

@@ -1,0 +1,67 @@
+FIREBASE PLAY GAMES IDENTITY MISMATCH — IMPLEMENTED CORRECTION
+12 December 2026
+
+ROOT CAUSE
+Physical-device evidence confirmed successful credential exchange and a stable native account, but the native Play Games player ID differed from the Firebase provider user ID. The provider user ID matched the authenticated token identity. The previous provider.UserId == nativePlayGamesPlayerId requirement conflated namespaces. The old Firestore rule repeated that mistake and would have rejected registration next.
+
+The corrected model is A = native Play Games player ID, B = Firebase UID, C = Firebase Play Games provider user ID. A, B and C may all differ. No IDs are normalized, truncated or converted for authentication. Hash truncation is for diagnostic labels only.
+
+AUTHENTICATION AND CONTINUITY
+The existing Play Games sign-in and RequestServerSideAccess(true) fresh-code flow remain unchanged. FirebaseGateway now requires:
+- An authenticated current native session matching the requested ID before requesting a code, after receiving it, after token verification and before accepting the result.
+- Successful Firebase credential exchange, non-anonymous user, nonempty Firebase UID and a nonempty playgames.google.com provider user ID.
+- The installed Firebase 14.2.0 GetIdTokenResultAsync(false) result with SignInProvider == playgames.google.com and provider user ID C in firebase.identities['playgames.google.com'].
+- Unchanged gateway generation, current Firebase user and native session after asynchronous work. The service retains its separate epoch, enabled-state and account checks.
+
+Missing token evidence or inconsistent identities fail closed. Cached Firebase authentication alone cannot populate the verified binding. IdentityMatches and every gateway Require check include the verified UID/provider association and live native-session continuity. Local profile routing, completed cloud discovery and Saved Games owner must still match native ID A before remote operations.
+
+FirebaseAccountBinding adds an atomic local continuity record under ProfilePaths.DevicePath/firebase-bindings-v1/<hash(nativeId|economyProfileId)>.json. It uses the existing atomic-file helper and is separate from gameplay saves, inventory and wallet. The record retains native ID, existing economy profile ID, Firebase UID and Firebase provider user ID. Unexpected UID/provider changes, malformed records or write failures block remote operations; records are never silently replaced. Existing remote claim history with a different account also blocks initial binding. No inventory or reward-application code was changed.
+
+FIRESTORE SCHEMA AND RULES
+players/{firebaseUid} retains:
+  uid: nonempty Firebase UID; document/auth UID ownership is enforced.
+  playGamesPlayerId: nonempty string <=128, immutable CLIENT-REPORTED native ID A.
+And adds:
+  firebasePlayGamesProviderId: nonempty string <=128, immutable Firebase provider user ID C.
+
+The new field must occur in request.auth.token.firebase.identities['playgames.google.com']. The native ID is never used as a Firestore authorization credential, administrator role or reward target. Authenticated UID ownership, Play Games sign-in provider, strict field/type limits, immutable registration/identity fields, administrator-only grants/roles, receipt ownership/lifecycle and default denial are preserved. Reward targeting remains Firebase UID only. Complete corrected rules are supplied separately in firestore.rules; they have NOT been deployed.
+
+MIGRATION / PUBLICATION
+Review and manually publish firestore.rules in the existing Firebase project. Old deployed rules are incompatible with this corrected schema.
+New players/{uid} documents are created with both identity namespaces. Existing documents containing the new provider field must match all three established identity fields before synchronization.
+Existing documents missing firebasePlayGamesProviderId are NOT silently migrated. The client reports administrator migration required and does not rewrite their fields. Rules also reject clients adding this immutable field to an old document.
+For such a document, an administrator must verify its Firebase Authentication UID and Play Games provider user ID using trusted Firebase account data, compare the existing native profile association, then add ONLY firebasePlayGamesProviderId with the exact provider user ID. Retain the existing uid, playGamesPlayerId, original createdAt, progress summary and other fields. Do not put a diagnostic hash or guessed native ID in this field. If existing identities are inconsistent, stop for account review; do not delete users/documents or replace immutable IDs to force a match. No automatic rules deployment, Firebase user deletion or progress reset occurred.
+
+CHANGED FILES
+Under Assets/FloodFill/Firebase/Runtime:
+  FirebaseGateway.cs
+  FirebasePlayerService.cs
+  RemoteRewardModels.cs
+  FirebaseAuthenticationDiagnostics.cs
+  FirebaseIdentityValidation.cs + .meta (new)
+  FirebaseAccountBinding.cs + .meta (new)
+Also:
+  Assets/FloodFill/Firebase/Verification/FirebaseVerification.cs
+  Tools/FirebaseRules.Tests/rules.test.mjs
+  firestore.rules
+  Documents/Firebase_Authentication_Mismatch_Fix.txt
+  Documents/Firebase_Player_Management_Implementation.txt (schema/reference-rule corrections)
+No gameplay, tutorial, achievements, UI layout, economy/inventory application, Saved Games ownership/slot, OAuth/signing, SDK or Gradle changes were made for this correction.
+
+AUTOMATED VERIFICATION
+PASS: Firebase integration, 68 checks. Includes A/B/C-distinct acceptance and service authentication, provider/token mismatch, wrong sign-in provider, missing/anonymous user, missing token evidence, changed native account/generation/current user, stale successful callbacks, durable UID/provider rebinding rejection, incorrect local owner, account isolation and existing reward duplicate/capacity/recovery/cloud-receipt regressions.
+PASS: Firestore emulator, 6 test cases. Distinct native/token provider profile creation and updates succeed; forged provider, wrong sign-in provider, immutable ID edits, cross-account reads, client legacy migration, unauthorized grant/role writes, invalid receipts and ownership takeover fail. Concurrent claim race remains protected.
+PASS: Saved Games regression, 101 checks, including account isolation, metadata, coherent snapshots, restore/conflict and Continue. Controlled provider; native cloud APIs not exercised.
+PASS: Android release and DEVELOPMENT_BUILD C# compilation against the installed SDK assemblies.
+PASS: Unity asset GUID validation and git diff --check.
+PASS: existing Play Games regression, 28 checks: automatic/manual routing, offline/services/cancellation, duplicate requests, timeouts, stale callbacks, identity events, unchanged player files and splash-to-game singleton lifecycle. Controlled provider; no physical login claimed.
+All automated Unity tests ran in a disposable project with isolated saves; the user's real data was not modified. Evidence: /tmp/FloodFirebaseIdentityBindingVerification.log, /tmp/FloodFirebaseIdentityRulesTests.log, /tmp/FloodFirebaseBindingCloudRegression.log, /tmp/FloodFirebaseBindingPlayGamesRegression.log.
+
+SECURITY LIMITATIONS / DEVICE VERIFICATION
+Fresh SDK credential exchange and account-generation checks associate the observed native session with the Firebase account; this is NOT independent server-side proof of native ID A. Firestore independently verifies authenticated Firebase UID and provider identity C. Native progress/economy summaries remain client-reported. Local binding records resist accidental account rebinding but cannot defend against a modified client, app-data deletion or arbitrary file tampering; they are intentionally not part of Saved Games. Existing receipt and cloud-conflict protections are unchanged. No claim of cheat-proof or universally exactly-once delivery is made. Spark compatibility is retained; no backend, Cloud Functions, secrets or paid service was introduced.
+
+On the physical Android device, install the updated signed APK without clearing data. Review/publish the supplied rules first, and perform administrator migration only if an old player document exists. Verify Authentication becomes authenticated, profile sync succeeds and players/{uid} contains native A and provider C separately. Restart to check durable binding; check offline gameplay, existing Saved Games restore, account switching and a normal remote reward claim/retry. Test a development build with Development Logging enabled for hashed bindingVerified/providerTokenMatch diagnostics; production log calls remain disabled. Never share full ID tokens or authorization codes. This corrected APK has not yet been tested on a physical device by the agent.
+
+SDK REFERENCES
+https://firebase.google.com/docs/auth/unity/play-games
+https://firebase.google.com/docs/reference/unity/struct/firebase/auth/id-token-result

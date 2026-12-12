@@ -1,0 +1,508 @@
+FLOOD FILL — FIREBASE PLAYER MANAGEMENT AND PERSONAL REWARDS
+Implementation report — 12 December 2026 (Asia/Karachi)
+
+1. IMPLEMENTED SCOPE
+
+Firebase is an optional, asynchronous adjunct to the existing game. Google Play Games remains the sign-in authority and Saved Games remains the gameplay/cloud-save authority. Firestore holds a client-reported player summary, administrator-assigned roles, personal grants and claim reservations. It does not hold the complete game save and it does not restore balances over the local economy.
+
+Installed APIs inspected/compiled against:
+- Firebase Unity SDK 14.2.0: App, Authentication and Firestore; existing Analytics, Messaging and Remote Config imports are left alone.
+- Google Play Games Unity SDK 2.3.0, installed through OpenUPM.
+- PlayGamesPlatform.RequestServerSideAccess(bool, Action<string>).
+- PlayGamesAuthProvider.GetCredential and FirebaseAuth.SignInWithCredentialAsync.
+- SDK 14.2 UserMetadata.CreationTimestamp is DateTime; it is normalized to UTC before conversion, not assumed to be integer milliseconds.
+- Firestore server reads, typed document-reference cursors, transactions and server timestamps.
+
+There is no Firebase Google-provider login, anonymous login, Firebase login screen, cloud-save migration, Cloud Functions deployment, paid service dependency, or gameplay/economy-price change. No credentials or authorization codes are written to files or logs. Existing signing, package identifiers, Google configuration and dependency-manager installations are preserved. The SDK/configuration changes that were already in the working tree at the start of this task were not replaced with the disposable test project's copies.
+
+2. INITIALIZATION AND ACCOUNT BINDING
+
+Resources/FirebasePlayerService.prefab is an authored singleton, instantiated by the same BeforeSceneLoad/Resources pattern already used by the platform services. It survives scene transitions. No gameplay scene waits for it, and its bootstrap does not create gameplay inventory before tutorial startup captures new-install provenance.
+
+Dependency checking is cached, asynchronous and retryable. A timed-out native authentication request is not duplicated while its original SDK task remains pending. Late results are subject to account-generation checks; late faults are observed without printing credentials.
+
+After existing Play Games authentication succeeds, Firebase obtains a fresh server authorization code and signs in through the Play Games provider. It verifies the Firebase provider user ID against the authenticated token identity list, while separately checking native Play Games session continuity. These IDs occupy distinct namespaces. It rejects anonymous/wrong-provider/wrong-token/account-change results. Firebase cached authentication alone never authorizes access. Firebase token-expiration/unauthenticated responses invalidate the Firebase binding and permit a silent retry through the existing Play Games identity; permission-denied errors do not trigger endless sign-ins.
+
+For player records/rewards the service additionally requires:
+- Existing cloud discovery complete.
+- Existing local cloud metadata owner exactly matches the Play Games ID.
+- No unresolved cloud restore/conflict decision or active profile operation.
+- A valid local economy profile ID.
+- Matching Firebase UID/provider identity.
+
+An asynchronous operation captures both an account generation and the local profile context (UID, Play Games ID, routed save path and economy profile ID). Replaced-account/replaced-profile results cannot apply inventory or repopulate the inbox. Account changes clear displayed grants, receipt cache, role and open reward details. Firebase sign-out does not sign the player out of Play Games or modify its saves.
+
+If Saved Games ownership is unconfirmed, finish its existing restore/conflict flow first. Firebase never assigns a different owner to bypass this protection. Offline gameplay remains available. New claims require a genuinely successful online transaction, not merely an internet-reachability flag or cached Firestore data.
+
+3. FINAL FIRESTORE SCHEMA
+
+All document IDs below use Firebase UID, not the Play Games ID.
+
+players/{firebaseUid}
+  uid: string <=128, immutable, equals authenticated UID
+  playGamesPlayerId: nonempty string <=128, immutable, CLIENT-REPORTED native Play Games ID (not a Firestore authorization identity)
+  firebasePlayGamesProviderId: nonempty string <=128, immutable, authenticated Firebase provider user ID present in the token Play Games identity list
+  provider: string "playgames.google.com", immutable
+  createdAt: timestamp, server time on first registration, immutable thereafter
+  firebaseAccountCreatedAt: timestamp or null, immutable; SDK-reported Firebase account creation time when available
+  lastActiveAt: timestamp, server time on a meaningful summary synchronization
+  displayName: string <=128, available provider display name
+  username: string <=24, existing Flood Fill profile username (blank if not set)
+  photoUrl: string <=2048, legitimately available profile URL or blank
+  application: map
+    version: string <=64
+    buildVersion: string <=64 (Android package versionCode where available, otherwise blank)
+    platform: string <=64
+    operatingSystem: string <=256
+    device: string <=256 (device model, not a hardware identifier)
+  summary: map, explicitly CLIENT-REPORTED
+    clientReported: boolean true
+    tutorialCompleted: boolean
+    completedLevels: integer 0..1200
+    byMode: array[3] of integers, Full Grid / Random Shape / Items
+    byDifficulty: array[4] of integers, Easy / Medium / Hard / Expert
+    stars: integer 0..3600
+    optionalGoals: integer 0..3600
+    achievementMilestones: integer 0..10000
+    achievementIdsWithEarnedMilestones: integer 0..10000 (not a fabricated full-achievement count)
+    totalScore: nonnegative integer <=9000000000000000
+    coins, diamonds: nonnegative integers <=9000000000000000
+    inventory: array[5] of nonnegative integers <=2147483647
+      Color Merge / Smart Hint / Color Blast / Undo / Auto Solver
+
+Score basis: sum of the best UNASSISTED score for each recorded puzzle key, taking the maximum across stored scoring versions. Assisted records are kept separate in the existing game and are not double-counted in this summary. Active-move score is not uploaded every move. The milestone fields count durable earned achievement tiers and distinct achievement IDs with such tiers; these are client-reported observations.
+
+Only the first successful registration creates createdAt. A Firestore transaction reads the UID document and either creates it or updates permitted mutable fields while preserving its original identity/timestamps. Parallel registrations do not create multiple player documents. Do not add client-editable privilege fields or unrelated administrator notes to this strict-schema document; use separate administrator-only storage for future features.
+
+player_roles/{firebaseUid}
+  role: string "Player" or "Tester"
+Missing/unavailable/unknown role is treated conservatively as Player. Roles are read from the server with the initial profile synchronization. They do not enable release Development Tools. Clients cannot create, modify or delete role documents.
+
+personal_rewards/{firebaseUid}/grants/{rewardId}
+  version: integer 1
+  title: nonempty string <=120
+  message: string <=1200
+  enabled: boolean
+  createdAt: Firestore timestamp, not a string
+  expiresAt: optional Firestore timestamp or null; if present, >=createdAt
+  rewards: map containing EXACTLY these seven integer fields:
+    coins, diamonds: 0..1000000000 each
+    colorMerge, smartHint, colorBlast, undo, autoSolver: 0..100000 each
+At least one amount must be positive. The app additionally rejects amounts exceeding its actual configured per-item capacity before reserving an impossible grant. Temporary lack of available capacity leaves the entire grant pending; it never partially adds coins and drops a power-up.
+
+rewardId format: 1..96 ASCII letters, numbers, underscores or hyphens. Use a genuinely new ID for a new award. Do not recycle a claimed ID.
+
+reward_receipts/{firebaseUid}/claims/{rewardId}
+  version: integer 1
+  uid: string, authenticated Firebase UID
+  rewardId: string, matches document ID
+  operationId: 32-character lowercase hexadecimal GUID
+  installationId: 32-character lowercase hexadecimal GUID
+  fingerprint: 64-character lowercase SHA-256 hex over the stable ID/amount tuple
+  rewards: exact seven-field map copied from the grant
+  state: "reserved" then "applied"
+  reservedAt: server timestamp, immutable
+  appliedAt: null while reserved; server timestamp on applied transition
+Receipt ownership, payload and reservation time cannot be replaced. Applied receipts cannot be reset or deleted by clients. Receipt creation validates the actual grant in the same online transaction and security rules, including availability, amounts and expiration.
+
+Only personal rewards are implemented. There are no global/tester/group/version campaign collections in this phase.
+
+4. LOCAL CLAIM JOURNAL AND DELIVERY
+
+An additive remoteRewards field in the existing power-up/economy store holds version 1 and claims[]. Older files without this field still load. No new gameplay save schema or separate wallet is introduced.
+
+Each local claim records UID, Play Games ID, local economy profile ID, reward ID, operation/installation IDs, fingerprint, original grant, timestamps and state:
+  intent -> applied -> acknowledged
+
+The installation ID is stored in firebase-installation-id-v1.txt at the device profile root. It is deliberately excluded from gameplay cloud snapshots: restoring a cloud save on another physical installation must not impersonate the device that reserved an unfinished award. Claim receipts and intents themselves ARE included in the existing inventory file inside Saved Games snapshots. Cloud validation validates their identity, amounts, states, fingerprint and matching Play Games owner.
+
+Pipeline:
+1. Player explicitly chooses Claim or Claim All while online and account/profile binding is verified.
+2. Validate the grant and durably save its local intent, including a unique operation ID, through PowerUpInventory.TransactEconomy.
+3. Firestore transaction reads the receipt and current grant. If no receipt exists, it reserves that ID with server time and the verified amount map. Concurrent device transactions retry and only one independent reservation can win. If a receipt already exists, ownership is inspected; it is never replaced.
+4. Revalidate account generation and local profile context.
+5. One existing atomic inventory transaction adds every currency/power-up amount, performs overflow/capacity checks (including the existing advertisement-capacity protection), records the local applied receipt and writes durably. The ordinary economy audit and inventory/UI change notifications are reused. Remote items are legitimate stock, not Development Tools stock.
+6. Request the existing Saved Games synchronization. Its normal safe-point/conflict rules still apply; inbox/claim UI cannot be interrupted by a restore prompt.
+7. Only AFTER successful local persistence does a Firestore transaction advance the matching reserved receipt to applied. Persist local acknowledged state afterwards.
+
+Claim All first reads remaining pages explicitly, then uses the SAME per-grant pipeline. It can deliver earlier valid grants and stop on a later blocked grant; it is not a distributed all-grants atomic transaction. The UI reports the issue and retains all unresolved grants. New arrivals during pagination can be picked up by a later refresh.
+
+Recovery:
+- Terminated before reservation: durable intent can be retried with the same operation ID. If it expired before reservation, it cannot become a new valid reservation automatically.
+- Reservation succeeded, local write did not: original installation can explicitly retry the same intent and reservation. Capacity/disk failure never marks it delivered.
+- Local application succeeded, acknowledgement failed: balance and applied receipt remain durable. A bounded background acknowledgement retry, or an explicit claim retry, completes acknowledgement WITHOUT another credit.
+- Server applied but matching local receipt missing after rollback: do not regrant. Restore the matching Saved Games/local recovery backup or contact the developer.
+- Pending intent restored on another installation: do not take it over. Finish on the original installation. A restored ALREADY APPLIED local receipt can finish acknowledgement because no new reward application is performed.
+- Disabled/expired grant after a valid reservation: the existing immutable reservation can finish on its original operation; new reservations still require a currently enabled/unexpired grant.
+- Changed quantities after an intent starts: do not silently substitute a new payload. Preserve the original operation for support. Administrators should issue a corrected grant with a NEW ID after reviewing existing receipts, not rewrite ownership or reset applied receipts.
+
+Diagnostics expose pending reward IDs, local states, operation IDs and installation IDs only through Editor/Development Tools. These IDs are not OAuth credentials. No access token, secret or server authorization code is logged or persisted.
+
+5. UNITY EDITOR AND UI CONFIGURATION
+
+Tools > Flood Fill > Firebase Menu edits the authored configuration asset:
+Assets/FloodFill/Firebase/Resources/FirebaseConfiguration.asset
+
+Options:
+- Integration enabled.
+- Authentication enabled.
+- Player summary synchronization enabled.
+- Remote rewards enabled.
+- Profile interval: default 120 seconds, minimum 30.
+- Reward refresh interval: default 900 seconds, minimum 30.
+- Network timeout: default 30 seconds, minimum 5.
+- Retry delay: default 15 seconds.
+- Maximum retry delay: default 600 seconds.
+- Automatic retries: default 3 after the initial attempt.
+- Development logging.
+
+The screen/service prefabs and their references were configured using Unity Editor prefab APIs in a disposable authoring project and copied back with their .meta GUIDs. The game uses the ordinary FloodFillCanvas prefab and its existing scene instance. There is one authored RemoteRewards UI root, not a runtime-cloned menu screen. Inbox rows and reward icon cards are prefab instances. The existing sprites/fonts/button states/PromptMotion/UIFit are reused; no graphics, sprites or textures are generated.
+
+Main Menu gets one Reward Inbox button with an unclaimed/unread-page indicator. The existing canvas receives the authored RemoteRewards prefab and a section in the existing scrollable Development Tools content. Its Back button remains outside that content. Cloud/update prompts and achievement notifications defer while the inbox/claim workflow is open. Production inbox entry is only available from the safe Main Menu; it does not interrupt tutorials or active gameplay.
+
+Inbox supports pending/history, title/message, existing reward icons/counts, per-grant Claim/View, Claim All, refresh, Load More, expiration, empty/loading/offline/error messages. New rewards are never auto-claimed. Long messages are scrollable in the claim/view popup. The UI initially renders 20 rows and only adds more rows when requested. Background refresh reads a bounded first page, not the entire player collection. Claim All explicitly loads remaining own-inbox pages before claiming.
+
+MobileUI Inspector preview buttons (above the final notification preview):
+- Preview Reward Inbox
+- Preview Remote Reward Claim Popup
+- Preview Remote Reward Result Popup
+These use sample data and NEVER mutate inventory or reserve actual rewards. They work outside Play Mode and in Editor Play Mode. Their runtime preview functions are disabled in public release builds.
+
+Development Tools Firebase section:
+- Initialization/authentication state, Firebase UID and current Play Games ID.
+- Server-assigned role, player synchronization state and last successful sync.
+- Loaded pending count and pending/interrupted local operations.
+- Retry Firebase Authentication, Synchronize Player Summary, Refresh Reward Inbox.
+The component hides itself in public release builds. Diagnostics and preview handlers are also guarded in code, not just hidden by menu layout.
+
+6. FIREBASE CONSOLE SETUP / MANUAL GRANTS
+
+Do NOT reinstall any SDK, create a second project or change signing/package configuration.
+1. Retain the project's existing google-services files and configured Google Play Games server Web Client ID.
+2. Confirm the existing Firebase Authentication Play Games provider is enabled and points to the configured game server OAuth client. No Firebase Google-provider or anonymous login is used by this implementation.
+3. Review the separate firestore.rules file and its schema/tests. Only the developer should paste/publish these reviewed rules in the correct existing Firebase project's Firestore Rules tab. They have NOT been deployed automatically. With the original deny-all production rules still active, authentication may succeed while Firestore profile/inbox operations report an error; this does not block the game.
+4. Keep the default database already configured for this game. Queries use ordinary document-ID ordering and document-ID membership; no additional composite index or paid backend is required.
+5. Run a signed Android APK with an authorized Play Games test account and internet. Finish any existing Saved Games restore/conflict choice. The players/{uid} document should appear after the first successful summary sync.
+6. Obtain the Firebase UID from Firebase Console Authentication/players or Development Tools on an Editor/Development build. A Play Games ID is NOT the document ID for grants.
+7. In Firestore Console open personal_rewards, use that Firebase UID as the parent document ID, and create its grants subcollection. Parent placeholder documents are not read by the client; no player-visible metadata is needed there.
+8. Create a unique grant document, e.g. welcome_2026_12_12_a. Add version (integer 1), title (string), message (string), enabled (boolean true), createdAt (Timestamp for actual creation time). Add expiresAt as a future Timestamp if wanted; otherwise omit it or use null. Do not encode timestamps as strings.
+9. Add a rewards map with ALL seven integer fields, using 0 for unused types. Keep each single stock award within the actual configured capacity (regular stock defaults to 99; Auto Solver uses its existing separate capacity). Wallet/stock capacity may still be temporarily full.
+10. Open Main Menu > Reward Inbox, then Refresh. Claim the individual grant or choose Claim All. Confirm that the local balance is durable before the server receipt advances to applied. Restart the app and restore/test on another device to verify duplicate protection.
+11. For a tester role, create player_roles/{uid} manually and set role (string) to Tester. Missing documents mean Player. Never add role/admin fields to players/{uid} as a client privilege mechanism.
+12. Retain grant/receipt documents for history and audit. Do not delete/reset applied receipts to resend a gift. Use a NEW reward ID for a genuinely new award. For unresolved reservations inspect both server receipt and local diagnostics before issuing compensation; avoid compensating a reward that already reached the wallet.
+
+Example administrator grant (Console types shown by JSON notation; timestamps are actual Firestore Timestamp values):
+{
+  "version": 1,
+  "title": "Welcome gift",
+  "message": "Thank you for playing Flood Fill!",
+  "enabled": true,
+  "createdAt": <Timestamp of actual creation>,
+  "expiresAt": null,
+  "rewards": {
+    "coins": 45, "diamonds": 2,
+    "colorMerge": 1, "smartHint": 1, "colorBlast": 1,
+    "undo": 1, "autoSolver": 1
+  }
+}
+
+Example player (server timestamps and SDK account creation time represented symbolically):
+{
+  "uid": "<firebaseUid>", "playGamesPlayerId": "<nativePlayGamesId>",
+  "firebasePlayGamesProviderId": "<firebaseAuthenticatedProviderUserId>",
+  "provider": "playgames.google.com",
+  "createdAt": <server Timestamp>, "firebaseAccountCreatedAt": <SDK Timestamp or null>,
+  "lastActiveAt": <server Timestamp>, "displayName": "Player",
+  "username": "Player Name", "photoUrl": "",
+  "application": {"version":"1.0","buildVersion":"1","platform":"Android","operatingSystem":"Android","device":"<device model>"},
+  "summary": {"clientReported":true,"tutorialCompleted":true,"completedLevels":10,
+    "byMode":[10,0,0],"byDifficulty":[10,0,0,0],"stars":25,"optionalGoals":15,
+    "achievementMilestones":2,"achievementIdsWithEarnedMilestones":2,
+    "totalScore":12000,"coins":245,"diamonds":7,"inventory":[4,4,4,4,1]}
+}
+
+7. COST AND NETWORK BEHAVIOUR
+
+There are no permanent Firestore listeners. Normal session checkpoints/moves do not individually upload summaries. Meaningful non-session commits mark the summary dirty; synchronization is interval-limited and compares a stable summary, avoiding unchanged writes. Last activity is updated on a meaningful synchronization/first sync of a launch, not every second. A typical changed profile transaction costs one document read and one write; role lookup is normally one read per binding.
+
+Automatic reward refresh is restricted to the Main Menu/inbox context and the configurable interval. A refresh reads at most 20 own grant documents plus their matching receipt documents. Explicit Load More and Claim All can read further pages. The badge count is for loaded pending rewards; a '+' or unread-page dot signals more pages rather than fabricating an exact unloaded total. Claim All uses the full fetched set, not merely the visible rows.
+
+Each new claim normally needs two reservation transaction reads/one write, then one acknowledgement read/one write; transaction contention can add reads. Retries are bounded/backed off. Pagination and the ledger have explicit safety limits (20 documents per page, up to 500 further pages per Claim All, 10,000 retained local receipts). Existing complete-snapshot size limits still apply; receipts are not silently truncated to fit a cloud upload. Spark quotas are finite and should be monitored in Firebase Console as the player population grows. None of these operations calls Cloud Functions or requires the Blaze plan.
+
+8. SECURITY / DISTRIBUTED DELIVERY LIMITATIONS
+
+All player progress, inventory and economy values reported by a Unity client can be modified by a compromised client. Firestore summaries are explicitly non-authoritative. This is not an anti-cheat backend.
+
+Firestore and local file persistence cannot form one distributed atomic commit. Reserved/applied server receipts plus durable local intent/application records protect ordinary retries, concurrent legitimate clients and interrupted operations. They do not guarantee exactly-once delivery under every failure, local rollback, manual conflict choice or malicious-client scenario.
+
+The installation/operation IDs provide ownership continuity for cooperating clients; they are not hardware attestation or hidden secrets. A malicious authenticated owner can inspect its own receipts and alter its own local game. Rules protect other accounts, immutable server receipt ownership/payload and grants/roles, but cannot prove a local wallet write happened. A forged applied acknowledgement can deny that user's own delivery; the client does not present this as verified server-authoritative economy.
+
+Choosing an older/different Saved Games branch may discard a delivered local balance. A server applied receipt prevents automatic regrant into that branch. An unresolved reserved receipt does not expire into an automatic different-device takeover. Recovery therefore may require the original device, a matching recovery backup/cloud branch or reviewed administrator compensation under a new ID. Cloud restore/conflict decisions are not overridden or automatically merged by Firebase.
+
+9. VERIFICATION AND REMAINING DEVICE TESTS
+
+Automated results and the complete file inventory are appended below after final verification. Tests run only in a disposable Unity project with isolated player profiles, or a local Firestore emulator using a demo project. They do not claim a physical Android/device backend test occurred.
+
+To rerun rule tests from the repository:
+  cd Tools/FirebaseRules.Tests
+  npm ci
+  npx firebase emulators:exec --config ../../firebase.json --only firestore --project demo-flood-rewards "npm test"
+Use a compatible Node runtime and Java; the executed test environment used Node 22.16.0, Java 17 and the pinned Firebase CLI 14.0.0/Firestore emulator 1.19.8. No CLI production login/deploy is necessary for these demo-project tests.
+
+Unity isolated test entry points:
+  FloodFill.RemoteServices.Verification.FirebaseVerification.BeginBatch
+  FloodFill.EditorTools.CloudSaveVerification.BeginBatch
+  FloodFill.RemoteServices.Editor.FirebasePreviewVerification.RenderBatch
+The authoring entry point is guarded for disposable projects:
+  FloodFill.RemoteServices.Editor.FirebaseSetup.InstallBatch
+
+Physical Android verification STILL REQUIRED:
+- Normal signed release APK and Development APK: confirm Play Games still authenticates, the fresh server code exchanges successfully, and Firebase provider user ID matches the token identity list while the native Play Games session remains unchanged.
+- Verify Firebase account metadata, original createdAt preservation and one player document per UID across launches/devices.
+- Verify production rules after the developer manually reviews/publishes them; confirm reward cursors/document-ID queries on the actual installed native SDK.
+- New install: first-time tutorial still starts; Firebase failure or no internet does not delay it. Existing install: local progress and existing Saved Games restoration/conflict UI unchanged.
+- Wi-Fi/mobile offline and token expiration: game remains playable; new claims fail safely and can be retried online without a second login UI.
+- Grant each of the seven reward types, multiple pending grants, expiration/disabled/malformed grants, full inventory and full currency; verify exact deltas, no partial loss, and saved/reloaded stock.
+- Terminate at intent/reservation/application/acknowledgement boundaries and confirm original-operation recovery. Race two physical devices; verify no foreign reservation takeover.
+- Switch Play Games accounts during a delayed request and while the inbox is open; verify no old-account title/reward/balance or document update appears in the new profile.
+- Exercise existing ads/power-up purchases, achievements, ordinary tutorials, app updates, reward history and all preview buttons. Confirm development diagnostics/preview paths are unavailable in release.
+- Verify the actual Android Gradle/IL2CPP build, native Firebase dependencies, Google Play service availability and real-device UI/touch layouts. C# compilation and fake/emulator tests are not APK/native/device certification.
+
+Reference documentation used alongside the installed APIs:
+https://firebase.google.com/docs/auth/unity/play-games
+https://firebase.google.com/docs/reference/unity/class/firebase/auth/play-games-auth-provider
+https://firebase.google.com/docs/firestore/security/rules-conditions
+https://firebase.google.com/docs/firestore/manage-data/transactions
+
+10. COMPLETE REVIEW COPY OF FIRESTORE RULES
+
+The following is an exact copy of the separately supplied firestore.rules. It has not been deployed automatically.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function player(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'playgames.google.com';
+    }
+    function integer(n, maximum) { return n is int && n >= 0 && n <= maximum; }
+    function text(s, maximum) { return s is string && s.size() <= maximum; }
+    function inventory(a) {
+      return a is list && a.size() == 5 && integer(a[0],2147483647) && integer(a[1],2147483647)
+        && integer(a[2],2147483647) && integer(a[3],2147483647) && integer(a[4],2147483647);
+    }
+    function summary(s) {
+      return s.keys().hasAll(['clientReported','tutorialCompleted','completedLevels','byMode','byDifficulty','stars','optionalGoals','achievementMilestones','achievementIdsWithEarnedMilestones','totalScore','coins','diamonds','inventory'])
+        && s.keys().hasOnly(['clientReported','tutorialCompleted','completedLevels','byMode','byDifficulty','stars','optionalGoals','achievementMilestones','achievementIdsWithEarnedMilestones','totalScore','coins','diamonds','inventory'])
+        && s.clientReported == true && s.tutorialCompleted is bool && integer(s.completedLevels,1200)
+        && integer(s.stars,3600) && integer(s.optionalGoals,3600) && integer(s.achievementMilestones,10000)
+        && integer(s.achievementIdsWithEarnedMilestones,10000) && integer(s.totalScore,9000000000000000)
+        && integer(s.coins,9000000000000000) && integer(s.diamonds,9000000000000000)
+        && s.byMode is list && s.byMode.size() == 3 && integer(s.byMode[0],400) && integer(s.byMode[1],400) && integer(s.byMode[2],400)
+        && s.byDifficulty is list && s.byDifficulty.size() == 4 && integer(s.byDifficulty[0],300) && integer(s.byDifficulty[1],300) && integer(s.byDifficulty[2],300) && integer(s.byDifficulty[3],300)
+        && inventory(s.inventory);
+    }
+    function application(a) {
+      return a.keys().hasAll(['version','buildVersion','platform','operatingSystem','device'])
+        && a.keys().hasOnly(['version','buildVersion','platform','operatingSystem','device'])
+        && text(a.version,64) && text(a.buildVersion,64) && text(a.platform,64)
+        && text(a.operatingSystem,256) && text(a.device,256);
+    }
+    function profile(d,uid) {
+      return d.keys().hasAll(['uid','playGamesPlayerId','firebasePlayGamesProviderId','provider','createdAt','firebaseAccountCreatedAt','lastActiveAt','displayName','username','photoUrl','application','summary'])
+        && d.keys().hasOnly(['uid','playGamesPlayerId','firebasePlayGamesProviderId','provider','createdAt','firebaseAccountCreatedAt','lastActiveAt','displayName','username','photoUrl','application','summary'])
+        && d.uid == uid && text(d.uid,128) && text(d.playGamesPlayerId,128) && d.playGamesPlayerId.size() > 0
+        && text(d.firebasePlayGamesProviderId,128) && d.firebasePlayGamesProviderId.size() > 0
+        && d.firebasePlayGamesProviderId in request.auth.token.firebase.identities['playgames.google.com']
+        && (d.firebaseAccountCreatedAt == null || d.firebaseAccountCreatedAt is timestamp && d.firebaseAccountCreatedAt <= request.time)
+        && d.provider == 'playgames.google.com' && d.createdAt is timestamp && d.lastActiveAt == request.time
+        && text(d.displayName,128) && text(d.username,24) && text(d.photoUrl,2048)
+        && application(d.application) && summary(d.summary);
+    }
+    match /players/{uid} {
+      allow get: if player(uid);
+      allow create: if player(uid) && profile(request.resource.data,uid) && request.resource.data.createdAt == request.time;
+      allow update: if player(uid) && profile(request.resource.data,uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActiveAt','displayName','username','photoUrl','application','summary']);
+      allow list, delete: if false;
+    }
+    match /player_roles/{uid} {
+      allow get: if player(uid);
+      allow list, write: if false;
+    }
+    function amounts(r) {
+      return r.keys().hasAll(['coins','diamonds','colorMerge','smartHint','colorBlast','undo','autoSolver'])
+        && r.keys().hasOnly(['coins','diamonds','colorMerge','smartHint','colorBlast','undo','autoSolver'])
+        && integer(r.coins,1000000000) && integer(r.diamonds,1000000000)
+        && integer(r.colorMerge,100000) && integer(r.smartHint,100000) && integer(r.colorBlast,100000)
+        && integer(r.undo,100000) && integer(r.autoSolver,100000)
+        && r.coins+r.diamonds+r.colorMerge+r.smartHint+r.colorBlast+r.undo+r.autoSolver > 0;
+    }
+    function validGrant(g) {
+      return g.keys().hasAll(['version','title','message','enabled','createdAt','rewards'])
+        && g.keys().hasOnly(['version','title','message','enabled','createdAt','expiresAt','rewards'])
+        && g.version == 1 && g.version is int && text(g.title,120) && g.title.size() > 0 && text(g.message,1200)
+        && g.enabled == true && g.createdAt is timestamp && g.createdAt <= request.time && amounts(g.rewards)
+        && (!('expiresAt' in g) || g.expiresAt == null || g.expiresAt is timestamp && g.expiresAt >= g.createdAt && g.expiresAt > request.time);
+    }
+    match /personal_rewards/{uid}/grants/{rewardId} {
+      allow get, list: if player(uid);
+      allow write: if false;
+    }
+    function guid(s) { return s is string && s.matches('^[a-f0-9]{32}$'); }
+    function receipt(r,uid,rewardId) {
+      return r.keys().hasAll(['version','uid','rewardId','operationId','installationId','fingerprint','rewards','state','reservedAt','appliedAt'])
+        && r.keys().hasOnly(['version','uid','rewardId','operationId','installationId','fingerprint','rewards','state','reservedAt','appliedAt'])
+        && r.version == 1 && r.version is int && r.uid == uid && rewardId.matches('^[A-Za-z0-9_-]{1,96}$') && r.rewardId == rewardId
+        && guid(r.operationId) && guid(r.installationId) && r.fingerprint is string && r.fingerprint.matches('^[a-f0-9]{64}$') && amounts(r.rewards);
+    }
+    match /reward_receipts/{uid}/claims/{rewardId} {
+      allow get, list: if player(uid);
+      allow create: if player(uid) && receipt(request.resource.data,uid,rewardId)
+        && validGrant(get(/databases/$(database)/documents/personal_rewards/$(uid)/grants/$(rewardId)).data)
+        && request.resource.data.rewards == get(/databases/$(database)/documents/personal_rewards/$(uid)/grants/$(rewardId)).data.rewards
+        && request.resource.data.state == 'reserved' && request.resource.data.reservedAt == request.time && request.resource.data.appliedAt == null;
+      allow update: if player(uid) && receipt(request.resource.data,uid,rewardId)
+        && resource.data.state == 'reserved' && request.resource.data.state == 'applied' && request.resource.data.appliedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','appliedAt']);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
+
+
+11. ACTUAL AUTOMATED RESULTS — FINAL VALIDATION
+
+All Unity tests used /tmp/FloodHomeCancelVerify with isolated save roots, not the live player's profile. No production Firebase grant, profile, role or receipt was written by these tests.
+
+PASSED:
+- Firebase integration: 48 assertions. Existing-profile preservation; all seven additive quantities; durable claim intent/reload; capacity/disk-failure rollback; cloud snapshot receipt round-trip and wrong-owner rejection; replay/save-rollback/foreign-install reservation protection; paginated Claim All; duplicate presses; old-account late callbacks; reservation network failure; failed acknowledgement rearming/recovery; summary deduplication; cloud binding guards; module disable; initialization failure nonblocking; authored UI references and sample previews without inventory mutation.
+- Existing Saved Games: 101 assertions, including metadata UTC regression, snapshot encoding, ownership, conflict/restore and Continue behaviour.
+- Existing advertisements: 165 assertions, including atomic reward routing, independent Solver two-ad progress, duplicate/late callbacks, UTC limits, protected capacity, scheduling, consent/test-ID guards and authored UI integration. Controlled providers/headless mocks, not live mobile advertisements.
+- Existing in-app updates: 53 policy, save-guard, SDK-isolation and Play Mode UI assertions.
+- Existing full tutorial suite: PASS, 15,658 checks across the six actual teaching routes, committed actions/Undo/hint, zero/full stock, invalid/cancelled actions, checkpoint resume, practice isolation, ordinary Continue and completion persistence. This also exercises post-tutorial achievement eligibility. No live profile used.
+- Firestore Emulator: 5 Node test cases, zero failures. Own-profile creation/update; immutable identity/registration; unauthenticated/foreign-account access denial; administrator-only grants/roles; strictly typed quantities/expiry; reserved-to-applied receipt lifecycle; denied resets/deletion/takeover; concurrent two-client transaction race with exactly one independent reservation.
+- Android release and DEVELOPMENT_BUILD C# compilation against the installed Unity/Firebase/Play Games assemblies: both passed, including the Android-only provider bridge. This is NOT a Gradle/IL2CPP/APK build or physical-device test.
+- Graphics-enabled Unity rendering: authored Inbox and Claim popup inspected at mobile aspect ratio; Result rendered as well. Existing UI sprites/fonts only.
+- Repository whitespace validation: git diff --check passed.
+
+Test harness notes:
+The existing cloud/advertisement fixtures selected ordinary Level 1 through MobileUI, which now intentionally opens tutorial practice for the first six tutorial lessons. Only these verification fixtures were corrected to request an ordinary numbered board explicitly; production tutorial/gameplay behaviour was not changed.
+Unity 6000.5.8f1's QuickSearch startup indexer raised an unrelated ArgumentOutOfRangeException in the copied project. The final cloud suite was launched on EditorApplication.delayCall after that startup callback so its runtime error guard measured the actual test run; all 101 checks then passed. No production indexing settings or runtime error filtering was added.
+
+Two older standalone .NET harnesses were attempted and remain pre-existing failures, not silently reported as passes:
+- Tools/FloodAchievements.Tests: its final mobile-migration assertion expects importVersion 2, while the unchanged current AchievementEngine migrates to version 3. The preceding recovered completion value assertion passed; the stale version assertion fails.
+- Tools/FloodEconomy.Tests: does not compile after the prior project-wide rename; Program.cs still references FloodEconomyData3D/FloodEconomyRules3D and other removed names, and its standalone project does not include Unity's metadata attributes used by the current core sources.
+Those standalone harnesses and production achievement/economy rule logic were not modified by this task. The current Unity economy/reward integration was exercised by the Firebase, advertisement and cloud verification suites above.
+
+Evidence files from this run (temporary verification artifacts):
+  /tmp/FloodFirebaseVerification.txt
+  /tmp/CloudSaveVerification.txt
+  /tmp/FloodAdvertisementVerification.txt
+  /tmp/AppUpdateVerification.txt
+  /tmp/FloodTutorialVerification.txt
+  /tmp/FloodFirebaseRulesTests.log
+  /tmp/FloodFirebaseAndroidRelease.dll
+  /tmp/FloodFirebaseAndroidDevelopment.dll
+  /tmp/FloodFirebaseInbox.png
+  /tmp/FloodFirebaseClaim.png
+  /tmp/FloodFirebaseResult.png
+
+12. COMPLETE CREATED / MODIFIED FILE INVENTORY
+
+Created files, including Unity metadata companions:
+  Assets/FloodFill/Firebase.meta
+  Assets/FloodFill/Firebase/Editor/FirebaseMenu.cs
+  Assets/FloodFill/Firebase/Editor/FirebaseMenu.cs.meta
+  Assets/FloodFill/Firebase/Editor/FirebasePreviewVerification.cs
+  Assets/FloodFill/Firebase/Editor/FirebasePreviewVerification.cs.meta
+  Assets/FloodFill/Firebase/Editor/FirebaseSetup.cs
+  Assets/FloodFill/Firebase/Editor/FirebaseSetup.cs.meta
+  Assets/FloodFill/Firebase/Editor.meta
+  Assets/FloodFill/Firebase/Prefabs/RemoteRewards.prefab
+  Assets/FloodFill/Firebase/Prefabs/RemoteRewards.prefab.meta
+  Assets/FloodFill/Firebase/Prefabs/RewardInboxRow.prefab
+  Assets/FloodFill/Firebase/Prefabs/RewardInboxRow.prefab.meta
+  Assets/FloodFill/Firebase/Prefabs.meta
+  Assets/FloodFill/Firebase/Resources/FirebaseConfiguration.asset
+  Assets/FloodFill/Firebase/Resources/FirebaseConfiguration.asset.meta
+  Assets/FloodFill/Firebase/Resources/FirebasePlayerService.prefab
+  Assets/FloodFill/Firebase/Resources/FirebasePlayerService.prefab.meta
+  Assets/FloodFill/Firebase/Resources.meta
+  Assets/FloodFill/Firebase/Runtime/FirebaseConfiguration.cs
+  Assets/FloodFill/Firebase/Runtime/FirebaseConfiguration.cs.meta
+  Assets/FloodFill/Firebase/Runtime/FirebaseDevelopment.cs
+  Assets/FloodFill/Firebase/Runtime/FirebaseDevelopment.cs.meta
+  Assets/FloodFill/Firebase/Runtime/FirebaseGateway.cs
+  Assets/FloodFill/Firebase/Runtime/FirebaseGateway.cs.meta
+  Assets/FloodFill/Firebase/Runtime/FirebasePlayerService.cs
+  Assets/FloodFill/Firebase/Runtime/FirebasePlayerService.cs.meta
+  Assets/FloodFill/Firebase/Runtime/FirebasePlayerSummary.cs
+  Assets/FloodFill/Firebase/Runtime/FirebasePlayerSummary.cs.meta
+  Assets/FloodFill/Firebase/Runtime/MobileUI.Firebase.cs
+  Assets/FloodFill/Firebase/Runtime/MobileUI.Firebase.cs.meta
+  Assets/FloodFill/Firebase/Runtime/RemoteRewardLedger.cs
+  Assets/FloodFill/Firebase/Runtime/RemoteRewardLedger.cs.meta
+  Assets/FloodFill/Firebase/Runtime/RemoteRewardModels.cs
+  Assets/FloodFill/Firebase/Runtime/RemoteRewardModels.cs.meta
+  Assets/FloodFill/Firebase/Runtime/RewardInboxRow.cs
+  Assets/FloodFill/Firebase/Runtime/RewardInboxRow.cs.meta
+  Assets/FloodFill/Firebase/Runtime/RewardInboxUI.cs
+  Assets/FloodFill/Firebase/Runtime/RewardInboxUI.cs.meta
+  Assets/FloodFill/Firebase/Runtime.meta
+  Assets/FloodFill/Firebase/Verification/FirebaseVerification.cs
+  Assets/FloodFill/Firebase/Verification/FirebaseVerification.cs.meta
+  Assets/FloodFill/Firebase/Verification.meta
+  Tools/FirebaseRules.Tests/.gitignore
+  Tools/FirebaseRules.Tests/package-lock.json
+  Tools/FirebaseRules.Tests/package.json
+  Tools/FirebaseRules.Tests/rules.test.mjs
+  firebase.json
+  firestore.rules
+  Documents/Firebase_Player_Management_Implementation.txt
+
+Modified existing files for this implementation:
+  .gitignore
+  Assets/FloodFill/AppUpdates/Runtime/MobileUI.AppUpdates.cs
+  Assets/FloodFill/CloudSave/Runtime/CloudSnapshotCodec.cs
+  Assets/FloodFill/CloudSave/Runtime/MobileUI.CloudSave.cs
+  Assets/FloodFill/CloudSave/Verification/CloudSaveVerification.cs
+  Assets/FloodFill/Editor/UIPrefabSetup.cs
+  Assets/FloodFill/Prefabs/UI/FloodFillCanvas.prefab
+  Assets/FloodFill/Scripts/ThreeD/Achievements/UI/MobileUI.Achievements.cs
+  Assets/FloodFill/Scripts/ThreeD/Advertisements/AdvertisementVerification.cs
+  Assets/FloodFill/Scripts/ThreeD/PowerUps/PowerUpInventory.cs
+  Assets/FloodFill/Scripts/ThreeD/UI/Mobile/MobileUI.cs
+
+Existing user SDK/configuration edits present BEFORE this task, preserved and excluded from the implementation changes:
+  Assets/GooglePlayGames/Resources/PlayGamesSettings.asset
+  Assets/Plugins/Android/FirebaseApp.androidlib/res/values/google-services.xml
+  Assets/StreamingAssets/google-services-desktop.json
+  Assets/StreamingAssets/google-services-desktop.json.meta
+  Assets/google-services.json
+  ProjectSettings/GooglePlayGameSettings.txt
+
+Editor asset integration:
+- One configured RemoteRewards nested prefab added under the existing FloodFillCanvas. No duplicate gameplay scenes or runtime-generated screen hierarchy.
+- One Main Menu Reward Inbox button/badge and existing entrance-animation entry.
+- Firebase diagnostics/retry/synchronize/refresh controls appended to the existing Development Tools scroll content; existing fixed Back button retained.
+- Authored resource configuration and persistent service prefab; no gameplay scene startup dependency on Firebase.
+- Tools > Flood Fill > Firebase Menu and three MobileUI Inspector preview buttons.
+
+Production rules remain unchanged. Review and manually publish the supplied firestore.rules before expecting real Firestore reads/writes; complete the signed Android verification in section 9 afterward.
+
+
+13. ANDROID GRADLE 9 LOCAL REPOSITORY CORRECTION — 12 DECEMBER 2026
+
+A subsequent physical Android build attempt failed before packaging: the installed dependency resolver generated file:////Users/.../Assets/GeneratedLocalRepo/Firebase/m2repository. Its file:/// prefix was prepended to an already absolute POSIX path; Gradle 9.1.0 rejects this malformed file URI. All four reported task failures shared that root cause.
+
+Modified Assets/Plugins/Android/settingsTemplate.gradle to supply the absolute filesystem path to Gradle, which constructs/escapes its file URI correctly, including spaces. Added Assets/FloodFill/Firebase/Editor/AndroidMavenRepositoryFix.cs and its .meta: a final IPostGenerateGradleAndroidProject callback repeats this narrowly targeted correction if dependency resolution regenerates the old variable definition. It supports Unity's unityLibrary callback path and Gradle-root path, is idempotent and does not change remote repositories, package versions, signing or gameplay. The current generated settings.gradle in Library was also corrected for build verification.
+
+Verification: reproduced the exact URI failure with installed Gradle 9.1.0 in a temporary project; the same local Firebase AAR resolved successfully offline after correction. Six normalization/callback checks passed, including paths with spaces, HTTPS preservation, Windows-path normalization, repeated calls and both callback locations. The Editor hook compiled against Unity's installed Android Editor API.
+
+Full generated Android build verification: assembleDebug completed successfully with installed Gradle 9.1.0 in 1 minute 9 seconds (151 tasks; 62 executed). An initial offline run correctly identified dependencies missing from the cache; the successful run allowed Gradle to download the existing declared packages. No dependency versions were changed. APK: Library/Bee/Android/Prj/IL2CPP/Gradle/launcher/build/outputs/apk/debug/launcher-debug.apk. Log: /tmp/FloodGradleRepositoryBuildOnline.log. This verifies packaging of the existing generated Unity player; it does not claim a physical-device Firebase authentication/reward test. No APK was installed or launched, and existing user data was untouched.
+
+
+IDENTITY NAMESPACE CORRECTION
+See Firebase_Authentication_Mismatch_Fix.txt for the confirmed device diagnosis, new token-backed provider identity validation, durable local continuity guard and migration/testing results. Existing player documents missing firebasePlayGamesProviderId require administrator-reviewed migration; the client never silently rewrites immutable identities. Publish the revised rules manually after review.

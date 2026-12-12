@@ -12,7 +12,44 @@
           "package_name": "com.uplgamz.FloodFill3D"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "781641102820-8rlrplcedqcfvis8vh4h76dt5khu5lbk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uplgamz.FloodFill3D",
+            "certificate_hash": "fb0787c9930117976566e20920bc5008ee9de1f4"
+          }
+        },
+        {
+          "client_id": "781641102820-j23lh812d780esce23tbps7u4731h0e3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uplgamz.FloodFill3D",
+            "certificate_hash": "648d5304a056af893ab6a9351505bd3a5c37497d"
+          }
+        },
+        {
+          "client_id": "781641102820-sicti3l9l8sebb1ig1v8hlj2jcfbv81d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uplgamz.FloodFill3D",
+            "certificate_hash": "bce4079b5ea307c9a45242e91911bed2bc3539e5"
+          }
+        },
+        {
+          "client_id": "781641102820-vgkuoa9s7lh50438optb4qhpc0qj1unb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.uplgamz.FloodFill3D",
+            "certificate_hash": "cbe9b4d852cf935546d41817edeafacd930b5080"
+          }
+        },
+        {
+          "client_id": "781641102820-1fgqgp500ja2kt10qvm12kfkbdm0ofjt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDTnhg4empbdmCLzj00vtFW-7i5PoL7-9o"
@@ -20,7 +57,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "781641102820-1fgqgp500ja2kt10qvm12kfkbdm0ofjt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

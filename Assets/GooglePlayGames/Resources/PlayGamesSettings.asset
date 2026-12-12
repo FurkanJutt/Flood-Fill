@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: PlayGamesSettings
   m_EditorClassIdentifier: Google.Play.Games::GooglePlayGames.PlayGamesSettings
   mAppId: 781641102820
-  mWebClientId: 
+  mWebClientId: 781641102820-1fgqgp500ja2kt10qvm12kfkbdm0ofjt.apps.googleusercontent.com
   mNearbyServiceId: 

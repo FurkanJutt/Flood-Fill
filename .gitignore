@@ -155,3 +155,8 @@ crashlytics-build.properties
 # Local player recovery copies and tutorial safety backups
 /UserSettings/ProgressRecovery/
 /UserSettings/TutorialPreviewBackups/
+
+# Local-only Firebase emulator output
+firebase-debug.log*
+firestore-debug.log*
+.firebase/

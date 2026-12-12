@@ -6,7 +6,7 @@ namespace FloodFill.ThreeD
     {
         [Header("Achievements")][SerializeField]private AchievementScreen achievementScreen;
         [SerializeField]private AchievementNotifications achievementNotifications;
-        public bool NotificationsAllowed=>!AppUpdateBlocking&&built&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true&&Time.timeScale>0f&&!Tutorial.TutorialPolicy.Active&&
+        public bool NotificationsAllowed=>!FirebaseBlocking&&!AppUpdateBlocking&&built&&Advertisements.AdvertisementService.Instance?.FullScreenActive!=true&&Time.timeScale>0f&&!Tutorial.TutorialPolicy.Active&&
             (economyUI==null||!economyUI.IsOpen)&&
             (menu!=null&&menu.activeInHierarchy||victoryPopup!=null&&victoryPopup.gameObject.activeInHierarchy&&!victoryPopup.IsAnimating);
         private void InitializeAchievementsUI()

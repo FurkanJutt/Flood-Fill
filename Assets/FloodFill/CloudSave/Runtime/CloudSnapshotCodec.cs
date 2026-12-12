@@ -110,6 +110,8 @@ namespace FloodFill.CloudSave
             string checksum=snapshot.checksum;snapshot.checksum="";string actual=CloudProfileStorage.Hash(JsonUtility.ToJson(snapshot));snapshot.checksum=checksum;
             if(checksum!=actual||snapshot.payload==null||snapshot.contentHash!=ContentHash(snapshot.payload))throw new InvalidDataException("Cloud save integrity check failed.");
             ValidatePayload(snapshot.payload,rules);
+            var rewardStore=JsonUtility.FromJson<PowerUpInventory.Store>(snapshot.payload.files.Single(f=>f.name==Inventory).json);
+            FloodFill.RemoteServices.RemoteRewardLedger.Validate(rewardStore.remoteRewards,rewardStore.economy.profileId,owner);
             // UI summaries are derived from authoritative content, never trusted independently.
             var summary=Summary(snapshot.payload);summary.modifiedUtc=snapshot.modifiedUtc;
             if(JsonUtility.ToJson(snapshot.summary)!=JsonUtility.ToJson(summary))throw new InvalidDataException("Cloud progress summary does not match its authoritative content.");
@@ -155,6 +157,7 @@ namespace FloodFill.CloudSave
             if(store?.version!=1||store.revision<0||store.quantities?.Length!=4||store.developmentStock?.Length!=4||store.autoSolvers<0||store.developmentAutoSolvers<0||store.developmentAutoSolvers>store.autoSolvers)throw new InvalidDataException("Invalid inventory checkpoint.");
             for(int i=0;i<4;i++)if(store.quantities[i]<0||store.quantities[i]>rules.maximumStock[i]||store.developmentStock[i]<0||store.developmentStock[i]>store.quantities[i])throw new InvalidDataException("Invalid power-up quantities.");
             var e=store.economy;if(e?.schemaVersion!=1||!e.initialized||string.IsNullOrEmpty(e.profileId)||e.coins<0||e.coins>rules.maximumCoins||e.diamonds<0||e.diamonds>rules.maximumDiamonds||e.owedCoins<0||e.owedDiamonds<0||e.levels==null||e.rewards==null||e.history==null||e.revision<0)throw new InvalidDataException("Invalid economy checkpoint.");
+            FloodFill.RemoteServices.RemoteRewardLedger.Validate(store.remoteRewards,e.profileId);
             Unique(e.levels.Select(l=>l?.id),"level reward");Unique(e.rewards.Select(r=>r?.id),"achievement reward");Unique(e.history.Select(r=>r?.id),"economy transaction");
             foreach(var reward in e.rewards)if(reward.contents==null||!reward.contents.Valid||string.IsNullOrEmpty(reward.tierId))throw new InvalidDataException("Invalid pending reward contents.");
             var ads=store.advertisements;if(ads!=null)

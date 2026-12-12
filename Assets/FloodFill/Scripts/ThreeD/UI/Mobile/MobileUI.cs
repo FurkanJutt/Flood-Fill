@@ -827,6 +827,7 @@ namespace FloodFill.ThreeD
         private GameObject audioScreen;
         private void Show(GameObject target)
         {
+            GetComponentInChildren<FloodFill.RemoteServices.RewardInboxUI>(true)?.CloseForNavigation();
             achievementNotifications?.DeferForNavigation();
             if(target!=hud)CloseColorMergeConfirmation(false);
             if(Tutorial.TutorialPolicy.Practice&&(target==menu||target==setup||target==howTo||levelSelection!=null&&target==levelSelection.gameObject||achievementScreen!=null&&target==achievementScreen.gameObject))Tutorial.TutorialPolicy.Owner.ExitPractice();

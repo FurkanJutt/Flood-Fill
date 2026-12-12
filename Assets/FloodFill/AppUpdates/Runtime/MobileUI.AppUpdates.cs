@@ -9,7 +9,7 @@ namespace FloodFill.ThreeD
         {
             get
             {
-                if(!IsBuilt||manager==null||manager.IsLoading||Tutorial.TutorialPolicy.Active||Tutorial.TutorialStartup.Profile?.completed!=true||autoSolverPlaybackActive||solverTransitioning||economyUI?.IsOpen==true||Advertisements.AdvertisementService.Instance?.CloudRewardTransactionPending==true)return false;
+                if(FirebaseBlocking||!IsBuilt||manager==null||manager.IsLoading||Tutorial.TutorialPolicy.Active||Tutorial.TutorialStartup.Profile?.completed!=true||autoSolverPlaybackActive||solverTransitioning||economyUI?.IsOpen==true||Advertisements.AdvertisementService.Instance?.CloudRewardTransactionPending==true)return false;
                 if(UnityEngine.SceneManagement.SceneManager.GetSceneByName("SplashScreen").isLoaded)return false;
                 var cloud=FloodFill.CloudSave.CloudSaveService.Instance;if(cloud!=null&&(cloud.State==FloodFill.CloudSave.CloudSyncState.SwitchingProfile||cloud.Busy&&GooglePlayUpdateManager.Instance?.CriticalOperation!=true||cloud.StartupDecisionPending||cloud.PendingDecision))return false;
                 if(!(menu.activeInHierarchy||settings.activeInHierarchy||levelSelection!=null&&levelSelection.gameObject.activeInHierarchy||developmentTools!=null&&developmentTools.activeInHierarchy))return false;

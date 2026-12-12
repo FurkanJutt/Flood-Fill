@@ -14,6 +14,7 @@ namespace FloodFill.ThreeD.PowerUps
             public int colorMergeMigrationVersion;
             public Advertisements.AdvertisementData advertisements;
             public Tutorial.TutorialProfile tutorial;
+            public FloodFill.RemoteServices.RemoteRewardLedgerData remoteRewards;
             public EconomyData economy=new EconomyData();
             public bool autoSolverInitialized;
             public int autoSolvers,developmentAutoSolvers;
